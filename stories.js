@@ -15,12 +15,8 @@ const datosStory = ses => ({titulo: ses.titulo, cuando: fechaLarga(ses.fecha).re
 const datosStoryPost = p => ({titulo: p.titulo, cuando: fechaLarga(String(p.fecha)).replace(/ de \d{4}$/, ''), usuario: miArroba(), ...p.datos});
 const mejorSet = e => (e.sets || []).filter(Array.isArray).reduce((a, s) => +s[0] > +a[0] || (+s[0] === +a[0] && +s[1] > +a[1]) ? s : a, [0, 0]);
 const recordDe = d => (d.ejercicios || []).filter(e => e?.record).map(e => ({nombre: e.nombre, s: mejorSet(e)})).sort((a, b) => b.s[0] - a.s[0])[0];
-function datosResumen(tipo) {
-  let desde = tipo === 'mes' ? hoy.slice(0, 8) + '01' : lunesDe(hoy), hasta = hoy;
-  const en = () => state.sesiones.filter(s => conSets(s) && s.fecha >= desde && s.fecha <= hasta);
-  /* recién empezada la semana o el mes, se enseña el anterior: un resumen a cero no se comparte */
-  if (!en().length) { hasta = sumarDias(desde, -1); desde = tipo === 'mes' ? hasta.slice(0, 8) + '01' : lunesDe(hasta); }
-  const ss = en(), st = ss.map(statsSesion), porEj = new Map(), mus = {};
+function resumirSesiones(ss) {
+  const st = ss.map(statsSesion), porEj = new Map(), mus = {};
   for (const s of ss) {
     for (const [g, n] of Object.entries(musculos(s))) mus[g] = (mus[g] || 0) + n;
     for (const e of s.ejercicios) {
@@ -29,10 +25,18 @@ function datosResumen(tipo) {
       if (y.sets.length) porEj.set(e.nombre, y);
     }
   }
-  const mes = parseISO(desde).toLocaleDateString('es-ES', {month: 'long'});
-  return {res: tipo, titulo: tipo === 'mes' ? `Mi ${mes}` : 'Mi semana', cuando: tipo === 'mes' ? `${ss.length} ${ss.length === 1 ? 'entreno' : 'entrenos'}` : `${fechaCorta(desde)} – ${fechaCorta(sumarDias(desde, 6))}`, usuario: miArroba(), sesiones: ss.length,
-    vol: Math.round(st.reduce((a, x) => a + x.vol, 0)), series: st.reduce((a, x) => a + x.series, 0), mins: st.reduce((a, x) => a + x.mins, 0), records: ss.reduce((a, s) => a + nRecords(s), 0),
+  return {sesiones: ss.length, vol: Math.round(st.reduce((a, x) => a + x.vol, 0)), series: st.reduce((a, x) => a + x.series, 0), mins: st.reduce((a, x) => a + x.mins, 0), records: ss.reduce((a, s) => a + nRecords(s), 0),
     musculos: mus, ejercicios: [...porEj.values()].sort((a, b) => b.v - a.v)};
+}
+function datosResumen(tipo) {
+  if (tipo === 'anio') return datosAnio();
+  let desde = tipo === 'mes' ? hoy.slice(0, 8) + '01' : lunesDe(hoy), hasta = hoy;
+  const en = () => state.sesiones.filter(s => conSets(s) && s.fecha >= desde && s.fecha <= hasta);
+  /* recién empezada la semana o el mes, se enseña el anterior: un resumen a cero no se comparte */
+  if (!en().length) { hasta = sumarDias(desde, -1); desde = tipo === 'mes' ? hasta.slice(0, 8) + '01' : lunesDe(hasta); }
+  const ss = en(), d = resumirSesiones(ss);
+  const mes = parseISO(desde).toLocaleDateString('es-ES', {month: 'long'});
+  return {res: tipo, titulo: tipo === 'mes' ? `Mi ${mes}` : 'Mi semana', cuando: tipo === 'mes' ? `${ss.length} ${ss.length === 1 ? 'entreno' : 'entrenos'}` : `${fechaCorta(desde)} – ${fechaCorta(sumarDias(desde, 6))}`, usuario: miArroba(), ...d};
 }
 /* el dato que hace gracia: lo movido, en cosas que se entienden */
 const COSAS = [[70, 'un sofá', 'sofás'], [190, 'una moto', 'motos'], [400, 'un oso polar', 'osos polares'], [1300, 'un coche', 'coches'], [2000, 'un hipopótamo', 'hipopótamos'], [5500, 'un elefante', 'elefantes'], [12000, 'un autobús', 'autobuses'], [40000, 'un camión cargado', 'camiones cargados'], [180000, 'una ballena azul', 'ballenas azules']];
@@ -185,7 +189,7 @@ async function pintarStory() {
 }
 function capaStory(c) {
   const propio = c.fondo && !FONDOS.some(f => f[0] === c.fondo), copia = !c.fondo && navigator.clipboard?.write && window.ClipboardItem, dis = c.listo ? '' : 'disabled';
-  return `<div class="st"><div class="st-h"><button class="st-x" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button>${c.d.res ? `<div class="st-r">${[['semana', 'Semana'], ['mes', 'Mes']].map(([k, n]) => `<button data-accion="resumen-tipo" data-t="${k}" aria-pressed="${c.d.res === k}">${n}</button>`).join('')}</div>` : '<b>Tu story</b>'}<span class="st-x"></span></div>
+  return `<div class="st"><div class="st-h"><button class="st-x" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button>${c.d.res ? `<div class="st-r">${[['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, n]) => `<button data-accion="resumen-tipo" data-t="${k}" aria-pressed="${c.d.res === k}">${n}</button>`).join('')}</div>` : '<b>Tu story</b>'}<span class="st-x"></span></div>
     <div class="st-p${c.conFondo ? '' : ` png${c.letras === 'negro' ? ' clara' : ''}`}">${c.url ? `<img src="${c.url}" alt="Vista previa de tu story"${c.listo ? '' : ' class="va"'}>` : ''}</div>
     <div class="st-t">${PLANTILLAS.filter(p => !(c.d.res && p.id === 'ticket')).map(p => `<button data-accion="st-tpl" data-t="${p.id}" aria-pressed="${p.id === c.tpl}">${p.n}</button>`).join('')}</div>
     <div class="st-c"><button class="nada" data-accion="st-fondo" data-c="" aria-pressed="${!c.fondo}" aria-label="Sin fondo"></button>${FONDOS.map(([h, n]) => `<button data-accion="st-fondo" data-c="${h}" style="background:${h}" aria-pressed="${c.fondo === h}" aria-label="Fondo ${n}"></button>`).join('')}<label class="rueda-c${propio ? ' on' : ''}"${propio ? ` style="background:${c.fondo}"` : ''}><input id="in-fondo" type="color" value="${c.fondo || '#D9604C'}" aria-label="Elegir otro color"></label></div>

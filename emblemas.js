@@ -2,7 +2,7 @@
 const hash = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 2 ** 32; };
 
 function rachaSemanas(ss = state.sesiones) {
-  const semanas = new Set(ss.filter(conSets).map(s => lunesDe(s.fecha)));
+  const semanas = new Set(ss.filter(s => conSets(s) && !s.importada).map(s => lunesDe(s.fecha)));
   let l = lunesDe(hoy), n = 0;
   if (!semanas.has(l)) l = sumarDias(l, -7);
   while (semanas.has(l)) { n++; l = sumarDias(l, -7); }
@@ -20,7 +20,7 @@ const metasFuerza = () => ls.get('fr_metas', []);
 function datosSemana(lunes, todas = state.sesiones) {
   const fin = sumarDias(lunes, 6), ss = todas.filter(s => conSets(s) && s.fecha >= lunes && s.fecha <= fin), st = ss.map(statsSesion);
   return {dias: new Set(ss.map(s => s.fecha)).size, series: st.reduce((a, x) => a + x.series, 0), vol: st.reduce((a, x) => a + x.vol, 0),
-    recs: ss.reduce((a, s) => a + nRecords(s), 0), grupos: new Set(ss.flatMap(s => s.ejercicios.filter(e => e.sets.length).map(grupoDe)).filter(Boolean)).size};
+    recs: ss.reduce((a, s) => a + recordsMerito(s), 0), grupos: new Set(ss.flatMap(s => s.ejercicios.filter(e => e.sets.length).map(grupoDe)).filter(Boolean)).size};
 }
 const MISIONES = [
   {n: 'Entrena 3 días', k: 'dias', meta: 3}, {n: 'Completa 30 series', k: 'series', meta: 30}, {n: 'Bate 1 récord', k: 'recs', meta: 1},
@@ -31,12 +31,15 @@ function misionesDe(lunes, todas) {
   return orden.map(m => ({...m, v: d[m.k], hecha: d[m.k] >= m.meta}));
 }
 function estadisticas(todas = state.sesiones) {
-  const ss = todas.filter(conSets), st = ss.map(statsSesion), horas = ss.flatMap(s => s.ejercicios.flatMap(e => e.sets.map(x => x.t))).filter(Boolean).map(t => new Date(t).getHours());
+  const ss = todas.filter(s => conSets(s) && !s.importada), st = ss.map(statsSesion), horas = ss.flatMap(s => s.ejercicios.flatMap(e => e.sets.map(x => x.t))).filter(Boolean).map(t => new Date(t).getHours());
   const lunes = [...new Set(ss.map(s => lunesDe(s.fecha)))];
-  return {ses: ss.length, vol: st.reduce((a, x) => a + x.vol, 0), series: st.reduce((a, x) => a + x.series, 0), recs: ss.reduce((a, s) => a + nRecords(s), 0),
+  return {ses: ss.length, vol: st.reduce((a, x) => a + x.vol, 0), series: st.reduce((a, x) => a + x.series, 0), recs: ss.reduce((a, s) => a + recordsMerito(s), 0),
     ganados: ss.filter(s => s.desafio?.res?.ganado).length, racha: mejorRacha(ss), misiones: lunes.reduce((a, l) => a + misionesDe(l, ss).filter(m => m.hecha).length, 0),
     temprano: horas.some(h => h >= 4 && h < 9) ? 1 : 0, noche: horas.some(h => h >= 21) ? 1 : 0};
 }
+
+/* importar un historial viejo no quita récords ya ganados aquí */
+const recordsMerito = s => state.sesiones.some(x => x.importada) ? s.ejercicios.reduce((a, e) => a + etiquetas(e, s, true).filter(t => t === 'pr').length, 0) : nRecords(s);
 
 /* ---------- emblemas ---------- */
 const tn = v => v >= 1e6 ? `${fmt(v / 1e6)} ${v === 1e6 ? 'millón' : 'millones'} de kg` : `${fmt(v)} kg`;
@@ -100,9 +103,9 @@ const marcoDe = n => 6 - RANGOS.findIndex(r => n >= r[0]);
 const XP_EMBLEMA = 150;
 function progresoNivel() {
   const {e} = emblemasDe(), obj = objetivoSemana();
-  const cumplidas = [...new Set(state.sesiones.filter(conSets).map(s => lunesDe(s.fecha)))].filter(l => datosSemana(l).dias >= obj).length;
+  const cumplidas = [...new Set(state.sesiones.filter(s => conSets(s) && !s.importada).map(s => lunesDe(s.fecha)))].filter(l => datosSemana(l).dias >= obj).length;
   const metas = metasFuerza().filter(m => (marcas(m.clave)?.max.peso || 0) >= m.kg).length;
-  const xp = e.series * 10 + state.sesiones.filter(s => s.fin && conSets(s)).length * 100 + e.recs * 150 + cumplidas * 300 + metas * 500 + gradosTotales() * XP_EMBLEMA + e.ganados * 300 + (filaLiga(cuenta?.uid)?.ganados || 0) * 200;
+  const xp = e.series * 10 + state.sesiones.filter(s => s.fin && conSets(s) && !s.importada).length * 100 + e.recs * 150 + cumplidas * 300 + metas * 500 + gradosTotales() * XP_EMBLEMA + e.ganados * 300 + (filaLiga(cuenta?.uid)?.ganados || 0) * 200;
   let n = 1; while (100 * n * (n + 1) <= xp) n++;
   const base = 100 * (n - 1) * n, sig = 100 * n * (n + 1);
   return {xp, n, rango: rangoDe(n), falta: sig - xp, pct: (xp - base) / (sig - base) * 100};

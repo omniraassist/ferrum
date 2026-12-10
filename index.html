@@ -12,6 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Ferrum">
 <link rel="apple-touch-icon" href="ferrum-f-180.png">
 <link rel="icon" type="image/png" href="ferrum-f-192.png">
+<meta property="og:title" content="Ferrum">
+<meta property="og:description" content="La red social del gimnasio: entrena, comparte y progresa.">
+<meta property="og:image" content="https://omniraassist.github.io/ferrum/ferrum-f-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -750,6 +753,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="emblemas.js"></script>
 <script src="stories.js"></script>
 <script src="social.js"></script>
+<script src="extras.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -820,7 +824,7 @@ const state = {
   detalle: null, metrica: 'max', histSel: null, msgCopia: '',
   modo: 'cargando', cargado: false, aviso: '', hint: null,
   nube: '', recTab: 'resumen', periodo: '6m', perfTab: '', mini: null, capa: null, rutEdit: null, calMes: 0, inicio: null, abiertas: new Set(['Objetivo semanal', 'Misiones de la semana']),
-  amigos: {modo: 'crear', google: false, pestana: 'ranking', filtro: '', emblemas: null, ajustes: false, acceso: false, rkFiltro: '', feed: null, marcas: null, cargando: false, error: '', ejercicio: null, busca: '', salir: false, abiertos: new Set(),
+  amigos: {modo: 'crear', google: false, pestana: 'ranking', filtro: '', emblemas: null, ajustes: false, acceso: false, post: null, postVer: null, publico: null, quedadas: [], quedGente: [], quedOk: false, rkFiltro: '', feed: null, marcas: null, cargando: false, error: '', ejercicio: null, busca: '', salir: false, abiertos: new Set(),
     seg: [], gente: null, yoPosts: null, desafios: [], desafiosOk: false, parejas: [], parejasOk: false, ligas: [], ligasOk: false, perfilOk: false, ahora: [], bloqueos: [], editando: null, bloquear: false, subida: null, subiendo: false, clubes: null, miembros: [], rutinas: null, club: null, clubPosts: null, borrarClub: false, guardaRutina: null, perfil: null, perfilPosts: null, avisos: [], verAvisos: false, buscaGente: ''},
 };
 const conSets = s => s.ejercicios.some(e => e.sets.length);
@@ -845,9 +849,9 @@ function catalogo() {
 /* calentamiento y aproximación preparan la serie buena: no cuentan para récords */
 const previa = s => s.tipo === 'c' || s.tipo === 'a';
 const TIPOS_SERIE = [['', 'Normal'], ['c', 'Calentar'], ['a', 'Aproximación'], ['f', 'Fallo'], ['d', 'Drop']];
-function marcas(clave, {excluir, antes} = {}) {
+function marcas(clave, {excluir, antes, propias} = {}) {
   const c = catalogo().get(clave);
-  const hs = (c?.hist || []).filter(h => h.id !== excluir && (!antes || h.fecha < antes.fecha || (h.fecha === antes.fecha && h.orden < orden(antes))));
+  const hs = (c?.hist || []).filter(h => h.id !== excluir && !(propias && String(h.id).startsWith('imp-')) && (!antes || h.fecha < antes.fecha || (h.fecha === antes.fecha && h.orden < orden(antes))));
   if (!hs.length) return null;
   let max = null, rm = null;
   for (const h of hs) for (const s of h.sets) {
@@ -865,8 +869,8 @@ function marcas(clave, {excluir, antes} = {}) {
   return {max, rm, rangos, ultima: hs.at(-1), n: hs.length};
 }
 /* series que batieron récord respecto a todo lo anterior a esa sesión */
-function etiquetas(e, ses) {
-  const m = marcas(e.clave, {excluir: ses.id, antes: ses});
+function etiquetas(e, ses, propias) {
+  const m = marcas(e.clave, {excluir: ses.id, antes: ses, propias});
   if (!m) return e.sets.map(() => '');
   let maxP = m.max.peso, rmP = m.rm.v;
   return e.sets.map(s => {
@@ -876,7 +880,15 @@ function etiquetas(e, ses) {
     return '';
   });
 }
-const nRecords = ses => ses.ejercicios.reduce((a, e) => a + etiquetas(e, ses).filter(t => t === 'pr').length, 0);
+/* se recuerda por sesión hasta que cambia el historial: con cientos de entrenos importados, recontar siempre sería lento */
+let recMemo = {};
+function nRecords(ses) {
+  if (recMemo.de !== state.sesiones) recMemo = {de: state.sesiones, m: new WeakMap()};
+  if (recMemo.m.has(ses)) return recMemo.m.get(ses);
+  const n = ses.ejercicios.reduce((a, e) => a + etiquetas(e, ses).filter(t => t === 'pr').length, 0);
+  if (state.sesiones.includes(ses)) recMemo.m.set(ses, n);
+  return n;
+}
 
 /* ---------- sesión actual y guardado ---------- */
 const sesionesDe = f => state.sesiones.filter(x => x.fecha === f);
@@ -944,8 +956,8 @@ function pintarPantalla(html, misma) {
   morfar(main, t);
 }
 function datosPantalla() {
-  const a = state.amigos, prof = [a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
-  const ahora = {vista: state.vista, prof, clave: [state.vista, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
+  const a = state.amigos, prof = [a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
+  const ahora = {vista: state.vista, prof, clave: [state.vista, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
   return ahora;
 }
 function transicion(ahora) {
@@ -1215,8 +1227,8 @@ function musculos(ses) {
   return m;
 }
 function semanaActual() {
-  const semana = lunesDe(hoy), st = state.sesiones.filter(s => conSets(s) && s.fecha >= semana).map(statsSesion);
-  const ss = state.sesiones.filter(s => conSets(s) && s.fecha >= semana), series = st.reduce((a, x) => a + x.series, 0);
+  const semana = lunesDe(hoy), st = state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha >= semana).map(statsSesion);
+  const ss = state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha >= semana), series = st.reduce((a, x) => a + x.series, 0);
   const xps = series * 10 + ss.filter(s => s.fin).length * 100 + ss.reduce((a, s) => a + nRecords(s), 0) * 150 + ss.filter(s => s.desafio?.res?.ganado).length * 300;
   return {semana, vol: Math.round(st.reduce((a, x) => a + x.vol, 0)), series, xps};
 }
@@ -1234,12 +1246,17 @@ function pintarCapa() {
   el.classList.toggle('on', !!c);
   document.documentElement.style.overflow = c ? 'hidden' : '';
   if (!c) { el.innerHTML = ''; el.className = ''; return; }
-  el.className = `on${c.tipo === 'story' || c.tipo === 'ver' ? ' oscura' : ''}${c.tipo === 'menu' || c.tipo === 'menu-u' ? ' abajo' : ''}${c.tipo === 'publicar' ? ' entera' : ''}`;
+  el.className = `on${c.tipo === 'story' || c.tipo === 'ver' || c.tipo === 'anio' ? ' oscura' : ''}${['menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar'].includes(c.tipo) ? ' abajo' : ''}${c.tipo === 'publicar' ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
   if (c.tipo === 'menu') { el.innerHTML = capaMenu(c); return; }
-  if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
+  if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
+  if (c.tipo === 'anio') { el.innerHTML = capaAnio(c); return; }
+  if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
+  if (c.tipo === 'quedada') { el.innerHTML = capaQuedada(c); return; }
+  if (c.tipo === 'con') { el.innerHTML = capaCon(c); return; }
+  if (c.tipo === 'importar') { el.innerHTML = capaImportar(c); return; }
   if (c.tipo === 'ver') { el.innerHTML = capaFoto(c); return; }
   if (c.tipo === 'gym') {
     el.innerHTML = `<div class="gym-sel"><div class="gym-sel-h"><h2>¿En qué gimnasio?</h2><button class="mini" data-accion="cerrar-gym">Cerrar</button></div>
@@ -1631,7 +1648,8 @@ function copiaSeguridad() {
     <p class="note" style="margin:0 0 14px">${!cuenta?.email ? 'Tus entrenos solo están en este iPhone. Crea una cuenta en Inicio para no perderlos, o haz una copia y guárdala en Archivos.'
       : state.nube === 'error' ? 'Sin conexión: subiré tus entrenos a tu cuenta en cuanto pueda.' : 'Tus entrenos están a salvo en tu cuenta. También puedes guardar una copia en Archivos.'}</p>
     <div class="row2"><button class="apuntar" data-accion="exportar">Exportar</button>
-    <label class="ghost importar" for="in-import">Importar<input type="file" id="in-import" class="fileinp" accept=".json,application/json"></label></div>
+    <label class="ghost importar" for="in-import">Importar<input type="file" id="in-import" class="fileinp" accept=".json,.csv,application/json,text/csv"></label></div>
+    <p class="note">¿Vienes de Hevy o Strong? Exporta allí tus entrenos en CSV y ábrelo con Importar.</p>${state.sesiones.some(s => s.importada) ? `<button class="chip danger${state.impSeguro ? ' sure' : ''}" style="margin-top:8px" data-accion="imp-deshacer">${state.impSeguro ? '¿Seguro? Toca otra vez' : 'Quitar los entrenos importados'}</button>` : ''}
     ${state.msgCopia ? `<div class="note">${esc(state.msgCopia)}</div>` : ''}</div>`;
 }
 async function exportar() {
@@ -1652,7 +1670,9 @@ document.addEventListener('change', async ev => {
   const f = ev.target.files?.[0];
   if (!f) return;
   try {
-    const j = JSON.parse(await f.text());
+    const crudo = await f.text();
+    if (!/^\s*[{[]/.test(crudo)) { ev.target.value = ''; abrirImportar(crudo); return; }
+    const j = JSON.parse(crudo);
     const ss = (j.sesiones || []).filter(x => x && x.id && x.fecha).map(normalizar);
     const mapa = new Map(state.sesiones.map(x => [x.id, x]));
     let n = 0;
@@ -1843,7 +1863,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 65;
+const VERSION = 66;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1895,9 +1915,9 @@ async function subirMarcas() {
   const lista = misMarcas();
   if (lista.length) await pedir('marcas?on_conflict=usuario,clave', {method: 'POST', body: lista, prefer: 'resolution=merge-duplicates,return=minimal'});
   await pedir(`marcas?usuario=eq.${cuenta.uid}${lista.length ? `&clave=not.in.(${lista.map(m => m.clave).join(',')})` : ''}`, {method: 'DELETE'});
-  await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', body: {resumen: {em: codigoEmblemas(), ses: state.sesiones.filter(conSets).length, titulo: ajustes().premios?.titulo || '', racha: rachaSemanas(), nivel: progresoNivel().n, objetivo: objetivoSemana(), metas: metasFuerza(), semanas: misSemanas().slice(-14), ...semanaActual()}}, prefer: 'return=minimal'});
+  await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', body: {resumen: {em: codigoEmblemas(), ses: state.sesiones.filter(conSets).length, titulo: ajustes().premios?.titulo || '', racha: rachaSemanas(), nivel: progresoNivel().n, objetivo: objetivoSemana(), metas: metasFuerza(), semanas: misSemanas().slice(-14), mes: hoy.slice(0, 7), mvol: volMes(), ...semanaActual()}}, prefer: 'return=minimal'});
 }
-const COLS_POST = 'select=*,perfiles(nombre),fuerzas(usuario),medios(id,usuario,ruta,tipo,ejercicio,serie,etiqueta),comentarios(id,usuario,texto,creado,perfiles(nombre))&comentarios.order=creado.asc&medios.order=creado.asc';
+const COLS_POST = 'select=*,perfiles(nombre),fuerzas(usuario),medios(id,usuario,ruta,tipo,ejercicio,serie,etiqueta),comentarios(id,usuario,texto,creado,perfiles(nombre))';
 const oculto = uid => state.amigos.bloqueos.some(b => b.bloqueador === uid || b.bloqueado === uid);
 function ocultarBloqueados() {
   const a = state.amigos, ver = u => !oculto(u);
@@ -1908,7 +1928,7 @@ function ocultarBloqueados() {
   a.desafios = a.desafios.filter(d => ver(d.retador) && ver(d.rival));
 }
 const sigoA = () => state.amigos.seg.filter(x => x.seguidor === cuenta.uid).map(x => x.seguido);
-const consultaFeed = () => { const a = state.amigos; return `publicaciones?${COLS_POST}&order=creado.desc&limit=30${a.filtro === 'sigo' ? `&usuario=in.(${[cuenta.uid, ...sigoA()].join(',')})` : a.filtro === 'gym' ? `&datos->>gym=eq.${encodeURIComponent(gymPor(miGym())?.id || miGym())}` : ''}`; };
+const consultaFeed = () => { const a = state.amigos; return `publicaciones?${colsPost()}&order=creado.desc&limit=30${a.filtro === 'sigo' ? `&usuario=in.(${[cuenta.uid, ...sigoA()].join(',')})` : a.filtro === 'gym' ? `&datos->>gym=eq.${encodeURIComponent(gymPor(miGym())?.id || miGym())}` : ''}`; };
 async function cargarAmigos() {
   const a = state.amigos;
   if (!cuenta?.nombre || a.cargando) return;
@@ -1937,6 +1957,7 @@ async function cargarAmigos() {
       a.desafiosOk = true;
     } catch { a.desafiosOk = false; }
     await cargarIntentos();
+    await cargarExtras();
     try { await pedir('publicaciones?select=privada&limit=1'); a.privOk = true; } catch { a.privOk = false; }
     a.feed = await pedir(consultaFeed());
     if (a.perfilOk) {
@@ -1952,7 +1973,7 @@ async function cargarAmigos() {
     a.error = red ? 'No he podido conectar. Revisa tu conexión.' : `Algo ha fallado al cargar. Mándale esto a Xavi: ${e.code || ''} ${e.message}`;
     if (!red) reportarError(`cargar: ${e.code || ''} ${e.message}`, e.stack);
   }
-  a.cargando = false; render();
+  a.cargando = false; render(); seguirEnlace();
 }
 async function cargarAvisos() {
   if (!cuenta?.nombre) return;
@@ -1971,9 +1992,13 @@ async function cargarAvisos() {
   a.avisos = [...a.avisos, ...ds.map(x => ({t: Date.parse(x.resuelto || x.creado), uid: x.retador, nombre: x.retador_p?.nombre,
     texto: x.estado === 'activo' ? `ha desafiado tu sesión ${x.titulo}` : x.estado === 'ganado' ? `ha superado tu sesión ${x.titulo} (${x.puntos_retador}–${x.puntos_rival})` : `no ha podido con tu sesión ${x.titulo} (${x.puntos_retador}–${x.puntos_rival})`}))]
     .sort((x, y) => y.t - x.t).slice(0, 40);
+  if (ls.get('fr_etiq', 0)) {
+    const et = await pedir(`etiquetas?select=creado,publicaciones!inner(id,usuario,titulo)&usuario=eq.${u}&order=creado.desc&limit=20`).catch(() => []);
+    a.avisos = [...a.avisos, ...et.map(x => ({t: Date.parse(x.creado), uid: x.publicaciones.usuario, post: x.publicaciones.id, nombre: nombreDe(x.publicaciones.usuario), texto: `te ha etiquetado en ${x.publicaciones.titulo}`}))].sort((x, y) => y.t - x.t).slice(0, 40);
+  }
 }
 const avisosNuevos = () => { const v = ls.get('fr_avisos_visto', 0); return state.amigos.avisos.filter(x => x.t > v).length; };
-const postsDe = id => [...(state.amigos.feed || []), ...(state.amigos.perfilPosts || []), ...(state.amigos.clubPosts || []), ...(state.amigos.gymPosts || []), ...(state.amigos.yoPosts || [])].filter(x => String(x.id) === id);
+const postsDe = id => [...(state.amigos.feed || []), ...(state.amigos.perfilPosts || []), ...(state.amigos.clubPosts || []), ...(state.amigos.gymPosts || []), ...(state.amigos.yoPosts || []), ...(state.amigos.postVer || [])].filter(x => String(x.id) === id);
 async function darFuerza(id) {
   const ps = postsDe(id), yo = cuenta.uid;
   if (!ps.length) return;
@@ -2017,7 +2042,7 @@ async function abrirPerfil(uid) {
   const a = state.amigos;
   a.perfil = uid; a.perfilPosts = null; a.verAvisos = false;
   render(true); scrollTo(0, 0);
-  try { const r = await pedir(`publicaciones?${COLS_POST}&usuario=eq.${uid}&order=creado.desc&limit=30`); if (a.perfil === uid) { a.perfilPosts = r; render(); } }
+  try { const r = await postsDePerfil(uid); if (a.perfil === uid) { a.perfilPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
 async function entrar(nombre) {
@@ -2155,7 +2180,7 @@ async function volverDeGoogle() {
   history.replaceState(null, '', location.pathname);
   state.vista = 'amigos';
   const a = state.amigos;
-  if (h.has('error')) { a.error = 'No se ha podido entrar con Google.'; render(true); return; }
+  if (h.has('error')) { a.error = /otp|expired/.test(h.get('error_code') || '') ? 'Ese enlace ha caducado. Pide otro.' : 'No se ha podido entrar con Google.'; a.acceso = true; render(true); return; }
   a.cargando = true; render(true);
   try {
     const antes = cuenta, access_token = h.get('access_token');
@@ -2164,7 +2189,8 @@ async function volverDeGoogle() {
     await trasEntrar(await dejarAnonima(antes));
     a.cargando = false;
     await cargarAmigos();
-  } catch { a.cargando = false; a.error = 'No se ha podido entrar con Google.'; }
+    if (h.get('type') === 'recovery') { state.capa = {tipo: 'clave'}; pintarCapa(); }
+  } catch { a.cargando = false; a.error = h.get('type') === 'recovery' ? 'Ese enlace ha caducado. Pide otro.' : 'No se ha podido entrar con Google.'; }
   render(true);
 }
 async function cerrarCuenta() {
@@ -2425,7 +2451,7 @@ function bloqueMedio(m, p) {
       : `<button data-accion="denunciar" data-m="${esc(m.id)}">Denunciar</button>`}</div></div>`;
 }
 /* ---------- racha en pareja: si uno falla una semana, se rompe para los dos ---------- */
-const misSemanas = () => [...new Set(state.sesiones.filter(conSets).map(s => lunesDe(s.fecha)))].sort();
+const misSemanas = () => [...new Set(state.sesiones.filter(s => conSets(s) && !s.importada).map(s => lunesDe(s.fecha)))].sort();
 const otroDe = p => p.a === cuenta.uid ? p.b : p.a;
 const nombreDe = u => state.amigos.gente?.find(g => g.id === u)?.nombre || 'Alguien';
 function rachaPareja(p) {
@@ -2650,7 +2676,7 @@ async function aceptarDesafio(id) {
 async function revancha(id) {
   const a = state.amigos;
   if (!postsDe(id).length) {
-    const [p] = await pedir(`publicaciones?${COLS_POST}&id=eq.${id}`).catch(() => []);
+    const [p] = await pedir(`publicaciones?${colsPost()}&id=eq.${id}`).catch(() => []);
     if (!p) { toast('Ya no existe', 'Esa sesión se ha borrado'); return; }
     a.feed = [...(a.feed || []), p];
   }
@@ -2756,7 +2782,7 @@ function vistaAvisos() {
   const a = state.amigos, visto = a.vistoAntes || 0;
   let h = `<div class="det"><button class="back" data-accion="volver-avisos">‹ Volver</button><h1>Avisos</h1></div><div style="height:14px"></div>`;
   if (!a.avisos.length) return h + `<div class="empty"><b>Sin avisos</b>Aquí verás quién te da fuerza, te comenta o te sigue.</div>`;
-  return h + `<div class="rows">${a.avisos.map(x => `<button class="aviso-f${x.t > visto ? ' nuevo' : ''}" data-accion="perfil" data-u="${esc(x.uid)}"><b>${esc(x.nombre || 'Alguien')}</b> ${esc(x.texto)}
+  return h + `<div class="rows">${a.avisos.map(x => `<button class="aviso-f${x.t > visto ? ' nuevo' : ''}" data-accion="${x.post ? 'ver-post' : 'perfil'}" data-id="${esc(x.post || '')}" data-u="${esc(x.uid)}"><b>${esc(x.nombre || 'Alguien')}</b> ${esc(x.texto)}
     <small class="num">${fechaCorta(iso(new Date(x.t)))}</small></button>`).join('')}</div>`;
 }
 function listaGente() {
@@ -3022,7 +3048,7 @@ function vistaGym(id) {
       <div><div class="label">Miembros</div><div class="v num">${gente.length}</div></div>
       <div><div class="label">Sesiones</div><div class="v num">${a.gymPosts?.length ?? '–'}</div></div>
       <div><div class="label">Récords</div><div class="v num">${mejores.size}</div></div>
-    </div><div class="sec-h"><h2>Esta semana</h2></div>`;
+    </div>${retoGym(id)}<div class="sec-h"><h2>Esta semana</h2></div>`;
   h += tabla.length ? `<div class="rows">${tabla.map((x, i) => `<button class="rk${x.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.id)}"><span class="p num">${i + 1}</span>
     <span class="mid"><b>${esc(x.nombre)}</b><small class="num">${x.resumen?.semana === semana ? `${fmt(+x.resumen.series || 0)} series` : 'Sin entrenar esta semana'}</small></span><span class="v num">${fmt(vol(x))}<small>kg</small></span></button>`).join('')}</div>`
     : `<div class="empty"><b>Aún no hay nadie</b>Sé el primero en poner este gimnasio como tuyo.</div>`;
@@ -3039,7 +3065,7 @@ async function abrirGym(id) {
   if (state.vista !== 'explorar') state.vista = 'amigos';
   a.gym = id; a.gymPosts = null; a.perfil = null;
   render(true); scrollTo(0, 0);
-  try { const r = await pedir(`publicaciones?${COLS_POST}&datos->>gym=eq.${id}&order=creado.desc&limit=30`); if (a.gym === id) { a.gymPosts = r; render(); } }
+  try { const r = await pedir(`publicaciones?${colsPost()}&datos->>gym=eq.${id}&order=creado.desc&limit=30`); if (a.gym === id) { a.gymPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
 function recargarFeed() { const a = state.amigos, f = a.filtro; a.feed = null; a.error = ''; a.cargando = true; render(true); pedir(consultaFeed()).then(r => { if (a.filtro === f) { a.feed = r; ocultarBloqueados(); } }).catch(() => { a.error = 'No he podido conectar. Revisa tu conexión.'; }).finally(() => { a.cargando = false; render(); }); }
@@ -3139,7 +3165,7 @@ async function abrirClub(id) {
   render(true); scrollTo(0, 0);
   const ids = miembrosDe(id);
   try {
-    const r = ids.length ? await pedir(`publicaciones?${COLS_POST}&usuario=in.(${ids.join(',')})&order=creado.desc&limit=20`) : [];
+    const r = ids.length ? await pedir(`publicaciones?${colsPost()}&usuario=in.(${ids.join(',')})&order=creado.desc&limit=20`) : [];
     if (a.club === id) { a.clubPosts = r; render(); }
   } catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
@@ -3202,7 +3228,7 @@ function usarRutina(id) {
 async function cargarYo() {
   const a = state.amigos;
   if (!cuenta?.nombre) return;
-  try { a.yoPosts = await pedir(`publicaciones?${COLS_POST}&usuario=eq.${cuenta.uid}&order=creado.desc&limit=30`); render(); } catch {}
+  try { a.yoPosts = await postsDePerfil(cuenta.uid); render(); } catch {}
 }
 function camposCuenta(tipo) {
   const a = state.amigos, nueva = tipo !== 'entrar';
@@ -3211,7 +3237,7 @@ function camposCuenta(tipo) {
     <input class="campo" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu email" aria-label="Email">
     <input class="campo" name="password" type="password" autocomplete="${nueva ? 'new-password' : 'current-password'}" placeholder="${nueva ? 'Elige una contraseña (mínimo 8)' : 'Tu contraseña'}" aria-label="Contraseña">
     <button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Un momento…' : texto}</button>
-    ${tipo === 'entrar' ? `<p class="note" style="margin:0;text-align:center">¿Has olvidado la contraseña? Pídele a Xavi una temporal: te la pone desde la app y luego la cambias en Perfil.</p>` : ''}</form>`;
+    ${tipo === 'entrar' && CORREO ? `<button type="button" class="chip" style="background:none;align-self:center" data-accion="clave-olvidada">He olvidado la contraseña</button>` : tipo === 'entrar' ? `<p class="note" style="margin:0;text-align:center">¿Has olvidado la contraseña? Pídele a Xavi una temporal: te la pone desde la app y luego la cambias en Perfil.</p>` : ''}</form>`;
 }
 /* recuperar cuentas: el correo gratis de Supabase no llega a los usuarios, así que el administrador pone una contraseña temporal */
 const ADMIN = 'c61a90cb-1fe2-4a4a-bd92-005937218ed9';
@@ -3400,7 +3426,7 @@ document.addEventListener('click', ev => {
     const antes = state.vista, misma = antes === b.dataset.vista;
     scrolls[antes] = scrollY;
     state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false;
-    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null});
+    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null});
     render(true);
     if (misma) scrollTo({top: 0, behavior: 'smooth'}); else scrollTo(0, scrolls[state.vista] || 0);
     if (state.vista !== 'entreno' && state.vista !== 'records' && nubeLista()) cargarAmigos();
@@ -3502,6 +3528,26 @@ document.addEventListener('click', ev => {
     case 'pub-quitar': { const c = state.capa; c.texto = $('#in-pub-t').value; URL.revokeObjectURL(c.fotos[+b.dataset.i].url); c.fotos.splice(+b.dataset.i, 1); pintarCapa(); break; }
     case 'publicar-ya': publicarYa(); break;
     case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
+    case 'ver-anio': abrirAnio(); break;
+    case 'anio-paso': state.capa.paso = Math.max(0, state.capa.paso + +b.dataset.d); pintarCapa(); break;
+    case 'anio-story': abrirStory(state.capa.d, 'bloque'); break;
+    case 'compartir-post': compartirEnlace('e', b.dataset.id, 'Mira este entreno en Ferrum'); break;
+    case 'compartir-perfil': compartirEnlace('u', b.dataset.u, `${b.dataset.u === cuenta.uid ? cuenta.nombre : nombreDe(b.dataset.u)} en Ferrum`); break;
+    case 'ver-post': state.amigos.verAvisos = false; abrirPost(b.dataset.id); break;
+    case 'volver-post': state.amigos.post = state.amigos.postVer = null; render(true); scrollTo(0, 0); break;
+    case 'quedar': state.capa = {tipo: 'quedar'}; pintarCapa(); break;
+    case 'ver-quedada': state.capa = {tipo: 'quedada', id: b.dataset.id}; pintarCapa(); break;
+    case 'quedada-ir': irQuedada(b.dataset.id); break;
+    case 'quedada-borrar': borrarQuedada(); break;
+    case 'quedada-perfil': state.capa = null; pintarCapa(); abrirPerfil(b.dataset.u); break;
+    case 'con': { const s = state.capa.tipo === 'con' ? state.capa.sel : state.capa.con, u = b.dataset.u; s.has(u) ? s.delete(u) : s.add(u); b.setAttribute('aria-pressed', s.has(u)); break; }
+    case 'con-abrir': { const p = postsDe(b.dataset.id)[0], antes = (p?.etiquetas || []).map(x => x.usuario); state.capa = {tipo: 'con', post: b.dataset.id, antes, sel: new Set(antes)}; pintarCapa(); break; }
+    case 'con-guardar': { const c = state.capa; if (!c.post) break; state.capa = null; pintarCapa(); guardarCon(c.post, c.antes, c.sel).then(() => { render(true); toast('Guardado', c.sel.size ? 'Ya salen en el entreno' : 'Sin etiquetas'); }, () => toast('Sin conexión', 'No se ha guardado')); break; }
+    case 'con-quitar': quitarmeDe(b.dataset.id); break;
+    case 'imp-lb': { const c = state.capa; c.lb = !!b.dataset.v; c.r = sesionesCSV(c.texto, c.lb); pintarCapa(); break; }
+    case 'imp-si': importarCSV(); break;
+    case 'imp-deshacer': if (!state.impSeguro) { state.impSeguro = true; render(true); break; } state.impSeguro = false; deshacerImportacion(); break;
+    case 'clave-olvidada': pedirClave(b.closest('form')); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
@@ -3763,6 +3809,7 @@ document.addEventListener('submit', ev => {
     guardarAjustes({medidas: [...ajustes().medidas.filter(m => m.fecha !== hoy), {fecha: hoy, peso, cintura}]});
     render(true); toast('Medidas guardadas', peso ? `${fmt(peso)} kg` : `${fmt(cintura)} cm`);
   }
+  if (f.dataset.form === 'quedar') guardarQuedada(f);
   if (f.dataset.form === 'perfil') guardarPerfil(f);
   if (f.dataset.form === 'club') crearClub(f);
   if (f.dataset.form === 'nueva-clave') cambiarClave(f);
@@ -3893,6 +3940,7 @@ async function iniciar() {
   state.modo = 'local'; state.cargado = true;
   corregirJalon(); abrirUltimo();
   { const s = sesion(); if (nubeLista() && !(s && !s.fin && conSets(s))) state.vista = 'amigos'; }
+  leerEnlace();
   render(true);
   if (nubeLista()) { volverDeGoogle(); sincronizar(); refrescarAvisos(); if (state.vista === 'amigos') cargarAmigos(); }
   try { await navigator.storage?.persist?.(); } catch {}

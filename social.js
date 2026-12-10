@@ -34,11 +34,11 @@ function vistaAcceder() {
 /* ---------- inicio y comunidad ---------- */
 function subvista() {
   const a = state.amigos;
-  return a.emblemas ? vistaEmblemas(a.emblemas) : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
+  return a.emblemas ? vistaEmblemas(a.emblemas) : a.post && !a.perfil ? vistaPost() : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
 }
 function vistaAmigos() {
   const a = state.amigos;
-  if (!cuenta?.email && !cuenta?.nombre) return a.acceso ? vistaAcceder() : vistaBienvenida();
+  if (!cuenta?.email && !cuenta?.nombre) return a.acceso ? vistaAcceder() : a.publico ? vistaPublica() : vistaBienvenida();
   if (!cuenta.nombre) return `<section class="alta">${marcaSvg(34)}<h1>Elige tu nombre</h1>${a.error ? `<div class="aviso">${esc(a.error)}</div>` : ''}<p>Tu nombre y tu mejor marca de cada ejercicio los verá cualquiera que use Ferrum. Tus sesiones, solo las que publiques.</p>
     <form class="campos" data-form="alta"><input class="campo" id="in-nombre" name="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Tu nombre"><button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Entrando…' : 'Entrar'}</button></form><button class="ghost" style="width:100%;margin-top:10px" data-accion="usar-otra-cuenta">Usar otra cuenta</button></section>`;
   return subvista() || (state.vista === 'explorar' ? vistaComunidad() : vistaFeed());
@@ -49,18 +49,13 @@ function vistaFeed() {
   let h = `<header class="cab">${marcaSvg(24)}<button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></header><h1 class="tit">Inicio</h1>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
-  h += tarjetaInvitaciones() + avisoCuenta() + enElGym();
+  h += tarjetaInvitaciones() + avisoCuenta() + avisoAnio() + tiraHoy();
+  if (a.filtro === 'gym' && gymPor(miGym())) h += retoGym(gymPor(miGym()).id);
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
   const feed = a.feed?.filter(p => !p.privada);
   if (feed?.length) return h + feed.map(tarjetaPublicacion).join('');
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
   return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
-}
-function enElGym() {
-  const a = state.amigos, sigo = new Set(sigoA());
-  if (!a.ahora.length) return '';
-  const l = [...a.ahora].sort((x, y) => sigo.has(y.usuario) - sigo.has(x.usuario)).slice(0, 8);
-  return `<div class="ahora"><span class="label">Entrenando ahora</span><div>${l.map(x => { const n = nombreDe(x.usuario); return `<button data-accion="perfil" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
 }
 const COM_TABS = [['ranking', 'Ranking'], ['puntos', 'Puntos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas'], ['marcas', 'Marcas']];
 function vistaComunidad() {
@@ -107,7 +102,7 @@ function tarjetaPublicacion(p) {
   };
   const dif = isFinite(d.dif) && d.dif !== null ? +d.dif : null;
   const tercera = dif !== null ? `<span><b>${dif > 0 ? '+' : ''}${fmt(dif)} %</b><small>vs. anterior</small></span>` : `<span><b>${fmt(+d.series || 0)}</b><small>Series</small></span>`;
-  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
+  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}${(l => l.length ? `<i> con ${l.slice(0, 2).map(u => esc(u === yo ? 'tú' : nombreDe(u))).join(', ')}${l.length > 2 ? ` y ${l.length - 2} más` : ''}</i>` : '')(conQuien(p))}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
   const cifrasP = `<span class="post-n num"><span><b>${fmt(+d.vol || 0)}</b><small>Volumen (kg)</small></span><span><b>${mins ? minutos(mins) : ejs.length}</b><small>${mins ? 'Duración' : 'Ejercicios'}</small></span>${tercera}</span>`;
   /* con fotos, la foto va a sangre y el resto se apoya encima */
   const encima = m0 && medios.every(m => m.tipo !== 'video'), n = medios.length;
@@ -138,7 +133,7 @@ const botonPublicar = s => s.publicada ? desplegable(s.id, !!s.privada, {borrar:
 function capaMenu(c) {
   const p = postsDe(c.id)[0], yo = cuenta.uid, propia = p?.usuario === yo, id = esc(c.id), m0 = p?.medios?.find(m => m.id === c.m) || p?.medios?.[0], ejs = p?.datos?.ejercicios?.length;
   const b = (acc, t, ex = '', cl = '') => `<button class="op ${cl}" data-accion="${acc}" data-id="${id}" ${ex}>${t}</button>`;
-  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Añadir fotos o vídeos') : ''}
+  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Añadir fotos o vídeos') + (state.amigos.etiqOk ? b('con-abrir', 'Etiquetar compañeros') : '') : conQuien(p || {}).includes(yo) ? b('con-quitar', 'Quitar mi etiqueta') : ''}${p && !p.privada ? b('compartir-post', 'Compartir enlace') : ''}
     ${!propia && ejs && state.amigos.desafiosOk ? b('desafiar', 'Desafiar este entreno') : ''}${ejs ? b('replicar-post', 'Hacer este entreno') : ''}
     ${m0 && m0.usuario === yo ? b('borrar-medio', 'Borrar esta foto', `data-m="${esc(m0.id)}"`) : ''}
     ${m0 && !propia ? b('denunciar', 'Denunciar esta foto', `data-m="${esc(m0.id)}"`, 'rojo') : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`;
@@ -147,7 +142,7 @@ function capaMenu(c) {
 function capaPublicar(c) {
   return `<div class="pub"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Publicar</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : c.privada ? 'Guardar' : 'Publicar'}</button></header>
     <div class="pub-fs${c.fotos?.length ? ' con' : ''}">${(c.fotos || []).map((x, i) => `<div>${x.f.type.startsWith('video') ? `<video src="${x.url}" muted playsinline autoplay loop></video>` : `<img src="${x.url}" alt="Foto ${i + 1}">`}<button data-accion="pub-quitar" data-i="${i}" aria-label="Quitar">${ICON_X}</button></div>`).join('')}${(c.fotos?.length || 0) < 8 ? `<label class="pub-f">${ICON_CAMARA}<span>${c.fotos?.length ? 'Añadir' : 'Sube fotos de la sesión'}</span>${c.fotos?.length ? '' : '<small>Hasta 8. Serán lo primero que se vea</small>'}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
-    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${desplegable(c.ses, !!c.privada)}</div>`;
+    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${desplegable(c.ses, !!c.privada)}</div>`;
 }
 async function publicarYa() {
   const c = state.capa, ses = clone(state.sesiones.find(s => s.id === c.ses));
@@ -160,9 +155,9 @@ async function publicarYa() {
   if (!ok) { c.enviando = false; pintarCapa(); return; }
   let id = '';
   const fs = (c.fotos || []).map(x => x.f);
-  if (fs.length) { try { id = await idPublicacion(ses.id); } catch {} }
+  if (fs.length || c.con?.size) { try { id = await idPublicacion(ses.id); if (id && c.con?.size) await guardarCon(id, [], c.con); } catch {} }
   state.capa = null; pintarCapa(); (c.fotos || []).forEach(x => URL.revokeObjectURL(x.url));
-  if (id) await subirVarios(id, fs); else toast(fs.length ? 'Las fotos no se han subido' : c.privada ? 'Guardada en privado' : 'Publicada', ses.titulo);
+  if (id && fs.length) await subirVarios(id, fs); else toast(fs.length ? 'Las fotos no se han subido' : c.privada ? 'Guardada en privado' : 'Publicada', ses.titulo);
   render(true);
 }
 const botonFotos = s => nubeLista() && cuenta?.nombre ? `<label class="fotos-s">${ICON_CAMARA}<span><b>${s.publicada ? 'Añadir fotos de la sesión' : 'Sube fotos de la sesión'}</b><small>Serán lo primero que se vea en tu publicación</small></span><input class="fileinp" type="file" accept="image/*,video/*" multiple data-fotos="${esc(s.id)}"></label>` : '';
@@ -216,7 +211,7 @@ function vistaResumen() {
     ${graficaArea(act, desde, dias)}
     <div class="tres"><div><span class="label">Entrenos</span><b class="num">${A.ses}</b>${dif(A.ses, B.ses)}</div><div><span class="label">Tiempo</span><b class="num">${A.mins >= 60 ? `${Math.round(A.mins / 60)} h` : `${A.mins} min`}</b>${dif(A.mins, B.mins)}</div><div><span class="label">Récords</span><b class="num">${A.recs}</b>${dif(A.recs, B.recs)}</div></div>
     ${lg.length ? `<div class="sec-h"><h2>Grupos musculares</h2></div><div class="grupos">${mapaMuscular(grupos)}<div>${lg.slice(0, 8).map(([g, n]) => `<div class="gr"><span>${GRUPO[g]?.n || g}</span><span class="barra"><i style="width:${(n / mx * 100).toFixed(1)}%"></i></span><span class="num">${Math.round(n / sum * 100)} %</span></div>`).join('')}</div></div>` : ''}
-    <button class="fila-l" data-accion="ver-resumen"><span><b>Tu semana en una story</b><small>O el mes entero, listo para Instagram</small></span>${ICON_RIGHT}</button>
+    <button class="fila-l" data-accion="ver-resumen"><span><b>Tu semana en una story</b><small>O el mes entero, listo para Instagram</small></span>${ICON_RIGHT}</button><button class="fila-l" data-accion="ver-anio"><span><b>Tu ${anioResumen()}</b><small>El resumen de tu año</small></span>${ICON_RIGHT}</button>
     <div class="sec-h"><h2>Ejercicios</h2></div><form class="search" data-form="nada">${ICON_SEARCH}<input id="in-busca-prog" placeholder="Buscar ejercicio" autocomplete="off" value="${esc(state.buscaProg)}" aria-label="Buscar ejercicio"></form>
     ${presentes.length > 1 ? `<div class="filters"><button class="gchip sm" data-accion="filtro" data-g="" aria-pressed="${!state.filtroGrupo}">Todos</button>${presentes.map(g => `<button class="gchip sm" data-accion="filtro" data-g="${g.id}" aria-pressed="${state.filtroGrupo === g.id}">${g.n}</button>`).join('')}</div>` : '<div style="height:12px"></div>'}<div id="prog-list">${listaProgreso()}</div>`;
 }
@@ -277,7 +272,7 @@ function capaFoto(c) {
 function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
-  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-app', 'Invitar amigos')}
+  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}
     ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
