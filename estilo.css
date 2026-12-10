@@ -393,7 +393,9 @@ input[type=checkbox],input[type=range]{accent-color:var(--ink)}
 .tabbar{padding-bottom:var(--pie);min-height:calc(var(--barra) + var(--pie))}
 body{padding-bottom:calc(var(--barra) + 40px + var(--pie))}
 .logger{bottom:calc(var(--barra) + 10px + var(--pie))}
-body::before{height:max(6px,env(safe-area-inset-top,0px));pointer-events:none}
+/* iOS deja pasar el contenido por debajo del reloj: la tapa empieza por encima de la pantalla y acaba justo donde empieza la app */
+body::before{top:-140px;height:calc(140px + env(safe-area-inset-top,0px));pointer-events:none}
+body:has(#capa.oscura)::before,body:has(#arranque)::before{background:#121212}
 .sin-barra body::before{background:#121212}
 
 /* desplegable de visibilidad */
