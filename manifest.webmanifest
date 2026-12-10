@@ -1,14 +1,14 @@
 {
   "name": "Ferrum",
   "short_name": "Ferrum",
-  "description": "Diario de fuerza: apunta tus series y mira tus récords.",
+  "description": "La red social del gimnasio: entrena, comparte y progresa.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0E0E10",
-  "theme_color": "#0E0E10",
+  "background_color": "#F4F2EE",
+  "theme_color": "#F4F2EE",
   "icons": [
     {"src": "ferrum-f-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
     {"src": "ferrum-f-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}

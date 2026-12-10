@@ -1,0 +1,276 @@
+/* Ferrum · pantallas de la red social: bienvenida, inicio, comunidad, progreso y perfil. */
+const svg = (d, t = 22, w = 1.9, extra = '') => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const ICON_X = svg('<path d="M6 6l12 12M18 6L6 18"/>'), ICON_OK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 18, 2.2), ICON_CANDADO = svg('<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 14, 2);
+const ICON_CAMARA = svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/>', 20), ICON_CAMPANA = svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 19.500a2.200 2.200 0 0 0 4 0"/>'), ICON_ATRAS = svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
+const ICON_AJUSTES = svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), ICON_MAS = svg('<path d="M12 5v14M5 12h14"/>', 20, 2.2), ICON_LIKE = svg('<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>'), ICON_COM = svg('<path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4.500 19.500l1.400-4.200A7.500 7.500 0 1 1 20 11.500z"/>'), ICON_ENVIAR = svg('<path d="M14 5l6 5.500-6 5.500v-3.500C9 12.500 6 14 4 18c0-5.500 3.500-9.500 10-9.800z"/>');
+const marcaSvg = (alto = 26) => `<svg class="marca" height="${alto}" width="${Math.round(alto * 53 / 38)}" viewBox="11 2 53 38" role="img" aria-label="Ferrum"><path d="${MARCA}" fill="currentColor"/></svg>`;
+const barraVolver = (acc, titulo = '', dcha = '') => `<header class="bv"><button class="bv-b" data-accion="${acc}" aria-label="Volver">${ICON_ATRAS}</button><b>${esc(titulo)}</b><span>${dcha}</span></header>`;
+const pestanas = (acc, lista, on) => `<div class="tabs" role="group">${lista.map(([k, n]) => `<button data-accion="${acc}" data-t="${k}" aria-pressed="${k === on}">${n}</button>`).join('')}</div>`;
+function hace(t) {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 6e4));
+  if (!isFinite(m)) return '';
+  if (m < 60) return m < 1 ? 'ahora' : `hace ${m} min`;
+  if (m < 1440) return `hace ${Math.round(m / 60)} h`;
+  if (m < 10080) return `hace ${Math.round(m / 1440)} d`;
+  return fechaCorta(iso(new Date(t)));
+}
+const avatar = (n, uid) => {
+  const u = urlMedio(state.amigos.gente?.find(g => g.id === uid)?.avatar || ''), c = uid ? ` mc${marcoDe(nivelDe(uid))}` : '';
+  return u ? `<span class="ava${c}" style="background-image:url(${u})"></span>` : `<span class="ava${c}">${esc(String(n || '?')[0].toUpperCase())}</span>`;
+};
+const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
+
+/* ---------- bienvenida ---------- */
+function vistaBienvenida() {
+  return `<section class="bien"><div class="bien-in">${marcaSvg(44)}<h1>Entrena.<br>Comparte.<br>Progresa.</h1>
+    <button class="claro" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button></div></section>`;
+}
+function vistaAcceder() {
+  const a = state.amigos;
+  if (!a.googleVisto) comprobarGoogle();
+  return barraVolver('salir-acceso') + (a.error ? `<div class="aviso">${esc(a.error)}</div>` : '') + vistaAcceso();
+}
+
+/* ---------- inicio y comunidad ---------- */
+function subvista() {
+  const a = state.amigos;
+  return a.emblemas ? vistaEmblemas(a.emblemas) : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
+}
+function vistaAmigos() {
+  const a = state.amigos;
+  if (!cuenta?.email && !cuenta?.nombre) return a.acceso ? vistaAcceder() : vistaBienvenida();
+  if (!cuenta.nombre) return `<section class="alta">${marcaSvg(34)}<h1>Elige tu nombre</h1>${a.error ? `<div class="aviso">${esc(a.error)}</div>` : ''}<p>Tu nombre y tu mejor marca de cada ejercicio los verá cualquiera que use Ferrum. Tus sesiones, solo las que publiques.</p>
+    <form class="campos" data-form="alta"><input class="campo" id="in-nombre" name="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Tu nombre"><button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Entrando…' : 'Entrar'}</button></form><button class="ghost" style="width:100%;margin-top:10px" data-accion="usar-otra-cuenta">Usar otra cuenta</button></section>`;
+  return subvista() || (state.vista === 'explorar' ? vistaComunidad() : vistaFeed());
+}
+const avisoCuenta = () => cuenta.email ? '' : `<section class="next" style="margin:0 0 16px"><h2>Protege tu cuenta</h2><p>Pon un email y una contraseña. Conservas tu nombre y tus entrenos quedan a salvo si cambias de móvil.</p>${camposCuenta('proteger')}</section>`;
+function vistaFeed() {
+  const a = state.amigos, n = avisosNuevos();
+  let h = `<header class="cab">${marcaSvg(24)}<button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></header><h1 class="tit">Inicio</h1>
+    ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
+  if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
+  h += tarjetaInvitaciones() + avisoCuenta() + enElGym();
+  if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
+  if (a.feed?.length) return h + a.feed.map(tarjetaPublicacion).join('');
+  if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
+  return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
+}
+function enElGym() {
+  const a = state.amigos, sigo = new Set(sigoA());
+  if (!a.ahora.length) return '';
+  const l = [...a.ahora].sort((x, y) => sigo.has(y.usuario) - sigo.has(x.usuario)).slice(0, 8);
+  return `<div class="ahora"><span class="label">Entrenando ahora</span><div>${l.map(x => { const n = nombreDe(x.usuario); return `<button data-accion="perfil" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
+}
+const COM_TABS = [['ranking', 'Ranking'], ['puntos', 'Puntos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas'], ['marcas', 'Marcas']];
+function vistaComunidad() {
+  const a = state.amigos, lista = COM_TABS.filter(([k]) => (k !== 'duelos' || a.desafiosOk) && (!['clubs', 'rutinas'].includes(k) || a.clubsOk)), t = lista.some(x => x[0] === a.pestana) ? a.pestana : 'ranking';
+  let h = `<header class="cab"><h1 class="tit">Comunidad</h1><button class="ib" data-accion="pestana-explorar" aria-label="Buscar personas">${ICON_SEARCH}</button></header>${pestanas('pestana-amigos', lista, t)}`;
+  if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
+  if (!a.gente) return h + (a.cargando ? '<div class="empty esq"></div>' : '');
+  const busca = (id, ph, v) => `<form class="search" data-form="nada" style="margin-bottom:12px">${ICON_SEARCH}<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(v || '')}" aria-label="${ph}"></form>`;
+  if (t === 'ranking') return h + vistaClasif();
+  if (t === 'puntos') return h + tarjetaRival() + vistaPuntos();
+  if (t === 'duelos') return h + tarjetasPareja() + vistaDuelos();
+  if (t === 'gimnasios') return h + busca('in-busca-gyms', 'Buscar gimnasio', a.buscaGym) + `<div id="gyms-list">${listaGyms()}</div>`;
+  if (t === 'clubs') return h + listaClubes();
+  if (t === 'rutinas') return h + listaRutinas();
+  if (t === 'marcas') return h + (a.marcas ? busca('in-busca-rk', 'Buscar ejercicio', a.busca) + `<div id="rk-list">${listaClasificacion()}</div>` : '');
+  return h + busca('in-busca-gente', 'Buscar persona', a.buscaGente) + `<div id="gente-list">${listaGente()}</div><button class="ghost" style="width:100%;margin-top:14px" data-accion="compartir-app">Invitar amigos</button>`;
+}
+/* kilos de esta semana */
+function vistaClasif() {
+  const a = state.amigos, sem = lunesDe(hoy), f = a.rkFiltro || '', sigo = new Set([cuenta.uid, ...sigoA()]), gym = gymPor(miGym())?.id;
+  const vol = g => g.id === cuenta.uid ? semanaActual().vol : g.resumen?.semana === sem ? +g.resumen.vol || 0 : 0;
+  const filas = a.gente.filter(g => f === 'sigo' ? sigo.has(g.id) : f === 'gym' ? g.id === cuenta.uid || (gym && gymPor(g.gimnasio)?.id === gym) : true).map(g => ({g, v: vol(g)})).filter(x => x.v > 0 || x.g.id === cuenta.uid).sort((x, y) => y.v - x.v);
+  const yo = filas.findIndex(x => x.g.id === cuenta.uid), mio = filas[yo], delante = filas[yo - 1];
+  return `<div class="chips3">${[['', 'Global'], ['sigo', 'Amigos'], ['gym', 'Gimnasio']].map(([k, n]) => `<button data-accion="rk-filtro" data-t="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}<small>Esta semana</small></div>
+    <div class="rows">${filas.slice(0, 50).map((x, i) => `<button class="rk ava-rk${x.g.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.g.id)}"><span class="p num">${x.v ? i + 1 : '–'}</span>${avatar(x.g.nombre, x.g.id)}<span class="mid"><b>${esc(x.g.nombre)}</b></span><span class="v num">${fmt(x.v)}<small>kg</small></span></button>`).join('')}</div>
+    ${mio ? `<section class="pos"><span><small>Tu posición</small><b class="num">${mio.v ? `#${yo + 1}` : '–'}</b></span><span><b class="num">${fmt(mio.v)} kg</b><small>${!mio.v ? 'Entrena para entrar' : delante ? `A ${fmt(delante.v - mio.v)} kg de ${esc(delante.g.nombre)}` : 'Vas primero'}</small></span></section>` : ''}`;
+}
+
+/* ---------- publicación ---------- */
+function portada(d) {
+  const ejs = (d.ejercicios || []).filter(Boolean).slice(0, 4), top = Object.entries(d.musculos || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return `<div class="portada"><div>${ejs.map(e => { const s = mejorSet(e); return `<span><b>${esc(e.nombre)}</b><small class="num">${+s[0] ? `${fmt(+s[0])} kg × ${fmt(+s[1])}` : `${fmt(+s[1])} reps`}</small></span>`; }).join('')}</div>${figura(d.musculos, ladoDe(top), 'osc')}</div>`;
+}
+function tarjetaPublicacion(p) {
+  const d = p.datos || {}, nombre = p.perfiles?.nombre || 'Alguien', yo = cuenta.uid;
+  const ejs = Array.isArray(d.ejercicios) ? d.ejercicios.filter(Boolean) : [];
+  const mins = +d.mins || 0, recs = +d.records || 0, abierta = state.amigos.abiertos.has(p.id), r = recordDe({ejercicios: ejs});
+  const fz = p.fuerzas || [], cms = p.comentarios || [], mia = fz.some(x => x.usuario === yo), propia = p.usuario === yo, id = esc(p.id);
+  const medios = (p.medios || []).filter(m => urlMedio(m.ruta) && !ls.get('fr_denunciados', []).includes(m.id)), m0 = medios[0];
+  const chip = (e, x, k) => {
+    const t = `${fmt(+x[0] || 0)}×${fmt(+x[1] || 0)}`, m = medios.find(y => y.ejercicio === e.nombre && y.serie === k + 1);
+    if (m) return `<button class="set-chip con num" data-accion="ver-medio" data-m="${esc(m.id)}">▶ ${t}</button>`;
+    return propia ? `<button class="set-chip vacia num" data-accion="elegir-medio" data-id="${id}" data-e="${esc(e.nombre)}" data-k="${k + 1}" data-t="${esc(`${fmt(+x[0] || 0)} kg × ${fmt(+x[1] || 0)}`)}" aria-label="Añadir vídeo a la serie ${k + 1}">${t}</button>` : `<span class="set-chip num">${t}</span>`;
+  };
+  const dif = isFinite(d.dif) && d.dif !== null ? +d.dif : null;
+  const tercera = dif !== null ? `<span><b>${dif > 0 ? '+' : ''}${fmt(dif)} %</b><small>vs. anterior</small></span>` : `<span><b>${fmt(+d.series || 0)}</b><small>Series</small></span>`;
+  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}</b><small>${[hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
+  const cifrasP = `<span class="post-n num"><span><b>${fmt(+d.vol || 0)}</b><small>Volumen (kg)</small></span><span><b>${mins ? minutos(mins) : ejs.length}</b><small>${mins ? 'Duración' : 'Ejercicios'}</small></span>${tercera}</span>`;
+  /* con fotos, la foto va a sangre y el resto se apoya encima */
+  const encima = m0 && medios.every(m => m.tipo !== 'video'), n = medios.length;
+  const tira = m0 ? `<div class="tira">${medios.map(m => `<div class="foto" id="m-${esc(m.id)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}" controls playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="Foto de ${esc(p.titulo)}" loading="lazy">`}${m.ejercicio ? `<small class="foto-e">${esc(m.ejercicio)}${m.serie ? `, serie ${+m.serie}` : ''}</small>` : ''}</div>`).join('')}</div>${n > 1 ? `<span class="cuenta-f num">1/${n}</span>` : ''}` : '';
+  return `<article class="post${abierta ? ' open' : ''}${encima ? ' sobre' : ''}" data-id="${id}">
+    <div class="post-c">${cab}<div class="post-m${m0 ? ' sangre' : ''}">${m0 ? tira : portada(d)}</div>${encima ? `<div class="post-enc"><b class="post-t">${esc(p.titulo)}</b>${cifrasP}</div>` : ''}</div>
+    <button class="post-top" data-accion="post" data-id="${id}" aria-expanded="${abierta}">${encima ? '' : `<span class="post-t">${esc(p.titulo)}</span>`}${d.texto ? `<span class="post-x">${esc(d.texto)}</span>` : ''}${encima ? '' : cifrasP}
+      ${recs ? `<span class="post-rec">${ICON_COPA}<span>${r ? `Récord en ${esc(r.nombre)}, <b class="num">${fmt(+r.s[0])} kg × ${fmt(+r.s[1])}</b>${recs > 1 ? ` y ${recs - 1} más` : ''}` : `${recs} récords`}</span></span>` : ''}</button>
+    <div class="post-acts"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}<span class="num">${fz.length || ''}</span></button>
+      <button class="pa" data-accion="post" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
+      ${propia ? `<button class="pa" data-accion="post-story" data-id="${id}" aria-label="Crear story">${ICON_ENVIAR}</button>` : ''}
+      <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button></div>
+    <div class="post-body"><div class="post-in">
+      <div class="post-list">${ejs.map(e => `<div class="post-ex"><span><span class="nm">${esc(e.nombre)}</span><span class="set-chips">${(Array.isArray(e.sets) ? e.sets : []).filter(Array.isArray).map((x, k) => chip(e, x, k)).join('')}</span></span>${e.record ? '<span class="tag">Récord</span>' : ''}</div>`).join('')}</div>
+      ${m0 && d.musculos && typeof d.musculos === 'object' ? mapaMuscular(d.musculos) : ''}
+      ${propia ? `<p class="note">Toca una serie para añadirle un vídeo de hasta ${VIDEO_MAX} segundos. Que no salga otra gente sin su permiso.</p>` : ''}
+      ${cms.map(c => `<div class="cm"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${esc(c.texto)}</span>${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`).join('')}
+      <form class="cm-form" data-form="comentar" data-id="${id}"><input name="texto" maxlength="300" placeholder="Escribe un comentario" autocomplete="off" aria-label="Comentario"><button type="submit">Enviar</button></form></div></div></article>`;
+}
+function capaMenu(c) {
+  const p = postsDe(c.id)[0], yo = cuenta.uid, propia = p?.usuario === yo, id = esc(c.id), m0 = p?.medios?.find(m => m.id === c.m) || p?.medios?.[0], ejs = p?.datos?.ejercicios?.length;
+  const b = (acc, t, ex = '', cl = '') => `<button class="op ${cl}" data-accion="${acc}" data-id="${id}" ${ex}>${t}</button>`;
+  return `<div class="hoja">${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Añadir fotos o vídeos') : ''}
+    ${!propia && ejs && state.amigos.desafiosOk ? b('desafiar', 'Desafiar este entreno') : ''}${ejs ? b('replicar-post', 'Hacer este entreno') : ''}
+    ${m0 && m0.usuario === yo ? b('borrar-medio', 'Borrar esta foto', `data-m="${esc(m0.id)}"`) : ''}
+    ${propia && state.sesiones.some(s => s.id === p.sesion) ? `<button class="op rojo" data-accion="despublicar-hist" data-id="${esc(p.sesion)}">Quitar del feed</button>` : ""}
+    ${m0 && !propia ? b('denunciar', 'Denunciar esta foto', `data-m="${esc(m0.id)}"`, 'rojo') : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`;
+}
+/* publicar: foto, texto y fuera */
+function capaPublicar(c) {
+  return `<div class="pub"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Publicar</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : 'Publicar'}</button></header>
+    <div class="pub-fs${c.fotos?.length ? ' con' : ''}">${(c.fotos || []).map((x, i) => `<div>${x.f.type.startsWith('video') ? `<video src="${x.url}" muted playsinline autoplay loop></video>` : `<img src="${x.url}" alt="Foto ${i + 1}">`}<button data-accion="pub-quitar" data-i="${i}" aria-label="Quitar">${ICON_X}</button></div>`).join('')}${(c.fotos?.length || 0) < 8 ? `<label class="pub-f">${ICON_CAMARA}<span>${c.fotos?.length ? 'Añadir' : 'Sube fotos de la sesión'}</span>${c.fotos?.length ? '' : '<small>Hasta 8. Serán lo primero que se vea</small>'}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
+    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea></div>`;
+}
+async function publicarYa() {
+  const c = state.capa, ses = clone(state.sesiones.find(s => s.id === c.ses));
+  if (c.enviando) return;
+  c.texto = $('#in-pub-t').value.trim(); c.enviando = true; pintarCapa();
+  if (c.texto) ses.texto = c.texto; else delete ses.texto;
+  const ok = await publicar(ses, true);
+  if (state.actual?.id === ses.id) state.actual = clone(state.sesiones.find(s => s.id === ses.id));
+  if (!ok) { c.enviando = false; pintarCapa(); return; }
+  let id = '';
+  const fs = (c.fotos || []).map(x => x.f);
+  if (fs.length) { try { id = await idPublicacion(ses.id); } catch {} }
+  state.capa = null; pintarCapa(); (c.fotos || []).forEach(x => URL.revokeObjectURL(x.url));
+  if (id) await subirVarios(id, fs); else toast(fs.length ? 'Publicada sin las fotos' : 'Publicada', ses.titulo);
+  render(true);
+}
+const botonFotos = s => nubeLista() && cuenta?.nombre ? `<label class="fotos-s">${ICON_CAMARA}<span><b>${s.publicada ? 'Añadir fotos de la sesión' : 'Sube fotos de la sesión'}</b><small>Serán lo primero que se vea en tu publicación</small></span><input class="fileinp" type="file" accept="image/*,video/*" multiple data-fotos="${esc(s.id)}"></label>` : '';
+function contarFotos(t) { const c = t.parentElement.querySelector('.cuenta-f'); if (c) { const s = `${Math.round(t.scrollLeft / t.clientWidth) + 1}/${t.children.length}`; if (c.textContent !== s) c.textContent = s; } }
+
+/* ---------- entrenar ---------- */
+function hub(titulo) {
+  const p = progresoNivel(), obj = objetivoSemana(), d = datosSemana(lunesDe(hoy)).dias, r = state.fecha === hoy && !sesionesDe(hoy).some(s => s.fin && conSets(s)) ? rutinaDeHoy() : null;
+  return `<header class="cab"><h1 class="tit">Entrenar</h1><label class="datepill" for="in-fecha">${state.fecha === hoy ? 'Hoy' : fechaCorta(state.fecha)}<input id="in-fecha" type="date" value="${state.fecha}" max="${hoy}" aria-label="Fecha del entreno"></label></header>
+    <section class="sem"><div class="sem-d">${DIAS.map((l, i) => { const f = sumarDias(lunesDe(hoy), i), on = sesionesDe(f).some(conSets); return `<span class="${on ? 'on' : ''}${f === hoy ? ' hoy' : ''}">${on ? ICON_OK : l}</span>`; }).join('')}</div>
+      <p>${esc(mensajeHoy())}</p><div class="sem-n"><span class="num">${d} de ${obj} días</span><span class="num">Nivel ${p.n}, ${p.rango}</span></div></section>
+    ${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
+}
+function resumenFin(ses) {
+  const st = statsSesion(ses), pr = nRecords(ses), mini = miniStory(ses);
+  let h = `<section class="finh"><div class="post-n num"><span><b>${minutos(st.mins)}</b><small>Duración</small></span><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.series}</b><small>Series</small></span><span><b>${pr}</b><small>Récords</small></span></div></section>
+    ${botonFotos(ses)}<button class="mstory" data-accion="compartir-sesion" data-id="${esc(ses.id)}"><span class="ms-i">${mini ? `<img src="${mini}" alt="">` : ''}</span><span><b>Súbelo a tu story</b><small>${nubeLista() ? 'Cuatro diseños con tu entreno, listas para Instagram.' : 'Tu entreno, listo para Instagram.'}</small><i>Crear story</i></span></button>`;
+  if (nubeLista()) h += ses.publicada ? `<button class="ghost" style="width:100%" data-accion="despublicar">Publicada. Toca para quitarla</button>` : `<button class="apuntar" style="width:100%" data-accion="publicar">Publicar en Ferrum</button>`;
+  h += `<input class="campo" id="in-nombre-ses" style="width:100%;margin-top:18px" maxlength="60" autocomplete="off" placeholder="Ponle nombre al entreno (opcional)" value="${esc(ses.nombre || '')}" aria-label="Nombre del entreno">`;
+  if (nubeLista()) h += `<button class="gym-fila" data-accion="elegir-gym" data-para="sesion">${interiorGym(gymSesion(ses), 'Entrenado en')}</button>`;
+  h += `<div class="fin3"><button class="ghost" data-accion="editar-series" data-id="${esc(ses.id)}">Editar series</button><button class="ghost" data-accion="reabrir">Reabrir</button><button class="ghost" data-accion="nueva-sesion">Nueva</button></div>`;
+  const esf = esfuerzo(ses), hechos = ses.ejercicios.filter(e => e.sets.length);
+  h += `<div class="sec-h"><h2>Músculos</h2><span class="r">Esfuerzo ${nivelEsfuerzo(esf)}</span></div>${mapaMuscular(musculos(ses))}`;
+  if (hechos.length) h += `<div class="sec-h"><h2>Ejercicios</h2></div><div class="rows">${hechos.map(e => { const top = e.sets.reduce((a, x) => (x.peso > a.peso || (x.peso === a.peso && x.reps > a.reps)) ? x : a);
+    return `<div class="frow"><span class="mid"><span class="tt">${esc(e.nombre)}</span><span class="meta num">${e.sets.map(x => `${fmt(x.peso)}×${fmt(x.reps)}`).join(' · ')}</span></span><span class="rt">${etiquetas(e, ses).includes('pr') ? '<span class="tag">Récord</span>' : ''}<b class="num">${fmt(top.peso)} kg × ${fmt(top.reps)}</b></span></div>`; }).join('')}</div>`;
+  return h;
+}
+
+/* ---------- progreso ---------- */
+const RANGOS_T = [['1m', '1M', 30], ['3m', '3M', 91], ['6m', '6M', 182], ['1a', '1A', 365]];
+function vistaRecords() {
+  if (state.detalle) return vistaDetalle(state.detalle);
+  if (state.recTab === 'historial' && state.histSel) return vistaSesion(state.histSel);
+  const t = state.recTab;
+  const h = `<header class="cab"><h1 class="tit">Progreso</h1></header>${pestanas('rec-tab', [['resumen', 'Resumen'], ['marcas', 'Récords'], ['objetivos', 'Objetivos'], ['historial', 'Historial']], t)}`;
+  return h + (t === 'marcas' ? vistaMarcas() : t === 'objetivos' ? vistaObjetivos() : t === 'historial' ? vistaHistorial() : vistaResumen());
+}
+function vistaResumen() {
+  const ses = state.sesiones.filter(conSets);
+  if (!ses.length) return `<div class="empty"><b>Aún no hay datos</b>Apunta tu primer entreno y aquí verás cómo progresas.</div>`;
+  const [, , dias] = RANGOS_T.find(r => r[0] === state.periodo) || RANGOS_T[2], desde = sumarDias(hoy, 1 - dias), antes = sumarDias(desde, -dias);
+  const tot = ss => { const st = ss.map(statsSesion); return {ses: ss.length, vol: st.reduce((a, x) => a + x.vol, 0), mins: st.reduce((a, x) => a + x.mins, 0), recs: ss.reduce((a, s) => a + nRecords(s), 0)}; };
+  const act = ses.filter(s => s.fecha >= desde && s.fecha <= hoy), A = tot(act), B = tot(ses.filter(s => s.fecha >= antes && s.fecha < desde));
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+  const dif = (a, b, cl = '') => { const p = pct(a, b); return p === null ? '' : `<em class="num ${p < 0 ? 'baja' : ''} ${cl}">${p >= 0 ? '+' : '−'}${Math.abs(p)} %</em>`; };
+  const grupos = {}; for (const s of act) for (const [g, n] of Object.entries(musculos(s))) grupos[g] = (grupos[g] || 0) + n;
+  const lg = Object.entries(grupos).sort((a, b) => b[1] - a[1]), sum = lg.reduce((a, x) => a + x[1], 0), mx = lg[0]?.[1] || 1;
+  const presentes = GRUPOS.filter(g => [...catalogo().values()].some(c => c.grupo === g.id));
+  return `<div class="rango" role="group" aria-label="Periodo">${RANGOS_T.map(([k, n]) => `<button data-accion="periodo" data-t="${k}" aria-pressed="${state.periodo === k}">${n}</button>`).join('')}</div>
+    <section class="volu"><span class="label">Volumen total</span><div><b class="num">${fmt(Math.round(A.vol))}<small>kg</small></b>${dif(A.vol, B.vol)}</div></section>
+    ${graficaArea(act, desde, dias)}
+    <div class="tres"><div><span class="label">Entrenos</span><b class="num">${A.ses}</b>${dif(A.ses, B.ses)}</div><div><span class="label">Tiempo</span><b class="num">${A.mins >= 60 ? `${Math.round(A.mins / 60)} h` : `${A.mins} min`}</b>${dif(A.mins, B.mins)}</div><div><span class="label">Récords</span><b class="num">${A.recs}</b>${dif(A.recs, B.recs)}</div></div>
+    ${lg.length ? `<div class="sec-h"><h2>Grupos musculares</h2></div><div class="grupos">${mapaMuscular(grupos)}<div>${lg.slice(0, 8).map(([g, n]) => `<div class="gr"><span>${GRUPO[g]?.n || g}</span><span class="barra"><i style="width:${(n / mx * 100).toFixed(1)}%"></i></span><span class="num">${Math.round(n / sum * 100)} %</span></div>`).join('')}</div></div>` : ''}
+    <button class="fila-l" data-accion="ver-resumen"><span><b>Tu semana en una story</b><small>O el mes entero, listo para Instagram</small></span>${ICON_RIGHT}</button>
+    <div class="sec-h"><h2>Ejercicios</h2></div><form class="search" data-form="nada">${ICON_SEARCH}<input id="in-busca-prog" placeholder="Buscar ejercicio" autocomplete="off" value="${esc(state.buscaProg)}" aria-label="Buscar ejercicio"></form>
+    ${presentes.length > 1 ? `<div class="filters"><button class="gchip sm" data-accion="filtro" data-g="" aria-pressed="${!state.filtroGrupo}">Todos</button>${presentes.map(g => `<button class="gchip sm" data-accion="filtro" data-g="${g.id}" aria-pressed="${state.filtroGrupo === g.id}">${g.n}</button>`).join('')}</div>` : '<div style="height:12px"></div>'}<div id="prog-list">${listaProgreso()}</div>`;
+}
+function graficaArea(ss, desde, dias) {
+  const n = dias <= 31 ? 5 : dias <= 100 ? 13 : dias <= 200 ? 13 : 12, tramo = dias / n, v = Array(n).fill(0), t0 = parseISO(desde).getTime();
+  for (const s of ss) v[Math.min(n - 1, Math.floor(Math.round((parseISO(s.fecha).getTime() - t0) / 864e5) / tramo))] += statsSesion(s).vol;
+  const W = 340, H = 150, B = 24, mx = Math.max(...v, 1), X = i => 4 + i * (W - 12) / (n - 1), Y = y => 10 + (1 - y / mx) * (H - B - 18), pts = v.map((y, i) => [X(i), Y(y)]);
+  let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < n; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (x0 + x1) / 2; d += `C${m.toFixed(1)} ${y0.toFixed(1)} ${m.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+  const et = [0, .25, .5, .75, 1].map(f => { const q = parseISO(sumarDias(desde, Math.round(f * (dias - 1)))); return [4 + f * (W - 12), dias <= 100 ? fechaCorta(iso(q)) : q.toLocaleDateString('es-ES', {month: 'short'}).replace('.', ''), f]; });
+  return `<svg class="area" viewBox="0 0 ${W} ${H}" role="img" aria-label="Volumen a lo largo del periodo"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121212" stop-opacity=".22"/><stop offset="1" stop-color="#121212" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d}L${X(n - 1)} ${H - B}L${X(0)} ${H - B}Z" fill="url(#ga)"/><path d="${d}" fill="none" stroke="#121212" stroke-width="2" stroke-linecap="round"/><circle cx="${pts[n - 1][0]}" cy="${pts[n - 1][1]}" r="4" fill="#121212"/>
+    ${et.map(([x, s, f]) => `<text x="${x}" y="${H - 5}" text-anchor="${f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}">${s}</text>`).join('')}</svg>`;
+}
+function vistaObjetivos() {
+  const obj = objetivoSemana(), racha = rachaSemanas();
+  const reto = (n, v, meta, u, extra = '') => `<div class="reto"><div class="reto-h"><span>${n}</span><small class="num">${fmt(Math.round(Math.min(v, meta)))} / ${fmt(meta)} ${u}${extra}</small></div><div class="barra"><i style="width:${Math.min(100, v / meta * 100).toFixed(1)}%"></i></div></div>`;
+  return `<div class="card"><div class="card-h"><h2>Días por semana</h2><span class="r num">${datosSemana(lunesDe(hoy)).dias} de ${obj}</span></div><div class="dias" role="group" aria-label="Días por semana">${[2, 3, 4, 5, 6].map(n => `<button data-accion="objetivo" data-n="${n}" aria-pressed="${n === obj}">${n}</button>`).join('')}</div></div>
+    <div class="card"><div class="card-h"><h2>Misiones de la semana</h2></div>${misionesDe(lunesDe(hoy)).map(m => reto(m.n, m.v, m.meta, '')).join('')}<p class="note" style="margin:0">Cada misión suma para el emblema Misiones.</p></div>
+    <div class="card"><div class="card-h"><h2>Retos del mes</h2><span class="r num">Racha de ${racha} ${racha === 1 ? 'semana' : 'semanas'}</span></div>${retosMes().map(r => reto(r.n, r.v, r.meta, r.u)).join('')}</div>
+    <div class="card"><div class="card-h"><h2>Metas de fuerza</h2></div>${metasFuerza().map((m, i) => reto(esc(m.nombre), marcas(m.clave)?.max.peso || 0, m.kg, 'kg', ` <button class="del" data-accion="quitar-meta" data-i="${i}">Quitar</button>`)).join('')}
+      <form class="crear" data-form="meta" style="margin:0"><input name="nombre" maxlength="60" placeholder="Ejercicio" autocomplete="off" aria-label="Ejercicio"><input name="kg" inputmode="decimal" placeholder="kg" autocomplete="off" aria-label="Peso objetivo en kg" style="flex:0 0 74px"><button type="submit">Añadir</button></form></div>${informeMes()}${medidasCard()}`;
+}
+
+/* ---------- perfil ---------- */
+function vistaYo() {
+  const a = state.amigos;
+  if (!cuenta?.nombre) return vistaAmigos();
+  return subvista() || (a.editando ? vistaEditarPerfil() : a.ajustes ? vistaAjustes() : vistaPerfil(cuenta.uid, true));
+}
+function vistaPerfil(uid, propio) {
+  propio = propio || uid === cuenta.uid;
+  const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
+  const seg = k => a.seg.filter(x => x[k] === uid).length, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
+  const nses = propio ? state.sesiones.filter(conSets).length : (+g?.resumen?.ses || (posts ? posts.length : "–")), dentro = !!a.perfil, tab = state.perfTab || ((posts || []).some(p => p.medios?.length) ? 'fotos' : 'act');
+  const pareja = !propio && a.parejasOk ? a.parejas.find(x => otroDe(x) === uid) : null;
+  let h = `<header class="bv pf-b">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b></b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>
+    <section class="pfh">${avatar(nombre, uid)}<h1>${esc(nombre)}</h1><p>${[g?.arroba ? `@${g.arroba}` : '', tit].filter(Boolean).map(esc).join(' · ')}</p>${g?.gimnasio ? (y => y ? `<button class="pf-g" data-accion="ver-gym" data-g="${y.id}">${esc(y.n)}</button>` : `<p>${esc(g.gimnasio)}</p>`)(gymPor(g.gimnasio)) : ''}${g?.bio ? `<p class="pf-bio">${esc(g.bio)}</p>` : ''}
+      <div class="pf-n num"><span><b>${nses}</b><small>Entrenos</small></span><span><b>${compacto(seg('seguido'))}</b><small>Seguidores</small></span><span><b>${compacto(seg('seguidor'))}</b><small>Siguiendo</small></span></div>
+      ${propio ? (a.perfilOk ? `<button class="suave" data-accion="editar-perfil">Editar perfil</button>` : '') : `<div class="pf-2">${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}</div>`}</section>
+    <button class="pf-e" data-accion="ver-emblemas" data-u="${esc(uid)}"><span><b>Nivel ${n}</b><small>${rangoDe(n)}</small></span><span class="pf-hx">${em.length ? em.map(x => hexEmblema(x.f, x.grado)).join('') : FAMILIAS.slice(0, 4).map(f => hexEmblema(f, 0)).join('')}</span>${ICON_RIGHT}</button>
+    ${pestanas('perf-tab', [['fotos', 'Fotos'], ['act', 'Actividad'], ['marcas', 'Marcas']], tab)}`;
+  if (tab === 'fotos') {
+    const ms = (posts || []).flatMap(p => (p.medios || []).filter(m => urlMedio(m.ruta) && !ls.get('fr_denunciados', []).includes(m.id)).map(m => ({...m, post: p.id})));
+    return h + (ms.length ? `<div class="rej">${ms.map(m => `<button data-accion="ver-foto" data-id="${esc(m.post)}" data-m="${esc(m.id)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}</button>`).join('')}</div>` : posts ? `<div class="empty"><b>Sin fotos</b>${propio ? 'Añade una al publicar tu próximo entreno.' : 'Aún no ha subido ninguna.'}</div>` : '<div class="empty esq"></div>');
+  }
+  if (tab === 'marcas') {
+    const ms = (a.marcas || []).filter(r => r.usuario === uid), l = lideres();
+    return h + `<div class="tres"><div><span class="label">Racha</span><b class="num">${propio ? rachaSemanas() : +g?.resumen?.racha || 0} sem</b></div><div><span class="label">Coronas</span><b class="num">${l.coronas.filter(r => r.usuario === uid).length}</b></div><div><span class="label">Duelos</span><b class="num">${b.v}–${b.l}</b></div></div>` + (ms.length ? `<div class="rows">${ms.slice(0, 12).map(r => `<button class="prow rec" data-accion="ver-ranking" data-clave="${esc(r.clave)}"><span class="nm">${esc(r.nombre)}<span class="sub num">${fmt(r.peso)} kg × ${fmt(r.reps)}</span></span><span class="kg num">${kgRm(r)}<small>kg</small></span></button>`).join('')}</div>` : '<div class="empty">Aún no hay marcas.</div>') + seccionVerifPerfil(uid, propio);
+  }
+  return h + (posts?.length ? posts.map(tarjetaPublicacion).join('') : posts ? `<div class="empty"><b>Nada publicado</b>${propio ? 'Cuando publiques un entreno lo verás aquí.' : 'Aún no ha compartido entrenos.'}</div>` : '<div class="empty esq"></div>');
+}
+function capaFoto(c) {
+  const p = postsDe(c.id)[0], m = p?.medios?.find(x => x.id === c.m);
+  if (!m) return '';
+  return `<div class="ver"><button class="st-x" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button>${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}" controls autoplay playsinline></video>` : `<img src="${urlMedio(m.ruta)}" alt="Foto de ${esc(p.titulo)}">`}<p><b>${esc(p.titulo)}</b><br>${fechaCorta(String(p.fecha))}</p></div>`;
+}
+function vistaAjustes() {
+  const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
+  const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
+  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-app', 'Invitar amigos')}
+    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
+    ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
+    ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
+    <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">Ferrum ${VERSION}</div>`;
+}
