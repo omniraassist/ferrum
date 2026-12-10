@@ -51,7 +51,8 @@ function vistaFeed() {
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   h += tarjetaInvitaciones() + avisoCuenta() + enElGym();
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
-  if (a.feed?.length) return h + a.feed.map(tarjetaPublicacion).join('');
+  const feed = a.feed?.filter(p => !p.privada);
+  if (feed?.length) return h + feed.map(tarjetaPublicacion).join('');
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
   return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
 }
@@ -106,7 +107,7 @@ function tarjetaPublicacion(p) {
   };
   const dif = isFinite(d.dif) && d.dif !== null ? +d.dif : null;
   const tercera = dif !== null ? `<span><b>${dif > 0 ? '+' : ''}${fmt(dif)} %</b><small>vs. anterior</small></span>` : `<span><b>${fmt(+d.series || 0)}</b><small>Series</small></span>`;
-  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}</b><small>${[hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
+  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
   const cifrasP = `<span class="post-n num"><span><b>${fmt(+d.vol || 0)}</b><small>Volumen (kg)</small></span><span><b>${mins ? minutos(mins) : ejs.length}</b><small>${mins ? 'Duración' : 'Ejercicios'}</small></span>${tercera}</span>`;
   /* con fotos, la foto va a sangre y el resto se apoya encima */
   const encima = m0 && medios.every(m => m.tipo !== 'video'), n = medios.length;
@@ -126,26 +127,34 @@ function tarjetaPublicacion(p) {
       ${cms.map(c => `<div class="cm"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${esc(c.texto)}</span>${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`).join('')}
       <form class="cm-form" data-form="comentar" data-id="${id}"><input name="texto" maxlength="300" placeholder="Escribe un comentario" autocomplete="off" aria-label="Comentario"><button type="submit">Enviar</button></form></div></div></article>`;
 }
+const ICON_MUNDO = svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.4 3 14.600 0 17M12 3.500c-3 2.400-3 14.600 0 17"/>', 20), ICON_LLAVE = svg('<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 20);
+/* desplegable de quién ve el entreno; con borrar, también se elimina la publicación */
+function desplegable(id, privada, {borrar = false, solo = false, cls = ''} = {}) {
+  const op = (v, ic, t, sub, on, cl = '') => `<button type="button" class="${cl}" data-accion="vis" data-id="${esc(id)}" data-v="${v}">${ic}<span><b>${t}</b><small>${sub}</small></span>${on ? ICON_OK : ''}</button>`;
+  return `<details class="vis ${cls}"><summary aria-label="Quién puede verla">${solo ? '' : `${privada ? ICON_LLAVE : ICON_MUNDO}<b>${privada ? 'Solo yo' : 'Público'}</b>`}${ICON_CHEV}</summary><div>
+    ${op('todos', ICON_MUNDO, 'Público', 'Sale en el feed', !solo && !privada)}${op('yo', ICON_LLAVE, 'Solo yo', 'Se guarda en tu perfil y nadie más la ve', !solo && privada)}${borrar ? op('borrar', ICON_X, 'Eliminar publicación', 'Con sus fotos y comentarios. El entreno se queda en tu historial', false, 'rojo') : ''}</div></details>`;
+}
+const botonPublicar = s => s.publicada ? desplegable(s.id, !!s.privada, {borrar: true}) : `<div class="partido"><button class="apuntar" data-accion="publicar-hist" data-id="${esc(s.id)}">Publicar</button>${cuenta?.nombre ? desplegable(s.id, false, {solo: true, cls: 'negra'}) : ''}</div>`;
 function capaMenu(c) {
   const p = postsDe(c.id)[0], yo = cuenta.uid, propia = p?.usuario === yo, id = esc(c.id), m0 = p?.medios?.find(m => m.id === c.m) || p?.medios?.[0], ejs = p?.datos?.ejercicios?.length;
   const b = (acc, t, ex = '', cl = '') => `<button class="op ${cl}" data-accion="${acc}" data-id="${id}" ${ex}>${t}</button>`;
-  return `<div class="hoja">${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Añadir fotos o vídeos') : ''}
+  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Añadir fotos o vídeos') : ''}
     ${!propia && ejs && state.amigos.desafiosOk ? b('desafiar', 'Desafiar este entreno') : ''}${ejs ? b('replicar-post', 'Hacer este entreno') : ''}
     ${m0 && m0.usuario === yo ? b('borrar-medio', 'Borrar esta foto', `data-m="${esc(m0.id)}"`) : ''}
-    ${propia && state.sesiones.some(s => s.id === p.sesion) ? `<button class="op rojo" data-accion="despublicar-hist" data-id="${esc(p.sesion)}">Quitar del feed</button>` : ""}
     ${m0 && !propia ? b('denunciar', 'Denunciar esta foto', `data-m="${esc(m0.id)}"`, 'rojo') : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`;
 }
 /* publicar: foto, texto y fuera */
 function capaPublicar(c) {
-  return `<div class="pub"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Publicar</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : 'Publicar'}</button></header>
+  return `<div class="pub"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Publicar</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : c.privada ? 'Guardar' : 'Publicar'}</button></header>
     <div class="pub-fs${c.fotos?.length ? ' con' : ''}">${(c.fotos || []).map((x, i) => `<div>${x.f.type.startsWith('video') ? `<video src="${x.url}" muted playsinline autoplay loop></video>` : `<img src="${x.url}" alt="Foto ${i + 1}">`}<button data-accion="pub-quitar" data-i="${i}" aria-label="Quitar">${ICON_X}</button></div>`).join('')}${(c.fotos?.length || 0) < 8 ? `<label class="pub-f">${ICON_CAMARA}<span>${c.fotos?.length ? 'Añadir' : 'Sube fotos de la sesión'}</span>${c.fotos?.length ? '' : '<small>Hasta 8. Serán lo primero que se vea</small>'}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
-    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea></div>`;
+    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${desplegable(c.ses, !!c.privada)}</div>`;
 }
 async function publicarYa() {
   const c = state.capa, ses = clone(state.sesiones.find(s => s.id === c.ses));
   if (c.enviando) return;
   c.texto = $('#in-pub-t').value.trim(); c.enviando = true; pintarCapa();
   if (c.texto) ses.texto = c.texto; else delete ses.texto;
+  if (c.privada) ses.privada = true; else delete ses.privada;
   const ok = await publicar(ses, true);
   if (state.actual?.id === ses.id) state.actual = clone(state.sesiones.find(s => s.id === ses.id));
   if (!ok) { c.enviando = false; pintarCapa(); return; }
@@ -153,7 +162,7 @@ async function publicarYa() {
   const fs = (c.fotos || []).map(x => x.f);
   if (fs.length) { try { id = await idPublicacion(ses.id); } catch {} }
   state.capa = null; pintarCapa(); (c.fotos || []).forEach(x => URL.revokeObjectURL(x.url));
-  if (id) await subirVarios(id, fs); else toast(fs.length ? 'Publicada sin las fotos' : 'Publicada', ses.titulo);
+  if (id) await subirVarios(id, fs); else toast(fs.length ? 'Las fotos no se han subido' : c.privada ? 'Guardada en privado' : 'Publicada', ses.titulo);
   render(true);
 }
 const botonFotos = s => nubeLista() && cuenta?.nombre ? `<label class="fotos-s">${ICON_CAMARA}<span><b>${s.publicada ? 'Añadir fotos de la sesión' : 'Sube fotos de la sesión'}</b><small>Serán lo primero que se vea en tu publicación</small></span><input class="fileinp" type="file" accept="image/*,video/*" multiple data-fotos="${esc(s.id)}"></label>` : '';
@@ -171,7 +180,7 @@ function resumenFin(ses) {
   const st = statsSesion(ses), pr = nRecords(ses), mini = miniStory(ses);
   let h = `<section class="finh"><div class="post-n num"><span><b>${minutos(st.mins)}</b><small>Duración</small></span><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.series}</b><small>Series</small></span><span><b>${pr}</b><small>Récords</small></span></div></section>
     ${botonFotos(ses)}<button class="mstory" data-accion="compartir-sesion" data-id="${esc(ses.id)}"><span class="ms-i">${mini ? `<img src="${mini}" alt="">` : ''}</span><span><b>Súbelo a tu story</b><small>${nubeLista() ? 'Cuatro diseños con tu entreno, listas para Instagram.' : 'Tu entreno, listo para Instagram.'}</small><i>Crear story</i></span></button>`;
-  if (nubeLista()) h += ses.publicada ? `<button class="ghost" style="width:100%" data-accion="despublicar">Publicada. Toca para quitarla</button>` : `<button class="apuntar" style="width:100%" data-accion="publicar">Publicar en Ferrum</button>`;
+  if (nubeLista()) h += botonPublicar(ses);
   h += `<input class="campo" id="in-nombre-ses" style="width:100%;margin-top:18px" maxlength="60" autocomplete="off" placeholder="Ponle nombre al entreno (opcional)" value="${esc(ses.nombre || '')}" aria-label="Nombre del entreno">`;
   if (nubeLista()) h += `<button class="gym-fila" data-accion="elegir-gym" data-para="sesion">${interiorGym(gymSesion(ses), 'Entrenado en')}</button>`;
   h += `<div class="fin3"><button class="ghost" data-accion="editar-series" data-id="${esc(ses.id)}">Editar series</button><button class="ghost" data-accion="reabrir">Reabrir</button><button class="ghost" data-accion="nueva-sesion">Nueva</button></div>`;

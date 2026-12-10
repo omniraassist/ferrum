@@ -1573,7 +1573,7 @@ function vistaSesion(id) {
     h += `</div></div>`;
   }
   h += `<div class="foot-actions">${botonFotos(s)}
-    ${nubeLista() ? (s.publicada ? `<button class="finbtn" style="margin:0" data-accion="despublicar-hist" data-id="${esc(s.id)}">Publicada · toca para quitarla</button>` : `<button class="apuntar" data-accion="publicar-hist" data-id="${esc(s.id)}">Publicar en el feed</button>`) : ''}
+    ${nubeLista() ? botonPublicar(s) : ''}
     <button class="${nubeLista() && !s.publicada ? 'ghost' : 'apuntar'}" data-accion="replicar-sesion" data-id="${esc(s.id)}">Replicar sesión</button>
     <button class="ghost" data-accion="compartir-sesion" data-id="${esc(s.id)}">Crear story de Instagram</button>
     ${nubeLista() && state.amigos.clubsOk ? (state.amigos.guardaRutina === s.id
@@ -1843,7 +1843,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 62;
+const VERSION = 63;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1937,6 +1937,7 @@ async function cargarAmigos() {
       a.desafiosOk = true;
     } catch { a.desafiosOk = false; }
     await cargarIntentos();
+    try { await pedir('publicaciones?select=privada&limit=1'); a.privOk = true; } catch { a.privOk = false; }
     a.feed = await pedir(consultaFeed());
     if (a.perfilOk) {
       [a.bloqueos, a.ahora] = await Promise.all([pedir('bloqueos?select=*'), pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`)]);
@@ -2047,11 +2048,11 @@ async function publicar(ses, callado) {
   if (!cuenta?.nombre) { state.capa = null; pintarCapa(); state.vista = 'amigos'; render(true); scrollTo(0, 0); return; }
   try {
     await pedir('publicaciones?on_conflict=usuario,sesion', {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-      body: {usuario: cuenta.uid, sesion: ses.id, fecha: ses.fecha, titulo: ses.titulo, datos: datosPublicacion(ses)}});
+      body: {usuario: cuenta.uid, sesion: ses.id, fecha: ses.fecha, titulo: ses.titulo, datos: datosPublicacion(ses), ...(ses.privada ? {privada: true} : {})}});
     await subirMarcas().catch(e => console.error('marcas', e));
     state.amigos.feed = null;
     ses.publicada = true; guardarSesion(ses); render(true);
-    if (!callado) toast('Publicada', ses.titulo);
+    if (!callado) toast(ses.privada ? 'Guardada en privado' : 'Publicada', ses.titulo);
     pedir(consultaFeed()).then(r => { state.amigos.feed = r; render(); }).catch(() => {});
     return true;
   } catch { toast('Sin conexión', 'No se ha publicado'); }
@@ -2066,11 +2067,25 @@ async function quitarRemota(id) {
   await borrarArchivos((p?.medios || []).map(m => m.ruta));
   await pedir(`publicaciones?${filtro}`, {method: 'DELETE'});
 }
+/* público o solo yo: las fotos y los comentarios se conservan */
+async function cambiarVisible(id, privada) {
+  const a = state.amigos, s = state.sesiones.find(x => x.id === id);
+  if (!s || !!s.privada === privada) return;
+  if (privada && !a.privOk) { toast('Aún no disponible', 'Inténtalo con conexión'); return; }
+  try {
+    await pedir(`publicaciones?usuario=eq.${cuenta.uid}&sesion=eq.${encodeURIComponent(id)}`, {method: 'PATCH', prefer: 'return=minimal', body: {privada}});
+    const n = clone(s); if (privada) n.privada = true; else delete n.privada;
+    guardarSesion(n); if (state.actual?.id === id) state.actual = clone(n);
+    for (const l of [a.feed, a.yoPosts, a.perfilPosts, a.gymPosts, a.clubPosts]) for (const p of l || []) if (p.usuario === cuenta.uid && p.sesion === id) p.privada = privada;
+    render(true); toast(privada ? 'Solo la ves tú' : 'La ve todo el mundo', s.titulo);
+  } catch { toast('Sin conexión', 'No se ha cambiado'); }
+}
 async function despublicar(ses) {
   try {
     await quitarRemota(ses.id);
-    state.amigos.feed = null;
-    delete ses.publicada; guardarSesion(ses); render(true);
+    state.amigos.feed = null; state.amigos.yoPosts = state.amigos.yoPosts?.filter(p => p.sesion !== ses.id);
+    delete ses.publicada; delete ses.privada; guardarSesion(ses); render(true);
+    toast('Publicación eliminada', 'El entreno sigue en tu historial'); recargarFeed(); cargarYo();
   } catch { toast('Sin conexión', 'No se ha quitado'); }
 }
 async function borrarCuenta() {
@@ -3506,13 +3521,24 @@ document.addEventListener('click', ev => {
     case 'periodo': state.periodo = b.dataset.t; render(true); break;
     case 'abrir-ajustes': state.amigos.ajustes = true; state.amigos.salir = false; render(true); scrollTo(0, 0); break;
     case 'volver-ajustes': state.amigos.ajustes = false; render(true); scrollTo(0, 0); break;
-    case 'publicar-hist': case 'despublicar-hist': {
-      if (state.capa) { state.capa = null; pintarCapa(); }
-      const s = clone(state.sesiones.find(x => x.id === b.dataset.id));
-      (acc === 'publicar-hist' ? publicar(s) : despublicar(s)).then(() => { if (state.actual?.id === s.id) state.actual = clone(s); });
+    case 'vis': {
+      const id = b.dataset.id, v = b.dataset.v, c = state.capa, s = state.sesiones.find(x => x.id === id);
+      const cerrar = () => b.closest('details')?.removeAttribute('open');
+      if (v === 'borrar') {
+        if (state.visSeguro !== id) { state.visSeguro = id; b.querySelector('b').textContent = '¿Seguro? Toca otra vez'; return; }
+        state.visSeguro = null; if (c) { state.capa = null; pintarCapa(); }
+        const n = clone(s); despublicar(n).then(() => { if (state.actual?.id === id) state.actual = clone(state.sesiones.find(x => x.id === id)); render(true); });
+        return;
+      }
+      const priv = v === 'yo';
+      cerrar();
+      if (priv && !state.amigos.privOk) { toast('Aún no disponible', 'Inténtalo con conexión'); return; }
+      if (c?.tipo === 'publicar') { c.texto = $('#in-pub-t').value; c.privada = priv; pintarCapa(); return; }
+      if (s.publicada) { if (c) { state.capa = null; pintarCapa(); } cambiarVisible(id, priv); }
+      else { state.capa = {tipo: 'publicar', ses: id, texto: s.texto || '', privada: priv}; pintarCapa(); }
       break;
     }
-    case 'despublicar': despublicar(ses); break;
+    case 'publicar-hist': { const s = state.sesiones.find(x => x.id === b.dataset.id); if (!cuenta?.nombre) { publicar(clone(s)); break; } state.capa = {tipo: 'publicar', ses: s.id, texto: s.texto || ''}; pintarCapa(); break; }
     case 'compartir-app': compartirApp(); break;
     case 'pestana-amigos': state.amigos.pestana = b.dataset.t; render(true); if (!state.amigos.feed) cargarAmigos(); break;
     case 'ver-ranking': state.amigos.ejercicio = b.dataset.clave; state.amigos.perfil = null; render(true); scrollTo(0, 0); break;
@@ -3810,6 +3836,8 @@ document.addEventListener('pointermove', ev => {
 });
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { arrastreFoto = null; }));
 document.addEventListener('scroll', ev => { if (ev.target.classList?.contains('tira')) contarFotos(ev.target); }, {capture: true, passive: true});
+/* los desplegables se cierran al tocar fuera */
+document.addEventListener('click', ev => { for (const d of document.querySelectorAll('details.vis[open]')) if (!d.contains(ev.target)) { d.removeAttribute('open'); state.visSeguro = null; } });
 document.addEventListener('focusin', ev => { if (ev.target.id === 'in-peso' || ev.target.id === 'in-reps') ev.target.select?.(); });
 document.addEventListener('change', ev => {
   if (ev.target.id === 'in-fecha' && ev.target.value) {
