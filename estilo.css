@@ -386,3 +386,10 @@ input[type=checkbox],input[type=range]{accent-color:var(--ink)}
 .fotos-s{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-bottom:12px;padding:18px;border:1.5px dashed var(--line-2);border-radius:16px;background:var(--surface);cursor:pointer}
 .fotos-s svg{width:28px;height:28px}.fotos-s b{display:block;font-size:16px}.fotos-s small{font-size:13px;color:var(--muted)}
 .rej img,.rej video{filter:none}.rej button:first-child{grid-column:span 2;grid-row:span 2}
+/* barra de abajo un poco más baja y franja sólida bajo el reloj del iPhone */
+:root{--pie:max(0px,calc(env(safe-area-inset-bottom,0px) - 12px))}
+.tabbar{padding-bottom:var(--pie);min-height:calc(var(--barra) + var(--pie))}
+body{padding-bottom:calc(var(--barra) + 40px + var(--pie))}
+.logger{bottom:calc(var(--barra) + 10px + var(--pie))}
+body::before{height:max(6px,env(safe-area-inset-top,0px));pointer-events:none}
+.sin-barra body::before{background:#121212}

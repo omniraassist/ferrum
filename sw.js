@@ -1,5 +1,5 @@
 // Ferrum: la app abre sin conexión. La página se pide primero a la red para recibir actualizaciones.
-const CACHE = 'ferrum-v61';
+const CACHE = 'ferrum-v62';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './estilo.css', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './ferrum-f-180.png', './ferrum-f-192.png', './ferrum-f-512.png'];
 
 self.addEventListener('install', e => {
