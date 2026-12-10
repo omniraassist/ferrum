@@ -66,104 +66,131 @@ function partir(x, s, max, t, w, n, tr = 0) {
 }
 function marca(x, X, Y, alto, c) { x.save(); x.translate(X, Y); const k = alto / 38; x.scale(k, k); x.translate(-11, -2); x.fillStyle = c; x.fill(new Path2D(MARCA)); x.restore(); }
 const raya = (x, X, Y, W, c, g = 2) => { x.fillStyle = c; x.fillRect(X, Y, W, g); };
-function cabezaSt(x, d, c, suave) { marca(x, ST.M, ST.ARRIBA, 50, c); txt(x, d.cuando, ST.W - ST.M, ST.ARRIBA + 39, {t: 34, w: 500, c: suave, a: 'right', max: 640}); }
+function cabezaSt(x, d, t) { marca(x, ST.M, 100, 50, t.ink); txt(x, d.cuando, ST.W - ST.M, 139, {t: 34, w: 500, c: t.suave, a: 'right', max: 640}); }
 function filaCifras(x, lista, Y, c, suave, X = ST.M, W = ST.W - 2 * ST.M) {
   const paso = W / lista.length;
   lista.forEach(([k, v], i) => { txt(x, k, X + i * paso, Y, {t: 32, c: suave}); txt(x, v, X + i * paso, Y + 70, {t: 62, w: 600, c, ls: -.03, max: paso - 28}); });
 }
 
-/* ---------- plantillas ---------- */
+/* ---------- plantillas: solo el dibujo, sin fondo. Se pintan en una capa transparente y luego se recorta o se pone encima de un color ---------- */
 const DIBUJO = {
-  bloque(x, d) {
-    x.fillStyle = HUESO; x.fillRect(0, 0, ST.W, ST.H);
-    cabezaSt(x, d, TINTA, '#6C6862');
-    txt(x, d.titulo, ST.M, 500, {t: 56, w: 600, c: TINTA, ls: -.02, max: 912});
-    const p = txt(x, d.vol ? miles(d.vol) : fmt(d.series), ST.M - 12, 790, {t: 330, w: 600, c: TINTA, ls: -.065, max: 930});
-    txt(x, d.vol ? 'kilos movidos' : 'series', ST.M, 870, {t: 46, c: '#6C6862'});
+  bloque(x, d, t) {
+    cabezaSt(x, d, t);
+    txt(x, d.titulo, ST.M, 262, {t: 56, w: 600, c: t.ink, ls: -.02, max: 912});
+    txt(x, d.vol ? miles(d.vol) : fmt(d.series), ST.M - 12, 548, {t: 330, w: 600, c: t.ink, ls: -.065, max: 924});
+    txt(x, d.vol ? 'kilos movidos' : 'series', ST.M, 630, {t: 46, w: 500, c: t.suave});
     const cosa = d.vol ? enCosas(d.vol) : '';
-    let Y = 960;
-    if (cosa) { const l = partir(x, `Es como levantar ${cosa}.`, 912, 76, 600, 2, -.03); Y = 1010; l.forEach((s, i) => txt(x, s, ST.M, Y + i * 86, {t: 76, w: 600, c: ROJO, ls: -.03, max: 912})); Y += l.length * 86; }
-    const ejs = (d.ejercicios || []).slice(0, Math.max(0, Math.floor((1500 - Y) / 80)));
-    ejs.forEach((e, i) => { const y = Y + 30 + i * 80, s = mejorSet(e); raya(x, ST.M, y - 52, 912, '#DDD8D0'); txt(x, e.nombre, ST.M, y, {t: 38, c: TINTA, max: 620}); txt(x, +s[0] ? `${fmt(+s[0])} kg × ${fmt(+s[1])}` : `${fmt(+s[1])} reps`, ST.W - ST.M, y, {t: 38, w: 600, c: TINTA, a: 'right'}); });
-    txt(x, d.usuario, ST.M, 1590, {t: 36, c: '#6C6862'});
+    let Y = 700;
+    if (cosa) { const l = partir(x, `Es como levantar ${cosa}.`, 912, 76, 600, 2, -.03); Y = 762; l.forEach((v, i) => txt(x, v, ST.M, Y + i * 86, {t: 76, w: 600, c: t.acento, ls: -.03, max: 912})); Y += l.length * 86; }
+    raya(x, ST.M, Y, 912, t.linea);
+    filaCifras(x, cifras({...d, vol: 0}), Y + 64, t.ink, t.suave);
+    if (d.usuario) txt(x, d.usuario, ST.M, Y + 218, {t: 36, w: 500, c: t.suave});
   },
-  ticket(x, d) {
-    x.fillStyle = '#161616'; x.fillRect(0, 0, ST.W, ST.H);
-    const f = 'ui-monospace, Menlo, Consolas, monospace', X0 = 140, X1 = 940, Xi = 196, Xd = 884, ejs = (d.ejercicios || []).slice(0, 8), alto = 770 + ejs.length * 58, Y0 = Math.max(250, Math.round((ST.ARRIBA + ST.ABAJO - alto) / 2) - 10);
-    x.fillStyle = '#F7F5F0'; x.beginPath(); x.moveTo(X0, Y0);
-    for (let i = 0; i < 20; i++) { x.lineTo(X0 + 20 + i * 40, Y0 + (i % 1 ? 0 : 16)); x.lineTo(X0 + 40 + i * 40, Y0); }
+  ticket(x, d, t) {
+    const f = 'ui-monospace, Menlo, Consolas, monospace', X0 = 140, X1 = 940, Xi = 196, Xd = 884, ejs = (d.ejercicios || []).slice(0, 8), opc = (d.mins ? 48 : 0) + (d.records ? 48 : 0), Y0 = 60, alto = 724 + opc + ejs.length * 58 + (d.usuario ? 44 : 0);
+    x.save(); x.shadowColor = 'transparent';
+    x.fillStyle = '#FBFAF7'; x.beginPath(); x.moveTo(X0, Y0);
+    for (let i = 0; i < 20; i++) { x.lineTo(X0 + 20 + i * 40, Y0 + 16); x.lineTo(X0 + 40 + i * 40, Y0); }
     x.lineTo(X1, Y0 + alto);
     for (let i = 0; i < 20; i++) { x.lineTo(X1 - 20 - i * 40, Y0 + alto - 16); x.lineTo(X1 - 40 - i * 40, Y0 + alto); }
     x.closePath(); x.fill();
-    const t = (a, b, y, w = 500, z = 32) => { txt(x, a, Xi, y, {t: z, w, c: TINTA, f, max: b ? 440 : 688}); if (b) txt(x, b, Xd, y, {t: z, w, c: TINTA, f, a: 'right'}); };
+    const li = (a, b, y, w = 500, z = 32) => { txt(x, a, Xi, y, {t: z, w, c: TINTA, f, max: b ? 440 : 688}); if (b) txt(x, b, Xd, y, {t: z, w, c: TINTA, f, a: 'right'}); };
     const guion = y => { x.fillStyle = '#8D8880'; for (let q = Xi; q < Xd; q += 18) x.fillRect(q, y, 10, 2); };
     marca(x, 540 - 35, Y0 + 70, 52, TINTA);
     txt(x, d.titulo, 540, Y0 + 190, {t: 42, w: 700, c: TINTA, a: 'center', f, max: 688});
     txt(x, d.cuando, 540, Y0 + 238, {t: 28, c: '#6C6862', a: 'center', f, max: 688});
     let y = Y0 + 280; guion(y); y += 54;
-    for (const e of ejs) { const s = mejorSet(e); t(e.nombre, +s[0] ? `${fmt(+s[0])}kg×${fmt(+s[1])}` : `${fmt(+s[1])} reps`, y, e.record ? 700 : 500, 30); y += 58; }
+    for (const e of ejs) { const v = mejorSet(e); li(e.nombre, +v[0] ? `${fmt(+v[0])}kg×${fmt(+v[1])}` : `${fmt(+v[1])} reps`, y, e.record ? 700 : 500, 30); y += 58; }
     guion(y - 18); y += 40;
-    t('Series', fmt(d.series), y); y += 48;
-    if (d.mins) { t('Tiempo', minutos(d.mins), y); y += 48; }
-    if (d.records) { t('Récords', `+${fmt(d.records)}`, y); y += 48; }
+    li('Series', fmt(d.series), y); y += 48;
+    if (d.mins) { li('Tiempo', minutos(d.mins), y); y += 48; }
+    if (d.records) { li('Récords', `+${fmt(d.records)}`, y); y += 48; }
     guion(y - 14); y += 58;
-    t('TOTAL', d.vol ? `${miles(d.vol)} kg` : `${fmt(d.series)} series`, y, 700, 50); y += 44;
+    li('TOTAL', d.vol ? `${miles(d.vol)} kg` : `${fmt(d.series)} series`, y, 700, 50); y += 44;
     let q = Xi, i = 0; x.fillStyle = TINTA; const semilla = d.titulo + d.cuando;
     while (q < Xd - 8) { const w = 2 + Math.floor(hash(semilla + i++) * 7), h = 2 + Math.floor(hash(semilla + i++ + 'h') * 6); x.fillRect(q, y, Math.min(w, Xd - q), 86); q += w + h; }
     txt(x, 'Sin devoluciones. Mañana, agujetas.', 540, y + 132, {t: 27, c: '#6C6862', a: 'center', f});
-    if (d.usuario) txt(x, d.usuario, 540, Math.min(Y0 + alto + 70, 1640), {t: 34, c: 'rgba(255,255,255,.6)', a: 'center'});
+    if (d.usuario) txt(x, d.usuario, 540, y + 176, {t: 28, w: 700, c: TINTA, a: 'center', f});
+    x.restore();
   },
-  musculos(x, d) {
-    x.fillStyle = '#121212'; x.fillRect(0, 0, ST.W, ST.H);
-    cabezaSt(x, d, HUESO, 'rgba(244,242,238,.6)');
-    txt(x, d.titulo, ST.M - 4, 470, {t: 92, w: 600, c: HUESO, ls: -.035, max: 912});
-    const tonos = {cuerpo: '#262626', musculo: '#363636', activo: ROJO}, alto = 760, an = alto * 164 / 396;
-    pintarFigura(x, d.musculos, 'frente', 540 - an - 24, 540, alto, tonos); pintarFigura(x, d.musculos, 'espalda', 540 + 24, 540, alto, tonos);
+  musculos(x, d, t) {
+    cabezaSt(x, d, t);
+    txt(x, d.titulo, ST.M - 4, 276, {t: 92, w: 600, c: t.ink, ls: -.035, max: 912});
+    const alto = 760, an = alto * 164 / 396;
+    x.save(); x.shadowColor = 'transparent';
+    pintarFigura(x, d.musculos, 'frente', 540 - an - 24, 330, alto, t.fig); pintarFigura(x, d.musculos, 'espalda', 540 + 24, 330, alto, t.fig);
+    x.restore();
     const gs = Object.entries(d.musculos || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => GRUPO[g]?.n).filter(Boolean).join(', ');
-    txt(x, gs, 540, 1368, {t: 38, c: 'rgba(244,242,238,.72)', a: 'center', max: 912});
-    raya(x, ST.M, 1410, 912, 'rgba(244,242,238,.2)');
-    filaCifras(x, cifras(d), 1476, HUESO, 'rgba(244,242,238,.6)');
-    txt(x, d.usuario, ST.M, 1612, {t: 34, c: 'rgba(244,242,238,.6)'});
+    txt(x, gs, 540, 1158, {t: 38, w: 500, c: t.suave, a: 'center', max: 912});
+    raya(x, ST.M, 1200, 912, t.linea);
+    filaCifras(x, cifras(d), 1264, t.ink, t.suave);
+    if (d.usuario) txt(x, d.usuario, ST.M, 1404, {t: 34, w: 500, c: t.suave});
   },
-  pegatina(x, d) {
-    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 24; x.shadowOffsetY = 4;
-    const lista = cifras(d); let y = 960 - lista.length * 92 - 90;
-    txt(x, d.titulo, 540, y, {t: 54, w: 600, a: 'center', max: 820, ls: -.02}); y += 100;
-    for (const [k, v] of lista) { txt(x, k, 540, y, {t: 38, w: 500, a: 'center', c: 'rgba(255,255,255,.92)'}); txt(x, v, 540, y + 92, {t: 100, w: 600, a: 'center', ls: -.035, max: 900}); y += 184; }
-    marca(x, 540 - 47, y + 4, 70, '#fff');
-    x.shadowColor = 'transparent';
+  pegatina(x, d, t) {
+    let y = 120;
+    txt(x, d.titulo, 540, y, {t: 54, w: 600, a: 'center', c: t.ink, max: 820, ls: -.02}); y += 100;
+    for (const [k, v] of cifras(d)) { txt(x, k, 540, y, {t: 38, w: 500, a: 'center', c: t.suave}); txt(x, v, 540, y + 92, {t: 100, w: 600, a: 'center', c: t.ink, ls: -.035, max: 900}); y += 184; }
+    marca(x, 540 - 47, y + 4, 70, t.ink);
   },
 };
-async function lienzoStory(tpl, d, escala = 1) {
+
+/* ---------- fondo y tono ---------- */
+/* los tres primeros son los de la casa */
+const FONDOS = [['#121212', 'Negro'], ['#F4F2EE', 'Hueso'], ['#D9604C', 'Rojo'], ['#1F3D2E', 'Verde'], ['#1D2B4A', 'Azul'], ['#6B2737', 'Granate'], ['#D9B48F', 'Arena'], ['#E6B8B7', 'Rosa'], ['#DDF3A2', 'Lima']];
+const luz = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const contraste = (a, b) => { const [p, q] = [luz(a), luz(b)].sort((m, n) => n - m); return (p + .05) / (q + .05); };
+function tonosDe(fondo, letras) {
+  const claro = fondo ? contraste('#FFFFFF', fondo) >= contraste(TINTA, fondo) : letras !== 'negro', v = claro ? '255,255,255' : '18,18,18';
+  const acento = fondo && contraste(ROJO, fondo) < 2.4 ? (claro ? '#FFFFFF' : TINTA) : ROJO, al = fondo ? [.7, .26, .13, .22] : [.9, .5, .3, .48];
+  return {claro, ink: claro ? '#FFFFFF' : TINTA, suave: `rgba(${v},${al[0]})`, linea: `rgba(${v},${al[1]})`, acento, fig: {cuerpo: `rgba(${v},${al[2]})`, musculo: `rgba(${v},${al[3]})`, activo: acento}};
+}
+/* caja de lo pintado */
+function cajaTinta(x, W, H) {
+  const p = x.getImageData(0, 0, W, H).data; let a = W, b = H, c = -1, e = -1;
+  for (let y = 0; y < H; y += 2) for (let q = 0; q < W; q += 2) if (p[(y * W + q) * 4 + 3] > 8) { if (q < a) a = q; if (q > c) c = q; if (y < b) b = y; if (y > e) e = y; }
+  return c < 0 ? {X: 0, Y: 0, w: W, h: H} : {X: a, Y: b, w: c - a + 2, h: e - b + 2};
+}
+/* sin fondo: el dibujo recortado en PNG transparente. Con fondo: 1080×1920 entero */
+async function lienzoStory(tpl, d, {fondo = '', letras = 'blanco', ancho = 0} = {}) {
   await Promise.all(['500 40px Inter', '600 40px Inter'].map(f => document.fonts?.load(f).catch(() => {})));
-  const cv = document.createElement('canvas');
-  cv.width = ST.W * escala; cv.height = ST.H * escala;
-  const x = cv.getContext('2d'); x.scale(escala, escala); x.textBaseline = 'alphabetic';
-  DIBUJO[tpl](x, d);
+  const t = tonosDe(fondo, letras), capa = document.createElement('canvas'); capa.width = ST.W; capa.height = ST.H;
+  const x = capa.getContext('2d', {willReadFrequently: true}); x.textBaseline = 'alphabetic';
+  if (!fondo && t.claro) { x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
+  DIBUJO[tpl](x, d, t);
+  const k = cajaTinta(x, ST.W, ST.H), cv = document.createElement('canvas'), z = cv.getContext('2d'), m = 24;
+  if (!fondo) {
+    const e = ancho ? ancho / (k.w + 2 * m) : 1; cv.width = Math.round((k.w + 2 * m) * e); cv.height = Math.round((k.h + 2 * m) * e);
+    z.drawImage(capa, k.X, k.Y, k.w, k.h, m * e, m * e, k.w * e, k.h * e);
+  } else {
+    cv.width = ST.W; cv.height = ST.H; z.fillStyle = fondo; z.fillRect(0, 0, ST.W, ST.H);
+    const hueco = ST.ABAJO - ST.ARRIBA + 60, e = Math.min(1, hueco / k.h);
+    z.drawImage(capa, k.X, k.Y, k.w, k.h, (ST.W - k.w * e) / 2, ST.ARRIBA - 30 + (hueco - k.h * e) / 2, k.w * e, k.h * e);
+  }
   return cv;
 }
-const aBlob = (cv, tipo = 'image/png') => new Promise(r => cv.toBlob(r, tipo, .92));
+const aBlob = cv => new Promise(r => cv.toBlob(r, 'image/png'));
 
 /* ---------- editor ---------- */
 function abrirStory(d, tpl) {
-  state.capa = {tipo: 'story', d, tpl: PLANTILLAS.some(p => p.id === tpl) ? tpl : 'bloque', url: '', turno: 0};
+  state.capa = {tipo: 'story', d, tpl: PLANTILLAS.some(p => p.id === tpl) ? tpl : 'bloque', fondo: '', letras: 'blanco', url: '', turno: 0};
   pintarStory();
 }
 async function pintarStory() {
   const c = state.capa; if (c?.tipo !== 'story') return;
   const turno = ++c.turno; c.listo = false; pintarCapa();
-  const b = await aBlob(await lienzoStory(c.tpl, c.d));
+  const fondo = c.fondo, b = await aBlob(await lienzoStory(c.tpl, c.d, {fondo, letras: c.letras}));
   if (state.capa !== c || c.turno !== turno) return;
   if (c.url) URL.revokeObjectURL(c.url);
-  c.blob = b; c.url = URL.createObjectURL(b); c.listo = true; pintarCapa();
+  c.blob = b; c.url = URL.createObjectURL(b); c.conFondo = !!fondo; c.listo = true; pintarCapa();
 }
 function capaStory(c) {
-  const pega = c.tpl === 'pegatina', copia = pega && navigator.clipboard?.write && window.ClipboardItem;
+  const propio = c.fondo && !FONDOS.some(f => f[0] === c.fondo), copia = !c.fondo && navigator.clipboard?.write && window.ClipboardItem, dis = c.listo ? '' : 'disabled';
   return `<div class="st"><div class="st-h"><button class="st-x" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button>${c.d.res ? `<div class="st-r">${[['semana', 'Semana'], ['mes', 'Mes']].map(([k, n]) => `<button data-accion="resumen-tipo" data-t="${k}" aria-pressed="${c.d.res === k}">${n}</button>`).join('')}</div>` : '<b>Tu story</b>'}<span class="st-x"></span></div>
-    <div class="st-p${pega ? ' pega' : ''}"${c.foto ? ` style="--f:url(${c.foto})"` : ''}>${c.url ? `<img src="${c.url}" alt="Vista previa de tu story"${c.listo ? '' : ' class="va"'}>` : ''}</div>
+    <div class="st-p${c.conFondo ? '' : ` png${c.letras === 'negro' ? ' clara' : ''}`}">${c.url ? `<img src="${c.url}" alt="Vista previa de tu story"${c.listo ? '' : ' class="va"'}>` : ''}</div>
     <div class="st-t">${PLANTILLAS.filter(p => !(c.d.res && p.id === 'ticket')).map(p => `<button data-accion="st-tpl" data-t="${p.id}" aria-pressed="${p.id === c.tpl}">${p.n}</button>`).join('')}</div>
-    ${pega ? '<p class="st-nota">Fondo transparente: cópiala y pégala encima de tu foto en Instagram.</p>' : ''}
-    <div class="st-b"><button class="apuntar" data-accion="${copia ? 'st-copiar' : 'st-compartir'}" ${c.listo ? '' : 'disabled'}>${copia ? 'Copiar pegatina' : 'Compartir en stories'}</button>${copia ? `<button class="ghost" data-accion="st-compartir" ${c.listo ? '' : 'disabled'}>Guardar</button>` : ''}</div></div>`;
+    <div class="st-c"><button class="nada" data-accion="st-fondo" data-c="" aria-pressed="${!c.fondo}" aria-label="Sin fondo"></button>${FONDOS.map(([h, n]) => `<button data-accion="st-fondo" data-c="${h}" style="background:${h}" aria-pressed="${c.fondo === h}" aria-label="Fondo ${n}"></button>`).join('')}<label class="rueda-c${propio ? ' on' : ''}"${propio ? ` style="background:${c.fondo}"` : ''}><input id="in-fondo" type="color" value="${c.fondo || '#D9604C'}" aria-label="Elegir otro color"></label></div>
+    <p class="st-nota">${c.fondo ? 'Con fondo de color, a tamaño de story.' : `Sin fondo. Cópiala y pégala encima de tu foto en Instagram.${c.tpl === 'ticket' ? '' : ` <button data-accion="st-letras">Letras en ${c.letras === 'negro' ? 'blanco' : 'negro'}</button>`}`}</p>
+    <div class="st-b"><button class="apuntar" data-accion="${copia ? 'st-copiar' : 'st-compartir'}" ${dis}>${copia ? 'Copiar' : c.fondo ? 'Compartir en stories' : 'Guardar PNG'}</button>${copia ? `<button class="ghost" data-accion="st-compartir" ${dis}>Guardar PNG</button>` : ''}</div></div>`;
 }
 async function compartirStory() {
   const c = state.capa, file = new File([c.blob], `ferrum-${c.tpl}-${hoy}.png`, {type: 'image/png'});
@@ -172,8 +199,7 @@ async function compartirStory() {
   toast('Imagen guardada', 'Súbela desde Instagram');
 }
 function copiarStory() {
-  const b = state.capa.blob;
-  navigator.clipboard.write([new ClipboardItem({'image/png': b})]).then(() => toast('Pegatina copiada', 'Pégala en tu story'), () => compartirStory());
+  navigator.clipboard.write([new ClipboardItem({'image/png': state.capa.blob})]).then(() => toast('Copiada', 'Pégala en tu story'), () => compartirStory());
 }
 const abrirResumen = tipo => abrirStory(datosResumen(tipo), state.capa?.tpl || 'bloque');
 function compartirSesion(id) { const s = state.sesiones.find(x => x.id === id); if (s) abrirStory(datosStory(s)); }
@@ -182,8 +208,7 @@ function miniStory(ses) {
   const k = `${ses.id}:${ses.ts}:${ses.titulo}`;
   if (state.mini?.k !== k) {
     state.mini = {k, url: ''};
-    const d = datosStory(ses);
-    lienzoStory('bloque', d, .3).then(cv => { if (state.mini.k === k) { state.mini.url = cv.toDataURL('image/jpeg', .85); render(); } }).catch(() => {});
+    lienzoStory('bloque', datosStory(ses), {ancho: 300}).then(cv => { if (state.mini.k === k) { state.mini.url = cv.toDataURL('image/png'); render(); } }).catch(() => {});
   }
   return state.mini.url;
 }

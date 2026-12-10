@@ -1843,7 +1843,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 63;
+const VERSION = 64;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3501,11 +3501,13 @@ document.addEventListener('click', ev => {
     case 'publicar': if (!cuenta?.nombre) { publicar(ses); break; } state.capa = {tipo: 'publicar', ses: ses.id, texto: ses.texto || ''}; pintarCapa(); break;
     case 'pub-quitar': { const c = state.capa; c.texto = $('#in-pub-t').value; URL.revokeObjectURL(c.fotos[+b.dataset.i].url); c.fotos.splice(+b.dataset.i, 1); pintarCapa(); break; }
     case 'publicar-ya': publicarYa(); break;
-    case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) { const m = p.medios?.find(x => x.tipo === 'foto'); abrirStory(datosStoryPost(p), m ? 'pegatina' : 'bloque'); if (m) state.capa.foto = urlMedio(m.ruta); } break; }
+    case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
     case 'st-tpl': state.capa.tpl = b.dataset.t; pintarStory(); break;
+    case 'st-fondo': state.capa.fondo = b.dataset.c; pintarStory(); break;
+    case 'st-letras': state.capa.letras = state.capa.letras === 'negro' ? 'blanco' : 'negro'; pintarStory(); break;
     case 'st-compartir': compartirStory(); break;
     case 'st-copiar': copiarStory(); break;
     case 'ver-emblemas': state.capa = null; state.vista = state.vista === 'explorar' || state.vista === 'amigos' ? state.vista : 'yo'; state.amigos.emblemas = b.dataset.u; render(true); scrollTo(0, 0); break;
@@ -3801,6 +3803,7 @@ document.addEventListener('input', ev => {
   }
 });
 document.addEventListener('change', ev => {
+  if (ev.target.id === 'in-fondo') { state.capa.fondo = ev.target.value; pintarStory(); }
   if (ev.target.id === 'in-pub' && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t').value; ponerFotos([...ev.target.files]); }
   if (ev.target.id === 'in-medio') { const fs = ev.target.files, sub = state.amigos.subida; if (sub && !sub.ejercicio && fs?.length > 1) subirVarios(sub.post, fs); else subirMedio(fs?.[0]); }
   if (ev.target.dataset.fotos) fotosDeSesion(ev.target.dataset.fotos, [...ev.target.files]);
