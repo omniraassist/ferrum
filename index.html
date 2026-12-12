@@ -642,6 +642,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="fluidez.js"></script>
 <script src="nutricion.js"></script>
 <script src="panel.js"></script>
+<script src="retos.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -844,8 +845,8 @@ function pintarPantalla(html, misma) {
   morfar(main, t);
 }
 function datosPantalla() {
-  const a = state.amigos, prof = [a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
-  const ahora = {vista: state.vista, prof, clave: [state.vista, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
+  const a = state.amigos, prof = [a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
+  const ahora = {vista: state.vista, prof, clave: [state.vista, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
   return ahora;
 }
 function transicion(ahora) {
@@ -1135,7 +1136,7 @@ function pintarCapa() {
   el.classList.toggle('on', !!c);
   document.documentElement.style.overflow = c ? 'hidden' : '';
   if (!c) { el.innerHTML = ''; el.className = ''; return; }
-  el.className = `on${c.tipo === 'story' || c.tipo === 'ver' || c.tipo === 'anio' ? ' oscura' : ''}${['menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar'].includes(c.tipo) ? ' abajo' : ''}${c.tipo === 'publicar' ? ' entera' : ''}`;
+  el.className = `on${c.tipo === 'story' || c.tipo === 'ver' || c.tipo === 'anio' ? ' oscura' : ''}${['menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad'].includes(c.tipo) ? ' abajo' : ''}${c.tipo === 'publicar' ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1143,6 +1144,8 @@ function pintarCapa() {
   if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'anio') { el.innerHTML = capaAnio(c); return; }
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Tu privacidad, clara</b><span>Hemos escrito cómo guarda GymClub tus datos, quién los ve y cómo borrarlos, y las normas de la comunidad.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política y las normas</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
+  if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
+  if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
   if (c.tipo === 'quedada') { el.innerHTML = capaQuedada(c); return; }
   if (c.tipo === 'con') { el.innerHTML = capaCon(c); return; }
@@ -1711,7 +1714,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 81;
+const VERSION = 82;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1810,7 +1813,7 @@ async function cargarAmigos() {
       intenta(async () => { a.desafios = await pedir('desafios?select=*,retador_p:perfiles!desafios_retador_fkey(nombre),rival_p:perfiles!desafios_rival_fkey(nombre)&order=creado.desc&limit=100'); }, 'desafiosOk'),
       intenta(async () => { a.stats = new Map((await pedir('stats?select=*&limit=2000')).map(x => [x.usuario, x])); }, 'statsOk'),
       intenta(() => pedir('publicaciones?select=privada&limit=1'), 'privOk'),
-      cargarIntentos().catch(() => {}), cargarExtras().catch(() => {}), cargarPanel(), cargarAvisos().catch(() => {}),
+      cargarIntentos().catch(() => {}), cargarExtras().catch(() => {}), cargarPanel(), cargarRetos(), cargarAvisos().catch(() => {}),
     ]);
     ocultarBloqueados();
     const pendiente = ls.get('fr_club', '');
@@ -3310,7 +3313,7 @@ document.addEventListener('click', ev => {
     const antes = state.vista, misma = antes === b.dataset.vista;
     scrolls[antes] = scrollY;
     state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false;
-    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null});
+    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null, reto: null});
     render(true);
     if (misma) scrollTo({top: 0, behavior: 'smooth'}); else scrollTo(0, scrolls[state.vista] || 0);
     if (state.vista !== 'entreno' && state.vista !== 'records' && nubeLista()) cargarAmigos();
@@ -3424,7 +3427,7 @@ document.addEventListener('click', ev => {
     case 'quedada-ir': irQuedada(b.dataset.id); break;
     case 'quedada-borrar': borrarQuedada(); break;
     case 'quedada-perfil': state.capa = null; pintarCapa(); abrirPerfil(b.dataset.u); break;
-    case 'con': { const s = state.capa.tipo === 'con' ? state.capa.sel : state.capa.con, u = b.dataset.u; s.has(u) ? s.delete(u) : s.add(u); b.setAttribute('aria-pressed', s.has(u)); break; }
+    case 'con': { const s = ['con', 'reto-inv'].includes(state.capa.tipo) ? state.capa.sel : state.capa.con, u = b.dataset.u; s.has(u) ? s.delete(u) : s.add(u); b.setAttribute('aria-pressed', s.has(u)); break; }
     case 'con-abrir': { const p = postsDe(b.dataset.id)[0], antes = (p?.etiquetas || []).map(x => x.usuario); state.capa = {tipo: 'con', post: b.dataset.id, antes, sel: new Set(antes)}; pintarCapa(); break; }
     case 'con-guardar': { const c = state.capa; if (!c.post) break; state.capa = null; pintarCapa(); guardarCon(c.post, c.antes, c.sel).then(() => { render(true); toast('Guardado', c.sel.size ? 'Ya salen en el entreno' : 'Sin etiquetas'); }, () => toast('Sin conexión', 'No se ha guardado')); break; }
     case 'con-quitar': quitarmeDe(b.dataset.id); break;
@@ -3458,6 +3461,22 @@ document.addEventListener('click', ev => {
       const antes = inp.value.slice(0, inp.selectionStart ?? inp.value.length).replace(/@[A-Za-z0-9_]*$/, `@${b.dataset.a} `);
       inp.value = antes + inp.value.slice(inp.selectionStart ?? inp.value.length); inp.focus(); inp.setSelectionRange(antes.length, antes.length);
       b.parentElement.innerHTML = ''; break;
+    }
+    case 'ver-reto': { const a = state.amigos; a.reto = b.dataset.id; state.retoSeguro = null; if (state.vista !== 'explorar') state.vista = 'explorar'; render(true); scrollTo(0, 0); const x = a.retos?.find(r => r.id === a.reto); if (x) cargarMarcador(x).then(() => render()); break; }
+    case 'volver-reto': state.amigos.reto = null; render(true); scrollTo(0, 0); break;
+    case 'nuevo-reto': state.capa = {tipo: 'reto-nuevo'}; pintarCapa(); break;
+    case 'reto-tipo': guardarFormReto(); state.capa.tr = b.dataset.t; pintarCapa(); break;
+    case 'reto-dias': guardarFormReto(); state.capa.dias = +b.dataset.d; pintarCapa(); break;
+    case 'reto-si': contestarReto(b.dataset.id, true); break;
+    case 'reto-no': contestarReto(b.dataset.id, false); break;
+    case 'reto-invitar': { const x = state.amigos.retos.find(r => r.id === b.dataset.id); state.capa = {tipo: 'reto-inv', id: b.dataset.id, sel: new Set(x.reto_gente.map(g => g.usuario).filter(u => u !== cuenta.uid))}; pintarCapa(); break; }
+    case 'reto-inv-ok': { const c = state.capa; state.capa = null; pintarCapa(); invitarReto(c.id, c.sel); break; }
+    case 'reto-borrar': case 'reto-salir': {
+      const id = b.dataset.id; if (state.retoSeguro !== id) { state.retoSeguro = id; render(true); break; }
+      state.retoSeguro = null;
+      (acc === 'reto-borrar' ? pedir(`retos?id=eq.${id}`, {method: 'DELETE'}) : pedir(`reto_gente?reto=eq.${id}&usuario=eq.${cuenta.uid}`, {method: 'DELETE'}))
+        .then(cargarRetos).then(() => { state.amigos.reto = null; render(true); toast(acc === 'reto-borrar' ? 'Reto borrado' : 'Has salido del reto', ''); }, () => toast('Sin conexión', 'Inténtalo otra vez'));
+      break;
     }
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
@@ -3722,6 +3741,7 @@ document.addEventListener('submit', ev => {
     render(true); toast('Medidas guardadas', peso ? `${fmt(peso)} kg` : `${fmt(cintura)} cm`);
   }
   if (f.dataset.form === 'quedar') guardarQuedada(f);
+  if (f.dataset.form === 'reto-nuevo') crearReto(f);
   if (f.dataset.form === 'aviso-gym') publicarAvisoGym(f);
   if (f.dataset.form === 'reto-gym') guardarRetoGym(f);
   if (f.dataset.form === 'comida') {

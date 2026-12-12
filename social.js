@@ -34,7 +34,7 @@ function vistaAcceder() {
 /* ---------- inicio y comunidad ---------- */
 function subvista() {
   const a = state.amigos;
-  return a.panel ? vistaPanel(a.panel) : a.emblemas ? vistaEmblemas(a.emblemas) : a.post && !a.perfil ? vistaPost() : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
+  return a.reto ? vistaReto(a.reto) : a.panel ? vistaPanel(a.panel) : a.emblemas ? vistaEmblemas(a.emblemas) : a.post && !a.perfil ? vistaPost() : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
 }
 function vistaAmigos() {
   const a = state.amigos;
@@ -57,7 +57,7 @@ function vistaFeed() {
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
   return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
 }
-const COM_TABS = [['ranking', 'Ranking'], ['puntos', 'Puntos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas'], ['marcas', 'Marcas']];
+const COM_TABS = [['ranking', 'Ranking'], ['puntos', 'Puntos'], ['retos', 'Retos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas'], ['marcas', 'Marcas']];
 function vistaComunidad() {
   const a = state.amigos, lista = COM_TABS.filter(([k]) => (k !== 'duelos' || a.desafiosOk) && (!['clubs', 'rutinas'].includes(k) || a.clubsOk)), t = lista.some(x => x[0] === a.pestana) ? a.pestana : 'ranking';
   let h = `<header class="cab"><h1 class="tit">Comunidad</h1><button class="ib" data-accion="pestana-explorar" aria-label="Buscar personas">${ICON_SEARCH}</button></header>${pestanas('pestana-amigos', lista, t)}`;
@@ -66,6 +66,7 @@ function vistaComunidad() {
   const busca = (id, ph, v) => `<form class="search" data-form="nada" style="margin-bottom:12px">${ICON_SEARCH}<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(v || '')}" aria-label="${ph}"></form>`;
   if (t === 'ranking') return h + vistaClasif();
   if (t === 'puntos') return h + tarjetaRival() + vistaPuntos();
+  if (t === 'retos') return h + vistaRetos();
   if (t === 'duelos') return h + tarjetasPareja() + vistaDuelos();
   if (t === 'gimnasios') return h + busca('in-busca-gyms', 'Buscar gimnasio', a.buscaGym) + `<div id="gyms-list">${listaGyms()}</div>`;
   if (t === 'clubs') return h + listaClubes();

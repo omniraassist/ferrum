@@ -310,8 +310,8 @@ details.pr-d summary,.ref,.goal,.rep,.first,.swap,.askg{background:var(--surface
 .fila-l b{display:block;font-weight:500;font-size:15.5px}
 .fila-l small{display:block;font-size:13px;color:var(--muted)}
 .reto{margin-bottom:16px}
-.reto-h{font-weight:500}
-.reto-h small{font-weight:400}
+.reto-cab{font-weight:500}
+.reto-cab small{font-weight:400}
 /* ranking */
 .chips3{display:flex;align-items:center;gap:4px;margin:-6px 0 6px}
 .chips3 button{min-height:36px;padding:0 13px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--muted)}
@@ -700,3 +700,12 @@ a.fila-l{color:inherit;text-decoration:none}
 .menciones:not(:empty){margin-top:6px;border:1px solid var(--line-2);border-radius:12px;overflow:hidden}
 .menciones button{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 12px;text-align:left;border-bottom:1px solid var(--line)}
 .menciones button:last-child{border-bottom:0}.menciones .ava{width:30px;height:30px;font-size:12px}.menciones b{display:block;font-size:14px}.menciones small{font-size:12px;color:var(--muted)}
+
+/* ---------- retos ---------- */
+.reto-f{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;width:100%;min-height:64px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
+.reto-f b{display:block;font-weight:800;letter-spacing:-.02em}.reto-f small{font-size:13px;color:var(--muted)}.reto-f > .num{font-size:13.5px;font-weight:700}
+.reto-cab{margin:4px 0 18px}.reto-cab .tit{margin:4px 0 6px}.reto-cab p{margin:0;color:var(--muted)}
+.clasif-reto button{display:grid;grid-template-columns:22px 40px 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:left}
+.clasif-reto .mk b{display:block;font-weight:700;margin-bottom:6px}.clasif-reto .v{font-weight:900;letter-spacing:-.04em;font-size:16px}
+.clasif-reto button:first-child .barra i{background:var(--ink)}.clasif-reto .barra i{background:#8F8F8F}.clasif-reto .yo .mk b{font-weight:900}
+.clasif-reto .mk{display:block;min-width:0}.clasif-reto .mk .barra{display:block}

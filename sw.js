@@ -1,6 +1,6 @@
 // GymClub: la app abre sin conexión. La página se pide primero a la red para recibir actualizaciones.
-const CACHE = 'gymclub-v81';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './estilo.css', './fuentes/fuentes.css', './fuentes/inter-tight-latin.woff2', './fuentes/inter-tight-latin-ext.woff2', './privacidad.html', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fluidez.js', './nutricion.js', './panel.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './gymclub-180.png', './gymclub-192.png', './gymclub-512.png'];
+const CACHE = 'gymclub-v82';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './estilo.css', './fuentes/fuentes.css', './fuentes/inter-tight-latin.woff2', './fuentes/inter-tight-latin-ext.woff2', './privacidad.html', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fluidez.js', './nutricion.js', './panel.js', './retos.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './gymclub-180.png', './gymclub-192.png', './gymclub-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
