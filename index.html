@@ -911,7 +911,7 @@ function guardarSesion(ses) {
   const resto = state.sesiones.filter(x => x.id !== ses.id);
   state.sesiones = vacia ? resto : ordenar([...resto, clone(ses)]);
   ls.set('lh3_sesiones', state.sesiones);
-  if (vacia && cuenta?.email) ls.set('fr_borradas', {...ls.get('fr_borradas', {}), [ses.id]: ses.ts});
+  if (vacia && cuenta?.refresh) ls.set('fr_borradas', {...ls.get('fr_borradas', {}), [ses.id]: ses.ts});
   programarSync();
 }
 
@@ -1867,7 +1867,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 68;
+const VERSION = 69;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1962,6 +1962,7 @@ async function cargarAmigos() {
     } catch { a.desafiosOk = false; }
     await cargarIntentos();
     await cargarExtras();
+    try { a.stats = new Map((await pedir('stats?select=*&limit=2000')).map(x => [x.usuario, x])); a.statsOk = true; } catch { a.statsOk = false; }
     try { await pedir('publicaciones?select=privada&limit=1'); a.privOk = true; } catch { a.privOk = false; }
     a.feed = await pedir(consultaFeed());
     if (a.perfilOk) {
@@ -2212,11 +2213,11 @@ async function cerrarCuenta() {
 /* ---------- copia en la nube: gana la versión más reciente de cada sesión ---------- */
 let syncT = null, syncEnCurso = null, syncOtra = false;
 function programarSync() {
-  if (!cuenta?.email) return;
+  if (!cuenta?.refresh) return;
   clearTimeout(syncT); syncT = setTimeout(sincronizar, 1500);
 }
 function sincronizar() {
-  if (!nubeLista() || !cuenta?.email) return Promise.resolve();
+  if (!nubeLista() || !cuenta?.refresh) return Promise.resolve();
   if (syncEnCurso) { syncOtra = true; return syncEnCurso; }
   syncEnCurso = sincronizarYa().finally(() => {
     syncEnCurso = null;
@@ -2634,7 +2635,15 @@ async function activarPush() {
 }
 const ICON_DUELO = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 0 0 6-9 9-3-3zM4 4l5 5M4 4v4M4 4h4M15 15l5 5M5 19l3-3"/></svg>';
 const filaLiga = uid => state.amigos.ligas.find(l => l.usuario === uid);
-const xpSemana = uid => { if (uid === cuenta.uid) return semanaActual().xps; const r = state.amigos.gente?.find(g => g.id === uid)?.resumen; return r?.semana === lunesDe(hoy) ? +r.xps || 0 : 0; };
+/* lo que compite sale del servidor, calculado de los entrenos; lo mío, del móvil, que va por delante */
+function numeros(uid) {
+  const a = state.amigos, sem = lunesDe(hoy), mes = hoy.slice(0, 7);
+  if (uid === cuenta?.uid) { const s = semanaActual(); return {vol: s.vol, series: s.series, xps: s.xps, mes: volMes(), activo: s.series > 0}; }
+  if (a.statsOk) { const s = a.stats.get(uid), ok = s && String(s.semana) === sem; return {vol: ok ? +s.vol_sem : 0, series: ok ? s.series_sem : 0, xps: ok ? s.xps_sem : 0, mes: s && s.mes === mes ? +s.vol_mes : 0, activo: ok && s.series_sem > 0}; }
+  const r = state.amigos.gente?.find(g => g.id === uid)?.resumen, ok = r?.semana === sem;
+  return {vol: ok ? +r.vol || 0 : 0, series: ok ? +r.series || 0 : 0, xps: ok ? +r.xps || 0 : 0, mes: r?.mes === mes ? Math.max(0, +r.mvol || 0) : 0, activo: ok};
+}
+const xpSemana = uid => numeros(uid).xps;
 function tarjetaRival() {
   const a = state.amigos, yo = filaLiga(cuenta.uid);
   if (!a.ligasOk || !yo?.rival || yo.semana !== lunesDe(hoy)) return '';
@@ -3041,7 +3050,7 @@ function listaGyms() {
 }
 function vistaGym(id) {
   const a = state.amigos, g = GYMS.find(x => x.id === id), gente = genteGym(id), ids = new Set(gente.map(x => x.id)), mio = gymPor(miGym())?.id === id;
-  const semana = lunesDe(hoy), vol = x => x.resumen?.semana === semana ? +x.resumen.vol || 0 : 0;
+  const vol = x => numeros(x.id).vol;
   const tabla = [...gente].sort((x, y) => vol(y) - vol(x)), mejores = new Map();
   for (const r of a.marcas || []) if (ids.has(r.usuario) && !mejores.has(r.clave)) mejores.set(r.clave, r);
   let h = `<div class="det"><button class="back" data-accion="volver-gym">‹ Volver</button></div>
@@ -3054,7 +3063,7 @@ function vistaGym(id) {
       <div><div class="label">Récords</div><div class="v num">${mejores.size}</div></div>
     </div>${retoGym(id)}<div class="sec-h"><h2>Esta semana</h2></div>`;
   h += tabla.length ? `<div class="rows">${tabla.map((x, i) => `<button class="rk${x.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.id)}"><span class="p num">${i + 1}</span>
-    <span class="mid"><b>${esc(x.nombre)}</b><small class="num">${x.resumen?.semana === semana ? `${fmt(+x.resumen.series || 0)} series` : 'Sin entrenar esta semana'}</small></span><span class="v num">${fmt(vol(x))}<small>kg</small></span></button>`).join('')}</div>`
+    <span class="mid"><b>${esc(x.nombre)}</b><small class="num">${numeros(x.id).activo ? `${fmt(numeros(x.id).series)} series` : 'Sin entrenar esta semana'}</small></span><span class="v num">${fmt(vol(x))}<small>kg</small></span></button>`).join('')}</div>`
     : `<div class="empty"><b>Aún no hay nadie</b>Sé el primero en poner este gimnasio como tuyo.</div>`;
   h += seccionVerifGym(id);
   if (mejores.size) h += `<div class="sec-h"><h2>Récords apuntados</h2></div><div class="rows">${[...mejores.values()].slice(0, 12).map(r => `<button class="prow rec" data-accion="ver-ranking" data-clave="${esc(r.clave)}">
@@ -3144,7 +3153,7 @@ function vistaClub(id) {
   const a = state.amigos, c = a.clubes?.find(x => x.id === id);
   if (!c) { a.club = null; return vistaAmigos(); }
   const ids = new Set(miembrosDe(id)), gente = (a.gente || []).filter(g => ids.has(g.id));
-  const semana = lunesDe(hoy), vol = g => g.resumen?.semana === semana ? +g.resumen.vol || 0 : 0;
+  const vol = g => numeros(g.id).vol;
   const tabla = [...gente].sort((x, y) => vol(y) - vol(x));
   const mejores = new Map();
   for (const r of a.marcas || []) if (ids.has(r.usuario) && !mejores.has(r.clave)) mejores.set(r.clave, r);
@@ -3154,7 +3163,7 @@ function vistaClub(id) {
     <div class="club-cod"><span>Código del club</span><b class="num">${codigoClub(c)}</b></div>
     <div class="sec-h" style="margin-top:0"><h2>Esta semana</h2></div>`;
   h += tabla.length ? `<div class="rows">${tabla.map((g, i) => `<button class="rk${g.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(g.id)}"><span class="p num">${i + 1}</span>
-    <span class="mid"><b>${esc(g.nombre)}</b><small class="num">${g.resumen?.semana === semana ? `${fmt(+g.resumen.series || 0)} series` : 'Sin entrenar esta semana'}</small></span><span class="v num">${fmt(vol(g))}<small>kg</small></span></button>`).join('')}</div>`
+    <span class="mid"><b>${esc(g.nombre)}</b><small class="num">${numeros(g.id).activo ? `${fmt(numeros(g.id).series)} series` : 'Sin entrenar esta semana'}</small></span><span class="v num">${fmt(vol(g))}<small>kg</small></span></button>`).join('')}</div>`
     : `<div class="empty">Aún no hay nadie en este club.</div>`;
   if (mejores.size) h += `<div class="sec-h"><h2>Récords del club</h2></div><div class="rows">${[...mejores.values()].slice(0, 12).map(r => `<button class="prow rec" data-accion="ver-ranking" data-clave="${esc(r.clave)}">
     <span class="nm">${esc(r.nombre)}<span class="sub">${esc(r.perfiles?.nombre)}</span></span><span class="kg num">${kgRm(r)}<small>kg</small></span></button>`).join('')}</div>`;

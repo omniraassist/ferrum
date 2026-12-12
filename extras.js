@@ -51,7 +51,7 @@ const METAS_GYM = [1e5, 25e4, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7, 2e7, 5e7];
 const volMes = () => Math.round(state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha.startsWith(hoy.slice(0, 7))).reduce((a, s) => a + statsSesion(s).vol, 0));
 function retoGym(id) {
   const g = GYMS.find(x => x.id === id); if (!g) return '';
-  const mes = hoy.slice(0, 7), filas = genteGym(id).map(x => ({x, v: x.id === cuenta.uid ? volMes() : x.resumen?.mes === mes ? Math.max(0, +x.resumen.mvol || 0) : 0})).filter(f => f.v > 0).sort((a, b) => b.v - a.v);
+  const mes = hoy.slice(0, 7), filas = genteGym(id).map(x => ({x, v: numeros(x.id).mes})).filter(f => f.v > 0).sort((a, b) => b.v - a.v);
   const tot = filas.reduce((a, f) => a + f.v, 0), meta = METAS_GYM.find(m => m > tot) || METAS_GYM.at(-1), hechas = METAS_GYM.filter(m => m <= tot).length, f = new Date(), quedan = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate() - f.getDate();
   return `<section class="reto-g"><div class="rg-h"><span>Reto de ${MESES[f.getMonth()]}</span><span>${quedan ? `${quedan === 1 ? 'Queda' : 'Quedan'} ${quedan} ${quedan === 1 ? 'día' : 'días'}` : 'Último día'}</span></div>
     <b class="num">${miles(tot)} kg</b><p>${esc(g.n)} va a por ${tn(meta)}${hechas ? `. ${hechas === 1 ? 'Una meta superada' : `${hechas} metas superadas`}` : ''}.</p>

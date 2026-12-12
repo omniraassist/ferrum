@@ -76,7 +76,7 @@ function vistaComunidad() {
 /* kilos de esta semana */
 function vistaClasif() {
   const a = state.amigos, sem = lunesDe(hoy), f = a.rkFiltro || '', sigo = new Set([cuenta.uid, ...sigoA()]), gym = gymPor(miGym())?.id;
-  const vol = g => g.id === cuenta.uid ? semanaActual().vol : g.resumen?.semana === sem ? +g.resumen.vol || 0 : 0;
+  const vol = g => numeros(g.id).vol;
   const filas = a.gente.filter(g => f === 'sigo' ? sigo.has(g.id) : f === 'gym' ? g.id === cuenta.uid || (gym && gymPor(g.gimnasio)?.id === gym) : true).map(g => ({g, v: vol(g)})).filter(x => x.v > 0 || x.g.id === cuenta.uid).sort((x, y) => y.v - x.v);
   const yo = filas.findIndex(x => x.g.id === cuenta.uid), mio = filas[yo], delante = filas[yo - 1];
   return `<div class="chips3">${[['', 'Global'], ['sigo', 'Amigos'], ['gym', 'Gimnasio']].map(([k, n]) => `<button data-accion="rk-filtro" data-t="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}<small>Esta semana</small></div>
