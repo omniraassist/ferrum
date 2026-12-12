@@ -779,3 +779,6 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
 .cmp-e{position:absolute;top:10px;padding:4px 9px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}.cmp-e.iz{left:10px}.cmp-e.de{right:10px}
 #cmp-r{margin:16px 18px 0;width:calc(100% - 36px);accent-color:#fff}
 .cmp p{text-align:center}
+/* tiras que se deslizan de lado: el dedo solo las mueve en horizontal, la página no baila */
+:is(.tabs,.chips3,.ahora > div,.st-t,.st-c,.con > div,.filters,.dias-n){touch-action:pan-x;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.tira{overscroll-behavior-x:contain}
