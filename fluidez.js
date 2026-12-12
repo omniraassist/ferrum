@@ -25,7 +25,7 @@ function subirNumeros() {
   }
 }
 /* las fotos aparecen fundidas cuando ya han cargado */
-const fundir = img => img.classList.add('lista');
+const fundir = img => { if (!img.src.startsWith('data:')) img.classList.add('lista'); };
 document.addEventListener('load', e => { if (e.target.tagName === 'IMG') fundir(e.target); }, true);
 function trasPintar(nueva) {
   document.querySelectorAll('#main img:not(.lista)').forEach(i => { if (i.complete && i.naturalWidth) fundir(i); });
