@@ -1730,7 +1730,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 83;
+const VERSION = 84;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1789,7 +1789,7 @@ async function subirMarcas() {
   ]);
   ls.set('fr_subido', huella);
 }
-const COLS_POST = 'select=*,perfiles(nombre),fuerzas(usuario),medios(id,usuario,ruta,tipo,ejercicio,serie,etiqueta),comentarios(id,usuario,texto,creado,perfiles(nombre))';
+const COLS_POST = 'select=*,perfiles(nombre),fuerzas(usuario),medios(id,usuario,ruta,tipo,ejercicio,serie,etiqueta),comentarios(id,usuario,texto,creado,perfiles!comentarios_usuario_fkey(nombre))';
 const oculto = uid => state.amigos.bloqueos.some(b => b.bloqueador === uid || b.bloqueado === uid);
 function ocultarBloqueados() {
   const a = state.amigos, ver = u => !oculto(u);
@@ -1849,7 +1849,7 @@ async function cargarAvisos() {
   const a = state.amigos, u = cuenta.uid;
   const [fz, cm, sg] = await Promise.all([
     pedir(`fuerzas?select=creado,usuario,perfiles(nombre),publicaciones!inner(usuario,titulo)&publicaciones.usuario=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=30`),
-    pedir(`comentarios?select=creado,usuario,texto,perfiles(nombre),publicaciones!inner(usuario,titulo)&publicaciones.usuario=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=30`),
+    pedir(`comentarios?select=creado,usuario,texto,perfiles!comentarios_usuario_fkey(nombre),publicaciones!inner(usuario,titulo)&publicaciones.usuario=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=30`),
     pedir(`seguimientos?select=creado,seguidor,perfiles!seguimientos_seguidor_fkey(nombre)&seguido=eq.${u}&order=creado.desc&limit=30`),
   ]);
   a.avisos = [
@@ -1864,8 +1864,8 @@ async function cargarAvisos() {
   if (ls.get('fr_resp', 0)) {
     const yoA = state.amigos.gente?.find(g => g.id === u)?.arroba;
     const [rs, ms] = await Promise.all([
-      pedir(`comentarios?select=creado,usuario,texto,publicacion,perfiles(nombre)&para=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=20`).catch(() => []),
-      yoA ? pedir(`comentarios?select=creado,usuario,texto,publicacion,perfiles(nombre)&texto=ilike.*${encodeURIComponent('@' + yoA)}*&usuario=neq.${u}&order=creado.desc&limit=20`).catch(() => []) : [],
+      pedir(`comentarios?select=creado,usuario,texto,publicacion,perfiles!comentarios_usuario_fkey(nombre)&para=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=20`).catch(() => []),
+      yoA ? pedir(`comentarios?select=creado,usuario,texto,publicacion,perfiles!comentarios_usuario_fkey(nombre)&texto=ilike.*${encodeURIComponent('@' + yoA)}*&usuario=neq.${u}&order=creado.desc&limit=20`).catch(() => []) : [],
     ]);
     const vistos = new Set(rs.map(x => x.creado + x.usuario));
     a.avisos = [...a.avisos, ...rs.map(x => ({t: Date.parse(x.creado), uid: x.usuario, post: x.publicacion, nombre: x.perfiles?.nombre, texto: `te ha respondido: ${x.texto}`})),
