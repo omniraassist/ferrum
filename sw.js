@@ -1,5 +1,5 @@
 // GymClub: la app abre sin conexión. La página se pide primero a la red para recibir actualizaciones.
-const CACHE = 'gymclub-v71';
+const CACHE = 'gymclub-v72';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './estilo.css', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fluidez.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './gymclub-180.png', './gymclub-192.png', './gymclub-512.png'];
 
 self.addEventListener('install', e => {

@@ -1867,7 +1867,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 71;
+const VERSION = 72;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1879,6 +1879,7 @@ async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
   return j;
 }
 function guardarCuenta(j, extra) {
+  ls.set('fr_subido', '');
   cuenta = {...extra, token: j.access_token, refresh: j.refresh_token, caduca: Date.now() + j.expires_in * 1000, uid: j.user.id, email: j.user.is_anonymous ? undefined : j.user.email};
   ls.set('fr_cuenta', cuenta);
 }
@@ -1916,10 +1917,14 @@ function misMarcas() {
 }
 async function subirMarcas() {
   if (!cuenta?.nombre) return;
-  const lista = misMarcas();
-  if (lista.length) await pedir('marcas?on_conflict=usuario,clave', {method: 'POST', body: lista, prefer: 'resolution=merge-duplicates,return=minimal'});
-  await pedir(`marcas?usuario=eq.${cuenta.uid}${lista.length ? `&clave=not.in.(${lista.map(m => m.clave).join(',')})` : ''}`, {method: 'DELETE'});
-  await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', body: {resumen: {em: codigoEmblemas(), ses: state.sesiones.filter(conSets).length, titulo: ajustes().premios?.titulo || '', racha: rachaSemanas(), nivel: progresoNivel().n, objetivo: objetivoSemana(), metas: metasFuerza(), semanas: misSemanas().slice(-14), mes: hoy.slice(0, 7), mvol: volMes(), ...semanaActual()}}, prefer: 'return=minimal'});
+  const lista = misMarcas(), resumen = {em: codigoEmblemas(), ses: state.sesiones.filter(conSets).length, titulo: ajustes().premios?.titulo || '', racha: rachaSemanas(), nivel: progresoNivel().n, objetivo: objetivoSemana(), metas: metasFuerza(), semanas: misSemanas().slice(-14), mes: hoy.slice(0, 7), mvol: volMes(), ...semanaActual()};
+  const huella = String(hash(JSON.stringify([cuenta.uid, lista, resumen])));
+  if (ls.get('fr_subido', '') === huella) return;
+  await Promise.all([
+    (async () => { if (lista.length) await pedir('marcas?on_conflict=usuario,clave', {method: 'POST', body: lista, prefer: 'resolution=merge-duplicates,return=minimal'}); await pedir(`marcas?usuario=eq.${cuenta.uid}${lista.length ? `&clave=not.in.(${lista.map(m => m.clave).join(',')})` : ''}`, {method: 'DELETE'}); })(),
+    pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', body: {resumen}, prefer: 'return=minimal'}),
+  ]);
+  ls.set('fr_subido', huella);
 }
 const COLS_POST = 'select=*,perfiles(nombre),fuerzas(usuario),medios(id,usuario,ruta,tipo,ejercicio,serie,etiqueta),comentarios(id,usuario,texto,creado,perfiles(nombre))';
 const oculto = uid => state.amigos.bloqueos.some(b => b.bloqueador === uid || b.bloqueado === uid);
@@ -1937,39 +1942,33 @@ async function cargarAmigos() {
   const a = state.amigos;
   if (!cuenta?.nombre || a.cargando) return;
   a.cargando = true; a.error = ''; render();
+  const intenta = async (f, ok) => { try { await f(); if (ok) a[ok] = true; } catch { if (ok) a[ok] = false; } };
   try {
-    await subirMarcas().catch(e => reportarError(`marcas: ${e.message}`, e.stack));
-    [a.seg, a.marcas, a.gente] = await Promise.all([
+    /* primero lo que se ve al abrir: el feed y quién es quién, todo a la vez */
+    const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
+      pedir(consultaFeed()),
       pedir('seguimientos?select=seguidor,seguido&limit=5000'),
-      pedir('marcas?select=*,perfiles(nombre)&order=rm.desc&limit=2000'),
-      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba&order=nombre&limit=500').then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta.uid); if (yo) ls.set('fr_gym', yo.gimnasio || ''); return r; })
+      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba&order=nombre&limit=500').then(r => { a.perfilOk = true; return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
+      pedir('bloqueos?select=*').catch(() => []),
+      pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
     ]);
-    try {
-      [a.clubes, a.miembros, a.rutinas] = await Promise.all([
-        pedir('clubes?select=*&order=nombre&limit=200'),
-        pedir('club_miembros?select=club,usuario&limit=5000'),
-        pedir('rutinas?select=*,perfiles(nombre)&order=creado.desc&limit=100'),
-      ]);
-      a.clubsOk = true;
-    } catch { a.clubsOk = false; }
-    try { a.invClub = await pedir(`club_invitaciones?select=*&or=(de.eq.${cuenta.uid},para.eq.${cuenta.uid})`); a.invOk = true; } catch { a.invClub = []; a.invOk = false; }
-    try { a.ligas = await pedir('ligas?select=*&limit=2000'); a.ligasOk = true; } catch { a.ligasOk = false; }
-    try { a.parejas = await pedir(`parejas?select=*&or=(a.eq.${cuenta.uid},b.eq.${cuenta.uid})`); a.parejasOk = true; } catch { a.parejasOk = false; }
-    try {
-      a.desafios = await pedir('desafios?select=*,retador_p:perfiles!desafios_retador_fkey(nombre),rival_p:perfiles!desafios_rival_fkey(nombre)&order=creado.desc&limit=100');
-      a.desafiosOk = true;
-    } catch { a.desafiosOk = false; }
-    await cargarIntentos();
-    await cargarExtras();
-    try { a.stats = new Map((await pedir('stats?select=*&limit=2000')).map(x => [x.usuario, x])); a.statsOk = true; } catch { a.statsOk = false; }
-    try { await pedir('publicaciones?select=privada&limit=1'); a.privOk = true; } catch { a.privOk = false; }
-    a.feed = await pedir(consultaFeed());
-    if (a.perfilOk) {
-      [a.bloqueos, a.ahora] = await Promise.all([pedir('bloqueos?select=*'), pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`)]);
-      ocultarBloqueados();
-    }
-    await cargarAvisos();
+    Object.assign(a, {feed, seg, gente, bloqueos, ahora, finFeed: feed.length < POR_PAGINA});
+    const yo = gente.find(g => g.id === cuenta.uid); if (yo) ls.set('fr_gym', yo.gimnasio || '');
+    ocultarBloqueados(); render();
+    /* luego todo lo demás, también a la vez; si una parte falla, el resto sigue */
+    await Promise.all([
+      pedir('marcas?select=usuario,clave,nombre,peso,reps,rm,fecha,series90,perfiles(nombre)&order=rm.desc&limit=2000').then(r => { a.marcas = r; }).catch(() => { a.marcas ||= []; }),
+      intenta(async () => { [a.clubes, a.miembros, a.rutinas] = await Promise.all([pedir('clubes?select=*&order=nombre&limit=200'), pedir('club_miembros?select=club,usuario&limit=5000'), pedir('rutinas?select=*,perfiles(nombre)&order=creado.desc&limit=100')]); }, 'clubsOk'),
+      intenta(async () => { a.invClub = await pedir(`club_invitaciones?select=*&or=(de.eq.${cuenta.uid},para.eq.${cuenta.uid})`); }, 'invOk').then(() => { a.invClub ||= []; }),
+      intenta(async () => { a.ligas = await pedir('ligas?select=*&limit=2000'); }, 'ligasOk'),
+      intenta(async () => { a.parejas = await pedir(`parejas?select=*&or=(a.eq.${cuenta.uid},b.eq.${cuenta.uid})`); }, 'parejasOk'),
+      intenta(async () => { a.desafios = await pedir('desafios?select=*,retador_p:perfiles!desafios_retador_fkey(nombre),rival_p:perfiles!desafios_rival_fkey(nombre)&order=creado.desc&limit=100'); }, 'desafiosOk'),
+      intenta(async () => { a.stats = new Map((await pedir('stats?select=*&limit=2000')).map(x => [x.usuario, x])); }, 'statsOk'),
+      intenta(() => pedir('publicaciones?select=privada&limit=1'), 'privOk'),
+      cargarIntentos().catch(() => {}), cargarExtras().catch(() => {}), cargarAvisos().catch(() => {}),
+    ]);
+    ocultarBloqueados();
     const pendiente = ls.get('fr_club', '');
     if (pendiente && a.clubes?.some(c => c.id === pendiente)) { ls.set('fr_club', ''); state.vista = 'explorar'; a.cargando = false; abrirClub(pendiente); }
     try { ls.set('fr_cache', {uid: cuenta.uid, gente: a.gente, seg: a.seg, feed: a.feed.slice(0, 12)}); } catch {}
@@ -1979,6 +1978,8 @@ async function cargarAmigos() {
     if (!red) reportarError(`cargar: ${e.code || ''} ${e.message}`, e.stack);
   }
   a.cargando = false; render(); seguirEnlace();
+  /* mis marcas y mi resumen se suben aparte, y solo si han cambiado */
+  subirMarcas().catch(e => reportarError(`marcas: ${e.message}`, e.stack));
 }
 async function cargarAvisos() {
   if (!cuenta?.nombre) return;
