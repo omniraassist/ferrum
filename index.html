@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GymClub</title>
 <meta name="description" content="Entrena con tu gente.">
 <meta name="theme-color" content="#FFFFFF">
@@ -743,7 +743,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 </div>
 <div id="capa" role="dialog" aria-modal="true" aria-label="GymClub"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<input type="file" id="in-medio" class="fileinp" multiple accept="image/*,video/*" aria-label="Elegir foto o vídeo">
+<input type="file" id="in-medio" class="fileinp" tabindex="-1" aria-hidden="true" multiple accept="image/*,video/*" aria-label="Elegir foto o vídeo">
 <nav class="tabbar" aria-label="Secciones">
   <button class="tab" id="tab-amigos" data-vista="amigos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/></svg>Inicio</button>
   <button class="tab" id="tab-explorar" data-vista="explorar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0z"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17.5 14.2a4.6 4.6 0 0 1 4 5.3h-3"/></svg>Comunidad</button>
@@ -1867,7 +1867,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 72;
+const VERSION = 73;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

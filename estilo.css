@@ -542,3 +542,18 @@ html{scroll-behavior:auto}
 .hoja::before{content:"";display:block;width:38px;height:5px;margin:0 auto 10px;border-radius:3px;background:#DADADA}
 .fin-feed{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 20px}
 @media (prefers-reduced-motion: reduce){#cabeza,#tirar,.latido{transition:none!important;animation:none!important}}
+
+/* ---------- accesibilidad ---------- */
+/* se puede ampliar con dos dedos; el doble toque no amplía para que no choque con dar fuerza */
+html{touch-action:manipulation}
+:root{--faint:#737373}
+/* nada por debajo de 16 px en campos: iOS amplía la pantalla al escribir en ellos */
+input,select,textarea{font-size:max(16px,1em)}
+.ed-set select{font-size:16px}
+/* objetivos de 44 px para el dedo */
+.seg button,.rango button,.chips3 button,.negro,.chip,.del,.st-r button,.dias button,.pf-g,.cal button,.mini,.gchip.sm,.datepill{min-height:44px}
+.mini,.gchip.sm{padding-inline:14px}
+.pf-g{display:inline-grid;place-items:center}
+.cm .del{min-height:44px;padding:0 6px}
+.set-chip{min-height:32px;display:inline-grid;place-items:center}
+.tira:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
