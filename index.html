@@ -16,9 +16,8 @@
 <meta property="og:description" content="Entrena con tu gente.">
 <meta property="og:image" content="https://omniraassist.github.io/ferrum/gymclub-512.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&display=swap">
+<link rel="preload" href="fuentes/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fuentes/fuentes.css">
 <style>
 /* Layout: una columna de app nativa con pestañas flotantes (Entreno · Historial · Progreso · Récords).
    Dirección: oliva casi negro con resplandor suave, tarjetas tipo cristal muy redondeadas, panel lima de cabecera,
@@ -1141,6 +1140,7 @@ function pintarCapa() {
   if (c.tipo === 'menu') { el.innerHTML = capaMenu(c); return; }
   if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'anio') { el.innerHTML = capaAnio(c); return; }
+  if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Tu privacidad, clara</b><span>Hemos escrito cómo guarda GymClub tus datos, quién los ve y cómo borrarlos, y las normas de la comunidad.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política y las normas</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
   if (c.tipo === 'quedada') { el.innerHTML = capaQuedada(c); return; }
   if (c.tipo === 'con') { el.innerHTML = capaCon(c); return; }
@@ -1709,7 +1709,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 74;
+const VERSION = 75;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1819,7 +1819,7 @@ async function cargarAmigos() {
     a.error = red ? 'No he podido conectar. Revisa tu conexión.' : `Algo ha fallado al cargar. Mándale esto a Xavi: ${e.code || ''} ${e.message}`;
     if (!red) reportarError(`cargar: ${e.code || ''} ${e.message}`, e.stack);
   }
-  a.cargando = false; render(); seguirEnlace();
+  a.cargando = false; render(); seguirEnlace(); revisarPrivacidad();
   /* mis marcas y mi resumen se suben aparte, y solo si han cambiado */
   subirMarcas().catch(e => reportarError(`marcas: ${e.message}`, e.stack));
 }
@@ -1893,8 +1893,10 @@ async function abrirPerfil(uid) {
   try { const r = await postsDePerfil(uid); if (a.perfil === uid) { a.perfilPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
-async function entrar(nombre) {
+async function entrar(nombre, acepto) {
   const a = state.amigos;
+  if (!acepto) { a.error = 'Para seguir, marca que tienes 14 años o más y aceptas la política de privacidad.'; render(true); return; }
+  aceptarPrivacidad(true);
   nombre = nombre.trim().replace(/\s+/g, ' ');
   if (nombre.length < 2 || nombre.length > 24) { a.error = 'Pon un nombre de 2 a 24 letras.'; render(true); return; }
   document.activeElement?.blur();
@@ -1999,16 +2001,19 @@ async function accionCuenta(f, tipo) {
   const a = state.amigos, email = f.email.value.trim().toLowerCase(), password = f.password.value;
   if (!/^\S+@\S+\.\S+$/.test(email)) { a.error = 'Revisa el email.'; render(true); return; }
   if (password.length < 8) { a.error = 'La contraseña necesita al menos 8 caracteres.'; render(true); return; }
+  if (tipo !== 'entrar' && !f.acepto?.checked) { a.error = 'Para seguir, marca que tienes 14 años o más y aceptas la política de privacidad.'; render(true); return; }
   document.activeElement?.blur();
   a.cargando = true; a.error = ''; render(true);
   try {
     if (tipo === 'proteger') {
-      await pedirAuth('user', {method: 'PUT', token: await token(), body: {email, password}});
+      await pedirAuth('user', {method: 'PUT', token: await token(), body: {email, password, data: {privacidad: PRIVACIDAD}}});
+      ls.set('fr_privacidad', PRIVACIDAD);
       cuenta.email = email; ls.set('fr_cuenta', cuenta);
       await sincronizar();
     } else {
       const antes = cuenta;
-      const j = await pedirAuth(tipo === 'crear' ? 'signup' : 'token?grant_type=password', {body: {email, password}});
+      const j = await pedirAuth(tipo === 'crear' ? 'signup' : 'token?grant_type=password', {body: tipo === 'crear' ? {email, password, data: {privacidad: PRIVACIDAD}} : {email, password}});
+      if (tipo === 'crear') ls.set('fr_privacidad', PRIVACIDAD);
       if (!j.access_token) throw new Error('sin sesión');
       guardarCuenta(j);
       await trasEntrar(await dejarAnonima(antes));
@@ -3099,7 +3104,7 @@ function camposCuenta(tipo) {
   return `<form class="campos" data-form="cuenta" data-tipo="${tipo}">
     <input class="campo" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu email" aria-label="Email">
     <input class="campo" name="password" type="password" autocomplete="${nueva ? 'new-password' : 'current-password'}" placeholder="${nueva ? 'Elige una contraseña (mínimo 8)' : 'Tu contraseña'}" aria-label="Contraseña">
-    <button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Un momento…' : texto}</button>
+    ${nueva ? casillaPrivacidad() : ''}<button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Un momento…' : texto}</button>
     ${tipo === 'entrar' && CORREO ? `<button type="button" class="chip" style="background:none;align-self:center" data-accion="clave-olvidada">He olvidado la contraseña</button>` : tipo === 'entrar' ? `<p class="note" style="margin:0;text-align:center">¿Has olvidado la contraseña? Pídele a Xavi una temporal: te la pone desde la app y luego la cambias en Perfil.</p>` : ''}</form>`;
 }
 /* recuperar cuentas: el correo gratis de Supabase no llega a los usuarios, así que el administrador pone una contraseña temporal */
@@ -3411,6 +3416,7 @@ document.addEventListener('click', ev => {
     case 'imp-si': importarCSV(); break;
     case 'imp-deshacer': if (!state.impSeguro) { state.impSeguro = true; render(true); break; } state.impSeguro = false; deshacerImportacion(); break;
     case 'clave-olvidada': pedirClave(b.closest('form')); break;
+    case 'acepto-privacidad': aceptarPrivacidad(); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
@@ -3649,7 +3655,7 @@ document.addEventListener('submit', ev => {
   if (f.dataset.form === 'buscar') empezar(mejorCoincidencia(f.q.value));
   if (f.dataset.form === 'serie') apuntar(f);
   if (f.dataset.form === 'staff-poner') ponerStaff(f.gym.value, f.u.value, true);
-  if (f.dataset.form === 'alta') entrar(f.nombre.value);
+  if (f.dataset.form === 'alta') entrar(f.nombre.value, f.acepto?.checked);
   if (f.dataset.form === 'cuenta') accionCuenta(f, f.dataset.tipo);
   if (f.dataset.form === 'comentar') comentar(f);
   if (f.dataset.form === 'meta') {

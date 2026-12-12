@@ -642,3 +642,9 @@ input,select,textarea{font-size:max(16px,1em)}
 .cm .del{min-height:44px;padding:0 6px}
 .set-chip{min-height:32px;display:inline-grid;place-items:center}
 .tira:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+
+.acepto{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;padding:6px 2px;font-size:14px;line-height:1.4;color:var(--ink);cursor:pointer;text-align:left}
+.acepto input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.acepto a{text-decoration:underline;text-underline-offset:3px}
+.bien-p{display:block;margin-top:2px;padding:8px;text-align:center;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+a.fila-l{color:inherit;text-decoration:none}

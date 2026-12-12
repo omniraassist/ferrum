@@ -23,7 +23,7 @@ const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
 /* ---------- bienvenida ---------- */
 function vistaBienvenida() {
   return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><b class="bien-w" aria-hidden="true">GYM<br>CLUB</b><h1>Entrena con tu gente.</h1>
-    <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button></div></section>`;
+    <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button><a class="bien-p" href="privacidad.html" target="_blank" rel="noopener">Privacidad y normas</a></div></section>`;
 }
 function vistaAcceder() {
   const a = state.amigos;
@@ -40,7 +40,7 @@ function vistaAmigos() {
   const a = state.amigos;
   if (!cuenta?.email && !cuenta?.nombre) return a.acceso ? vistaAcceder() : a.publico ? vistaPublica() : vistaBienvenida();
   if (!cuenta.nombre) return `<section class="alta">${marcaSvg(34)}<h1>Elige tu nombre</h1>${a.error ? `<div class="aviso">${esc(a.error)}</div>` : ''}<p>Tu nombre y tu mejor marca de cada ejercicio los verá cualquiera que use GymClub. Tus sesiones, solo las que publiques.</p>
-    <form class="campos" data-form="alta"><input class="campo" id="in-nombre" name="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Tu nombre"><button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Entrando…' : 'Entrar'}</button></form><button class="ghost" style="width:100%;margin-top:10px" data-accion="usar-otra-cuenta">Usar otra cuenta</button></section>`;
+    <form class="campos" data-form="alta"><input class="campo" id="in-nombre" name="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Tu nombre">${casillaPrivacidad()}<button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Entrando…' : 'Entrar'}</button></form><button class="ghost" style="width:100%;margin-top:10px" data-accion="usar-otra-cuenta">Usar otra cuenta</button></section>`;
   return subvista() || (state.vista === 'explorar' ? vistaComunidad() : vistaFeed());
 }
 const avisoCuenta = () => cuenta.email ? '' : `<section class="next" style="margin:0 0 16px"><h2>Protege tu cuenta</h2><p>Pon un email y una contraseña. Conservas tu nombre y tus entrenos quedan a salvo si cambias de móvil.</p>${camposCuenta('proteger')}</section>`;
@@ -272,7 +272,7 @@ function capaFoto(c) {
 function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
-  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}
+  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda GymClub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
     ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}

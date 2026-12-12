@@ -281,6 +281,23 @@ function deshacerImportacion() {
   state.msgCopia = `Quitados ${ids.length} entrenos importados.`; render(true); if (nubeLista() && cuenta?.nombre) subirMarcas().catch(() => {});
 }
 
+/* ---------- privacidad: se acepta al crear la cuenta; a quien ya la tenía se le pide una vez ---------- */
+const PRIVACIDAD = '2026-12-12';
+const casillaPrivacidad = () => `<label class="acepto"><input type="checkbox" name="acepto"><span>Tengo 14 años o más y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad y las normas</a></span></label>`;
+async function revisarPrivacidad() {
+  if (!cuenta?.refresh || ls.get('fr_privacidad', '') === PRIVACIDAD || state.capa) return;
+  try {
+    const u = await pedirAuth('user', {method: 'GET', token: await token()});
+    if (u.user_metadata?.privacidad === PRIVACIDAD) { ls.set('fr_privacidad', PRIVACIDAD); return; }
+    if (!state.capa) { state.capa = {tipo: 'privacidad'}; pintarCapa(); }
+  } catch {}
+}
+async function aceptarPrivacidad(callado) {
+  ls.set('fr_privacidad', PRIVACIDAD);
+  if (!callado) { state.capa = null; pintarCapa(); }
+  try { await pedirAuth('user', {method: 'PUT', token: await token(), body: {data: {privacidad: PRIVACIDAD}}}); } catch {}
+}
+
 /* ---------- recuperar contraseña por correo ---------- */
 async function pedirClave(f) {
   const a = state.amigos, email = f.email.value.trim().toLowerCase();
