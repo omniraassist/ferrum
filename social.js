@@ -132,7 +132,7 @@ function desplegable(id, privada, {borrar = false, solo = false, cls = ''} = {})
   return `<details class="vis ${cls}"><summary aria-label="Quién puede verla">${solo ? '' : `${privada ? ICON_LLAVE : ICON_MUNDO}<b>${privada ? 'Solo yo' : 'Público'}</b>`}${ICON_CHEV}</summary><div>
     ${op('todos', ICON_MUNDO, 'Público', 'Sale en el feed', !solo && !privada)}${op('yo', ICON_LLAVE, 'Solo yo', 'Se guarda en tu perfil y nadie más la ve', !solo && privada)}${borrar ? op('borrar', ICON_X, 'Eliminar publicación', 'Con sus fotos y comentarios. El entreno se queda en tu historial', false, 'rojo') : ''}</div></details>`;
 }
-const botonPublicar = s => s.publicada ? desplegable(s.id, !!s.privada, {borrar: true}) : `<div class="partido"><button class="apuntar" data-accion="publicar-hist" data-id="${esc(s.id)}">Publicar</button>${cuenta?.nombre ? desplegable(s.id, false, {solo: true, cls: 'negra'}) : ''}</div>`;
+const botonPublicar = s => state.enCola?.has(s.id) ? '<div class="en-cola"><i></i><span><b>Pendiente de publicar</b><small>Se subirá sola, con sus fotos, cuando vuelva la cobertura</small></span></div>' : s.publicada ? desplegable(s.id, !!s.privada, {borrar: true}) : `<div class="partido"><button class="apuntar" data-accion="publicar-hist" data-id="${esc(s.id)}">Publicar</button>${cuenta?.nombre ? desplegable(s.id, false, {solo: true, cls: 'negra'}) : ''}</div>`;
 /* comentarios con respuestas debajo y @menciones que llevan al perfil */
 const porArroba = t => (state.amigos.gente || []).find(g => g.arroba === String(t).toLowerCase());
 const conMenciones = t => esc(t).replace(/@([A-Za-z0-9_]{3,20})/g, (m, a) => { const g = porArroba(a); return g ? `<button class="men" data-accion="perfil" data-u="${esc(g.id)}">@${esc(a)}</button>` : m; });
@@ -172,6 +172,12 @@ async function publicarYa() {
   if (c.privada) ses.privada = true; else delete ses.privada;
   const ok = await publicar(ses, true);
   if (state.actual?.id === ses.id) state.actual = clone(state.sesiones.find(s => s.id === ses.id));
+  if (!ok && falloRed) {
+    /* sin cobertura: se guarda todo en el móvil y se publica solo al volver la conexión */
+    try { await colaPoner({ses: ses.id, texto: c.texto || '', privada: !!c.privada, con: [...(c.con || [])], fotos: (c.fotos || []).map(x => x.f)}); } catch {}
+    state.enCola = new Set([...(state.enCola || []), ses.id]); state.capa = null; pintarCapa(); (c.fotos || []).forEach(x => URL.revokeObjectURL(x.url));
+    toast('Sin cobertura', 'Se publicará sola en cuanto vuelva'); render(true); return;
+  }
   if (!ok) { c.enviando = false; pintarCapa(); return; }
   let id = '';
   const fs = (c.fotos || []).map(x => x.f);
@@ -294,7 +300,7 @@ function vistaAjustes() {
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
   return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${misGymsStaff().map(g => f('ver-panel', `Panel de ${esc(nombreGym(g))}`, 'Socios, avisos y reto del mes', `data-g="${esc(g)}"`)).join('')}${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda GymClub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
     ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
-    ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
+    ${cuenta.uid === ADMIN ? f('abrir-moderacion', 'Moderación', 'Fotos y personas denunciadas') + f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
     <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">GymClub ${VERSION}</div>`;
 }

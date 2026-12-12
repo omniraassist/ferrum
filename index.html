@@ -645,6 +645,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="retos.js"></script>
 <script src="fotosprogreso.js"></script>
 <script src="bienvenida.js"></script>
+<script src="moderacion.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -1164,6 +1165,7 @@ function pintarCapa() {
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Tu privacidad, clara</b><span>Hemos escrito cómo guarda GymClub tus datos, quién los ve y cómo borrarlos, y las normas de la comunidad.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política y las normas</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
+  if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
   if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
   if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
@@ -1734,7 +1736,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 88;
+const VERSION = 89;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1844,7 +1846,7 @@ async function cargarAmigos() {
     a.error = red ? 'No he podido conectar. Revisa tu conexión.' : `Algo ha fallado al cargar. Mándale esto a Xavi: ${e.code || ''} ${e.message}`;
     if (!red) reportarError(`cargar: ${e.code || ''} ${e.message}`, e.stack);
   }
-  a.cargando = false; render(); seguirEnlace(); revisarPrivacidad();
+  a.cargando = false; render(); seguirEnlace(); revisarPrivacidad(); procesarCola();
   if (tocaBienvenida() && !state.capa) { state.capa = {tipo: 'onb', paso: 0}; pintarCapa(); }
   /* mis marcas y mi resumen se suben aparte, y solo si han cambiado */
   subirMarcas().catch(e => reportarError(`marcas: ${e.message}`, e.stack));
@@ -1957,7 +1959,9 @@ function datosPublicacion(ses) {
   return {texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
     ejercicios: ses.ejercicios.filter(e => e.sets.length).map(e => ({nombre: e.nombre, grupo: grupoDe(e), record: etiquetas(e, ses).includes('pr'), sets: e.sets.map(x => [x.peso, x.reps])}))};
 }
+let falloRed = false;
 async function publicar(ses, callado) {
+  falloRed = false;
   if (!cuenta?.nombre) { state.capa = null; pintarCapa(); state.vista = 'amigos'; render(true); scrollTo(0, 0); return; }
   try {
     await pedir('publicaciones?on_conflict=usuario,sesion', {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
@@ -1968,7 +1972,7 @@ async function publicar(ses, callado) {
     if (!callado) toast(ses.privada ? 'Guardada en privado' : 'Publicada', ses.titulo);
     pedir(consultaFeed()).then(r => { state.amigos.feed = r; render(); }).catch(() => {});
     return true;
-  } catch { toast('Sin conexión', 'No se ha publicado'); }
+  } catch (e) { falloRed = sinRed(e); if (!callado || !falloRed) toast('Sin conexión', 'No se ha publicado'); return false; }
 }
 async function borrarArchivos(rutas) {
   if (!rutas.length) return;
@@ -3509,6 +3513,9 @@ document.addEventListener('click', ev => {
     case 'onb-fin': ls.set('fr_onb', 1); state.capa = null; pintarCapa(); render(true); break;
     case 'onb-entrenar': ls.set('fr_onb', 1); state.capa = null; pintarCapa(); state.vista = 'entreno'; state.inicio = 'libre'; render(true); scrollTo(0, 0); break;
     case 'recordatorios': guardarAjustes({recordatorios: ajustes().recordatorios === 'no' ? 'si' : 'no'}); render(true); break;
+    case 'moderar': moderar(b.dataset.t, b.dataset.id, b.dataset.a); break;
+    case 'mod-perfil': state.capa = null; pintarCapa(); abrirPerfil(b.dataset.u); break;
+    case 'abrir-moderacion': abrirModeracion(); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
