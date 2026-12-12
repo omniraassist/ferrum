@@ -230,7 +230,8 @@ details.pr-d summary,.ref,.goal,.rep,.first,.swap,.askg{background:var(--surface
 .medio img{filter:grayscale(1)}
 .post > .medio{margin:12px 0 0;border-radius:12px}
 /* hojas inferiores */
-.hoja{width:100%;max-width:560px;margin:0 auto;padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:18px 18px 0 0;animation:hoja .32s var(--suave)}
+.hoja{width:100%;max-width:560px;margin:0 auto;padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:18px 18px 0 0}
+#capa.nueva .hoja{animation:hoja .32s var(--suave)}
 @keyframes hoja{from{transform:translateY(40%);opacity:0}}
 .op{display:block;width:100%;min-height:54px;text-align:left;font-size:16px;font-weight:500;border-bottom:1px solid var(--line)}
 .op.rojo{color:var(--danger)}
@@ -419,7 +420,7 @@ input[type=checkbox],input[type=range]{accent-color:var(--ink)}
 .tira::-webkit-scrollbar{display:none}
 .foto{position:relative;flex:0 0 100%;scroll-snap-align:start;aspect-ratio:4/5;background:#0A0A0A}
 .post-m .foto img,.post-m .foto video{width:100%;height:100%;max-height:none;object-fit:cover;filter:none}
-.foto-e{position:absolute;left:18px;top:70px;font-size:12.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.foto-ej{position:absolute;left:18px;top:70px;font-size:12.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 .cuenta-f{position:absolute;right:16px;top:66px;padding:3px 9px;border-radius:9px;background:rgba(10,10,10,.6);color:#fff;font-size:12px;font-weight:500}
 .sobre .post-h{position:absolute;z-index:2;left:-18px;right:-18px;top:0;margin:0;padding:12px 18px 34px;color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.62),transparent);pointer-events:none}
 .sobre .post-h > *{pointer-events:auto}
@@ -709,3 +710,55 @@ a.fila-l{color:inherit;text-decoration:none}
 .clasif-reto .mk b{display:block;font-weight:700;margin-bottom:6px}.clasif-reto .v{font-weight:900;letter-spacing:-.04em;font-size:16px}
 .clasif-reto button:first-child .barra i{background:var(--ink)}.clasif-reto .barra i{background:#8F8F8F}.clasif-reto .yo .mk b{font-weight:900}
 .clasif-reto .mk{display:block;min-width:0}.clasif-reto .mk .barra{display:block}
+
+/* ---------- pasada de marca: blanco, negro y retícula; una sola forma de hacer cada cosa ---------- */
+/* volver: siempre la flecha, como en el resto */
+.back{display:inline-grid;place-items:center;width:44px;height:44px;margin:0 0 0 -11px;padding:0;font-size:0;color:var(--ink);background:none}
+.back::before{content:"";width:24px;height:24px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+.det h1,.hero h1{margin:6px 0 0;font-size:32px;line-height:1.02;font-weight:900;letter-spacing:-.06em}
+.det > .label,.det > p{color:var(--muted)}
+.ed-h{min-height:44px}
+/* avatares: gris de la retícula con la inicial en negro; el negro sólido queda para lo importante */
+.ava,.ava.mas{background-color:#EDEDED;color:var(--ink);font-weight:800}
+.ava[style*="background-image"]{background-color:#EDEDED}
+.ava[class*="mc"]::after{inset:-3px;border:1.5px solid transparent}
+.ava.mc2::after{border-color:#DADADA}
+.ava.mc3::after{border-color:#8F8F8F}
+.ava.mc4::after{border:2px solid #0A0A0A}
+.ava.mc5::after{border:2.5px solid #0A0A0A}
+.ava.mc6::after{border:3px double #0A0A0A;inset:-4px}
+.sobre .post-h .ava,.oscura .ava,.reto-g .ava,.toca .ava{background-color:rgba(255,255,255,.16);color:#fff}
+.ahora .ava.mas{background:#fff;box-shadow:inset 0 0 0 1.5px #0A0A0A}
+/* pestañas que se quedan arriba al bajar, debajo de la cabecera compacta */
+.tabs{position:sticky;top:calc(44px + env(safe-area-inset-top,0px));z-index:9;background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+/* entreno: menos cajas dentro de cajas */
+.ex{border-color:var(--line)}
+.ex.on{border-color:var(--ink)}
+.logger{border:0;background:#F6F6F6;box-shadow:none}
+.logger .step{background:#fff}
+details.pr-d summary,.ref,.goal,.first,.anterior{border-radius:10px}
+.hero{padding-top:4px}.hero-row .label{font-weight:600;color:var(--muted)}
+.hero-sub{margin-top:8px}.editg{font-weight:700;color:var(--ink)}.editg::after{content:" →"}
+.datepill{background:var(--surface-2)}
+.stats{border-top:1.5px solid var(--ink)}
+/* tarjetas: un solo estilo, borde fino de retícula */
+.card,.next,.sx,.week{border:1px solid var(--line);border-radius:16px}
+.tile{border-color:var(--line)}
+/* respuesta al tocar en todo lo que se toca */
+button,a,label,summary{-webkit-tap-highlight-color:transparent}
+:is(.apuntar,.ghost,.suave,.seguir,.negro,.claro,.chip,.gchip,.mini,.dias button,.seg button,.rango button,.chips3 button,.st-t button,.dias-n button,.op,.pa,.ib,.bv-b,.back,.tab):active{transform:scale(.96)}
+:is(.apuntar,.ghost,.suave,.seguir,.negro,.claro,.chip,.gchip,.mini,.ib,.bv-b,.back,.op){transition:transform .16s cubic-bezier(.3,1.4,.4,1),background-color .2s,color .2s}
+/* hojas y capas: entran deslizando y salen igual */
+#capa{transition:none}
+#capa.nueva{animation:velo .22s ease-out}
+#capa.sale{animation:velo-sale .2s ease-in forwards}
+#capa.sale .hoja{animation:hoja-sale .2s cubic-bezier(.4,0,1,1) forwards}
+#capa.sale .capa-in,#capa.sale .st,#capa.sale .pub{animation:sale .18s ease-in forwards}
+@keyframes velo{from{opacity:0}}
+@keyframes velo-sale{to{opacity:0}}
+@keyframes hoja-sale{to{transform:translate3d(0,100%,0)}}
+@keyframes sale{to{opacity:0;transform:scale(.98)}}
+#capa.nueva :is(.capa-in,.st,.pub,.ver,.gym-sel){animation:entra .3s cubic-bezier(.16,1,.3,1)}
+@keyframes entra{from{opacity:0;transform:scale(.98) translate3d(0,8px,0)}}
+@media (prefers-reduced-motion: reduce){.capa-in,.st,.pub,#capa.on,#capa.sale{animation:none!important}}
+.rec-b i{background:var(--ink)}
