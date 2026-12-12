@@ -647,6 +647,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="bienvenida.js"></script>
 <script src="moderacion.js"></script>
 <script src="biblioteca.js"></script>
+<script src="programas.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -849,13 +850,13 @@ function pintarPantalla(html, misma) {
   morfar(main, t);
 }
 function datosPantalla() {
-  const a = state.amigos, prof = [a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
-  const ahora = {vista: state.vista, prof, clave: [state.vista, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.biblio, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
+  const a = state.amigos, prof = [a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle, state.biblio].filter(Boolean).length + ({lista: 1, ver: 2, editar: 3}[state.prog?.v] || 0);
+  const ahora = {vista: state.vista, prof, clave: [state.vista, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.biblio, state.prog ? `${state.prog.v}:${state.prog.id || state.prog.autor || ''}` : '', state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
   return ahora;
 }
 /* los primeros elementos de una lista entran uno detrás de otro */
 function escalonar() {
-  const els = [...document.querySelectorAll('#main :is(.post, .rows > *, .rapidos > *, .hexb, .kpis > *, .reto-f, .fila-l, .rk, .rej > *, .tres > *, .sem-d > *)')].filter(e => e.getBoundingClientRect().top < innerHeight).slice(0, 14);
+  const els = [...document.querySelectorAll('#main :is(.post, .rows > *, .rapidos > *, .hexb, .kpis > *, .reto-f, .fila-l, .pg-f, .pg-dia, .rk, .rej > *, .tres > *, .sem-d > *)')].filter(e => e.getBoundingClientRect().top < innerHeight).slice(0, 14);
   els.forEach((e, i) => e.animate([{opacity: 0, transform: 'translate3d(0,10px,0)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: 40 + i * 28, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards'}));
 }
 function transicion(ahora) {
@@ -905,6 +906,7 @@ document.addEventListener('toggle', ev => {
 /* ---------- entreno ---------- */
 function vistaEntreno() {
   if (state.biblio) return vistaBiblio();
+  if (state.prog) return vistaProgramas();
   const ses = sesion();
   const delDia = sesionesDe(state.fecha);
   const nSes = ses && delDia.length > 1 ? delDia.findIndex(x => x.id === ses.id) + 1 : 0;
@@ -949,7 +951,7 @@ function inicioRapido() {
   const lista = [...rs].sort((a, b) => (b.dias?.includes(hoyN) ? 1 : 0) - (a.dias?.includes(hoyN) ? 1 : 0));
   const ultimas = state.sesiones.filter(conSets).slice(-3).reverse(), deHoy = lista.find(r => r.dias?.includes(hoyN));
   const tile = (k, ic, t, sub) => `<button class="tile" data-accion="inicio" data-i="${k}" aria-pressed="${modo === k}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></i><span>${t}<small>${esc(sub)}</small></span></button>`;
-  let h = `<div class="bento">
+  let h = `${tarjetaPrograma()}<div class="bento">
     ${tile('rutina', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', 'Mi rutina', deHoy ? `Hoy: ${deHoy.nombre}` : rs.length ? `${rs.length} guardadas` : 'Crea la tuya')}
     ${tile('replicar', '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>', 'Replicar', ultimas[0] ? ultimas[0].titulo : 'Aún sin sesiones')}
     ${tile('libre', '<path d="M12 5v14M5 12h14"/>', 'Libre', 'Elige los grupos')}</div>`;
@@ -964,7 +966,7 @@ function inicioRapido() {
   if (modo === 'replicar') h += ultimas.length ? `<section class="card">${ultimas.map(x => `<button class="fila" data-accion="replicar-sesion" data-id="${esc(x.id)}"><span class="fila-a"><b>${esc(x.titulo)}</b>
       <small>${fechaCorta(x.fecha)} · ${esc(x.ejercicios.filter(e => e.sets.length).map(e => e.nombre).join(' · '))}</small></span>${ICON_RIGHT}</button>`).join('')}
     <p class="note" style="margin:8px 0 0">Durante el entreno puedes cambiar cualquier ejercicio.</p></section>` : `<div class="empty"><b>Aún sin sesiones</b>Cuando entrenes, podrás repetir tus sesiones desde aquí.</div>`;
-  h += `<button class="fila-l biblio-e" data-accion="ver-biblio"><span><b>Biblioteca de ejercicios</b><small>Cómo se hace cada uno, en corto</small></span>${ICON_RIGHT}</button>`;
+  h += `<button class="fila-l biblio-e" data-accion="ver-biblio"><span><b>Biblioteca de ejercicios</b><small>Cómo se hace cada uno, en corto</small></span>${ICON_RIGHT}</button>${filaProgramas()}`;
   return h;
 }
 function editorRutina() {
@@ -1032,7 +1034,7 @@ function bloque(e, i, ses) {
     <div class="res" id="res-cambiar">${resultados(state.buscaCambio, 'cambiar-a')}</div>
     <button class="chip" data-accion="cancelar-cambio" style="margin-top:8px">Cancelar</button></div>`;
   if (!g && ses.grupos.length > 1) h += `<div class="askg"><span class="label">¿Qué grupo trabaja?</span><div class="gchips">${ses.grupos.map(id => `<button class="gchip sm" data-accion="set-grupo" data-g="${id}" aria-pressed="false">${GRUPO[id]?.n || id}</button>`).join('')}</div></div>`;
-  if (e.plan) h += `<div class="ref"><span>Tu rutina</span><b class="num">${e.sets.filter(x => !previa(x)).length} / ${e.plan.series} series × ${e.plan.reps}</b><button class="mini" data-accion="cambiar">Cambiar</button></div>`;
+  if (e.plan) h += `<div class="ref"><span>${ses.programa ? 'Programa' : 'Tu rutina'}</span><b class="num">${e.sets.filter(x => !previa(x)).length} / ${e.plan.series} series × ${e.plan.reps}</b><button class="mini" data-accion="cambiar">Cambiar</button></div>`;
   if (e.ref) h += `<div class="ref"><span>${esc(e.ref.de)} hizo</span><b class="num">${e.ref.sets.map(x => `${fmt(x[0])}×${fmt(x[1])}`).join(' · ')}</b></div>`;
   h += m ? `<details class="pr-d"${state.abiertas.has('pr') ? ' open' : ''}><summary>${(o => o ? `<span>Objetivo <b class="num">${fmt(o.peso)} × ${fmt(o.reps)}</b></span>` : '')(objetivo(m))}<span>Récord <b class="num">${fmt(m.max.peso)} × ${fmt(m.max.reps)}</b></span></summary>${panelMarcas(m)}</details>` : `<div class="first"><b>Primera vez con este ejercicio</b>Lo que apuntes hoy será tu marca de referencia.</div>`;
   if (e.sets.length) {
@@ -1110,7 +1112,7 @@ function objetivo(m) {
 }
 function prefill(e, m) {
   const r = e.ref?.sets[0];
-  const s = e.sets.at(-1) || m?.ultima.sets[0] || (r && {peso: r[0], reps: r[1]}) || (e.plan && {peso: '', reps: e.plan.reps});
+  const s = e.sets.at(-1) || m?.ultima.sets[0] || (r && {peso: r[0], reps: r[1]}) || (e.plan && {peso: '', reps: parseInt(e.plan.reps) || ''});
   return s ? {peso: String(s.peso), reps: String(s.reps)} : {peso: '', reps: ''};
 }
 
@@ -1170,6 +1172,7 @@ function pintarCapa() {
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
+  if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
   if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
   if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
@@ -1740,7 +1743,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 91;
+const VERSION = 92;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1815,6 +1818,7 @@ async function cargarAmigos() {
   const a = state.amigos;
   if (!cuenta?.nombre || a.cargando) return;
   a.cargando = true; a.error = ''; render();
+  cargarProgramas();
   const intenta = async (f, ok) => { try { await f(); if (ok) a[ok] = true; } catch { if (ok) a[ok] = false; } };
   try {
     /* primero lo que se ve al abrir: el feed y quién es quién, todo a la vez */
@@ -1960,7 +1964,7 @@ function datosPublicacion(ses) {
   const st = statsSesion(ses);
   /* frente a la última vez que hiciste los mismos grupos */
   const gr = x => [...x.grupos].sort().join(), ant = state.sesiones.filter(x => x.id !== ses.id && x.fecha < ses.fecha && conSets(x) && gr(x) === gr(ses)).at(-1), va = ant ? statsSesion(ant).vol : 0;
-  return {texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
+  return {programa: ses.programa ? {id: ses.programa.id, t: ses.programa.t, s: ses.programa.s} : undefined, texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
     ejercicios: ses.ejercicios.filter(e => e.sets.length).map(e => ({nombre: e.nombre, grupo: grupoDe(e), record: etiquetas(e, ses).includes('pr'), sets: e.sets.map(x => [x.peso, x.reps])}))};
 }
 let falloRed = false;
@@ -3341,6 +3345,7 @@ document.addEventListener('click', ev => {
   if (b.dataset.vista) {
     const antes = state.vista, misma = antes === b.dataset.vista;
     scrolls[antes] = scrollY;
+    if (misma && antes === 'entreno') { state.biblio = false; state.prog = null; }
     state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false;
     Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null, reto: null});
     render(true);
@@ -3350,6 +3355,7 @@ document.addEventListener('click', ev => {
     return;
   }
   const acc = b.dataset.accion;
+  if (acc.startsWith('pg-') && accionPrograma(acc, b)) return;
   const clave = b.closest('[data-clave]')?.dataset.clave;
   const ses = state.vista === 'entreno' ? sesion() : null;
   switch (acc) {
@@ -3416,6 +3422,7 @@ document.addEventListener('click', ev => {
       const st = statsSesion(ses);
       toast('Entreno terminado', `${st.mins} min · ${st.series} series`);
       dejarEntrenando();
+      if (ses.programa) avanzarPrograma(ses);
       if (ses.desafio) resolverDesafio(ses);
       if (ses.publicada) publicar(ses, true);
       else if (nubeLista() && cuenta?.nombre) subirMarcas().catch(() => {});
@@ -3761,6 +3768,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('submit', ev => {
   ev.preventDefault();
   const f = ev.target;
+  if (formPrograma(f)) return;
   if (f.dataset.form === 'buscar') empezar(mejorCoincidencia(f.q.value));
   if (f.dataset.form === 'serie') apuntar(f);
   if (f.dataset.form === 'staff-poner') ponerStaff(f.gym.value, f.u.value, true);
@@ -3812,6 +3820,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('input', ev => {
   const el = ev.target;
+  if (campoPrograma(el)) return;
   if (el.id === 'in-busca') { state.busca = el.value; $('#res').innerHTML = resultados(); return; }
   if (el.id === 'in-cambiar') { state.buscaCambio = el.value; $('#res-cambiar').innerHTML = resultados(el.value, 'cambiar-a'); return; }
   if (el.id === 'foto-z') { zoomFoto(+el.value); return; }
