@@ -1,7 +1,7 @@
 /* GymClub · tu año, reto del gimnasio, enlaces, quedadas, compañeros e importar de otras apps. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /* pon esto a true cuando Supabase tenga un correo (SMTP) configurado */
-const CORREO = false;
+const CORREO = true;
 
 /* ---------- tu año ---------- */
 const anioResumen = () => hoy.slice(5) <= '01-15' ? +hoy.slice(0, 4) - 1 : +hoy.slice(0, 4);
