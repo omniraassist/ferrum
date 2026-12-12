@@ -252,7 +252,7 @@ function vistaObjetivos() {
     <div class="card"><div class="card-h"><h2>Misiones de la semana</h2></div>${misionesDe(lunesDe(hoy)).map(m => reto(m.n, m.v, m.meta, '')).join('')}<p class="note" style="margin:0">Cada misión suma para el emblema Misiones.</p></div>
     <div class="card"><div class="card-h"><h2>Retos del mes</h2><span class="r num">Racha de ${racha} ${racha === 1 ? 'semana' : 'semanas'}</span></div>${retosMes().map(r => reto(r.n, r.v, r.meta, r.u)).join('')}</div>
     <div class="card"><div class="card-h"><h2>Metas de fuerza</h2></div>${metasFuerza().map((m, i) => reto(esc(m.nombre), marcas(m.clave)?.max.peso || 0, m.kg, 'kg', ` <button class="del" data-accion="quitar-meta" data-i="${i}">Quitar</button>`)).join('')}
-      <form class="crear" data-form="meta" style="margin:0"><input name="nombre" maxlength="60" placeholder="Ejercicio" autocomplete="off" aria-label="Ejercicio"><input name="kg" inputmode="decimal" placeholder="kg" autocomplete="off" aria-label="Peso objetivo en kg" style="flex:0 0 74px"><button type="submit">Añadir</button></form></div>${informeMes()}${medidasCard()}`;
+      <form class="crear" data-form="meta" style="margin:0"><input name="nombre" maxlength="60" placeholder="Ejercicio" autocomplete="off" aria-label="Ejercicio"><input name="kg" inputmode="decimal" placeholder="kg" autocomplete="off" aria-label="Peso objetivo en kg" style="flex:0 0 74px"><button type="submit">Añadir</button></form></div>${informeMes()}${medidasCard()}${seccionFotosProgreso()}`;
 }
 
 /* ---------- perfil ---------- */

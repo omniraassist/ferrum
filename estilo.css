@@ -762,3 +762,20 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
 @keyframes entra{from{opacity:0;transform:scale(.98) translate3d(0,8px,0)}}
 @media (prefers-reduced-motion: reduce){.capa-in,.st,.pub,#capa.on,#capa.sale{animation:none!important}}
 .rec-b i{background:var(--ink)}
+
+/* ---------- fotos de progreso ---------- */
+.fp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fp > *{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.fp-mas{display:grid;place-items:center;align-content:center;gap:4px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px dashed var(--line-2);background:#fff}
+.fp-f img{width:100%;height:100%;object-fit:cover}
+.fp-f small{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));text-align:left}
+.fp-f.on{box-shadow:inset 0 0 0 3px var(--ink)}
+.fp-f b{position:absolute;top:6px;left:6px;padding:3px 7px;border-radius:6px;background:var(--ink);color:#fff;font-size:11px}
+.cmp{grid-template-rows:auto 1fr auto auto}
+.cmp-v{position:relative;min-height:0;margin:0 18px;overflow:hidden;border-radius:14px;background:#111}
+.cmp-v img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cmp-d{clip-path:inset(0 0 0 var(--x))}
+.cmp-l{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.5)}
+.cmp-e{position:absolute;top:10px;padding:4px 9px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700}.cmp-e.iz{left:10px}.cmp-e.de{right:10px}
+#cmp-r{margin:16px 18px 0;width:calc(100% - 36px);accent-color:#fff}
+.cmp p{text-align:center}
