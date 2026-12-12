@@ -3,7 +3,7 @@
 
 alter table public.comentarios
   add column if not exists respuesta_a uuid references public.comentarios (id) on delete cascade,
-  add column if not exists para uuid references public.perfiles (id) on delete set null;
+  add column if not exists para uuid;  -- sin clave hacia perfiles: con dos, la API no sabe cuál usar (ver v84)
 create index if not exists comentarios_para on public.comentarios (para) where para is not null;
 
 -- avisos: a quien le responden y a quien mencionan con @ (sin repetir, sin avisarse a uno mismo ni a quien te bloquea)
