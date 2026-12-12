@@ -52,9 +52,9 @@ const volMes = () => Math.round(state.sesiones.filter(s => conSets(s) && !s.impo
 function retoGym(id) {
   const g = GYMS.find(x => x.id === id); if (!g) return '';
   const mes = hoy.slice(0, 7), filas = genteGym(id).map(x => ({x, v: numeros(x.id).mes})).filter(f => f.v > 0).sort((a, b) => b.v - a.v);
-  const tot = filas.reduce((a, f) => a + f.v, 0), meta = METAS_GYM.find(m => m > tot) || METAS_GYM.at(-1), hechas = METAS_GYM.filter(m => m <= tot).length, f = new Date(), quedan = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate() - f.getDate();
+  const tot = filas.reduce((a, f) => a + f.v, 0), oficial = typeof retoDeGym === 'function' ? retoDeGym(id) : null, meta = oficial ? +oficial.meta : METAS_GYM.find(m => m > tot) || METAS_GYM.at(-1), hechas = oficial ? 0 : METAS_GYM.filter(m => m <= tot).length, f = new Date(), quedan = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate() - f.getDate();
   return `<section class="reto-g"><div class="rg-h"><span>Reto de ${MESES[f.getMonth()]}</span><span>${quedan ? `${quedan === 1 ? 'Queda' : 'Quedan'} ${quedan} ${quedan === 1 ? 'día' : 'días'}` : 'Último día'}</span></div>
-    <b class="num">${miles(tot)} kg</b><p>${esc(g.n)} va a por ${tn(meta)}${hechas ? `. ${hechas === 1 ? 'Una meta superada' : `${hechas} metas superadas`}` : ''}.</p>
+    <b class="num">${miles(tot)} kg</b><p>${oficial ? `Reto oficial: ${tn(meta)}${tot >= meta ? '. ¡Conseguido!' : ''}` : `${esc(g.n)} va a por ${tn(meta)}${hechas ? `. ${hechas === 1 ? 'Una meta superada' : `${hechas} metas superadas`}` : ''}`}.</p>${oficial?.premio ? `<p class="rg-p">Premio: <b>${esc(oficial.premio)}</b></p>` : ''}
     <div class="barra"><i style="width:${Math.min(100, tot / meta * 100).toFixed(1)}%"></i></div>
     ${filas.length ? `<div class="rg-t">${filas.slice(0, 3).map(({x, v}) => `<button data-accion="perfil" data-u="${esc(x.id)}">${avatar(x.nombre, x.id)}<span><b>${esc(x.nombre)}</b><small class="num">${fmt(v)} kg</small></span></button>`).join('')}</div>` : '<p>Cada kilo que muevas este mes suma.</p>'}</section>`;
 }

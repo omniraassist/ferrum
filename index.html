@@ -641,6 +641,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="extras.js"></script>
 <script src="fluidez.js"></script>
 <script src="nutricion.js"></script>
+<script src="panel.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -843,8 +844,8 @@ function pintarPantalla(html, misma) {
   morfar(main, t);
 }
 function datosPantalla() {
-  const a = state.amigos, prof = [a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
-  const ahora = {vista: state.vista, prof, clave: [state.vista, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
+  const a = state.amigos, prof = [a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
+  const ahora = {vista: state.vista, prof, clave: [state.vista, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
   return ahora;
 }
 function transicion(ahora) {
@@ -1710,7 +1711,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 79;
+const VERSION = 80;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1791,7 +1792,7 @@ async function cargarAmigos() {
     const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
       pedir(consultaFeed()),
       pedir('seguimientos?select=seguidor,seguido&limit=5000'),
-      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba&order=nombre&limit=500').then(r => { a.perfilOk = true; return r; })
+      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500').then(r => { a.perfilOk = true; return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
       pedir('bloqueos?select=*').catch(() => []),
       pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
@@ -1809,7 +1810,7 @@ async function cargarAmigos() {
       intenta(async () => { a.desafios = await pedir('desafios?select=*,retador_p:perfiles!desafios_retador_fkey(nombre),rival_p:perfiles!desafios_rival_fkey(nombre)&order=creado.desc&limit=100'); }, 'desafiosOk'),
       intenta(async () => { a.stats = new Map((await pedir('stats?select=*&limit=2000')).map(x => [x.usuario, x])); }, 'statsOk'),
       intenta(() => pedir('publicaciones?select=privada&limit=1'), 'privOk'),
-      cargarIntentos().catch(() => {}), cargarExtras().catch(() => {}), cargarAvisos().catch(() => {}),
+      cargarIntentos().catch(() => {}), cargarExtras().catch(() => {}), cargarPanel(), cargarAvisos().catch(() => {}),
     ]);
     ocultarBloqueados();
     const pendiente = ls.get('fr_club', '');
@@ -2914,7 +2915,7 @@ function vistaGym(id) {
   let h = `<div class="det"><button class="back" data-accion="volver-gym">‹ Volver</button></div>
     <section class="gym-hero">${logoGym(g, ' l')}<h1>${esc(g.n)}</h1>
       <a href="https://maps.apple.com/?q=${encodeURIComponent([g.n, g.d, g.c].filter(Boolean).join(', '))}" target="_blank" rel="noopener">${esc(lugarGym(g))}</a>
-      <button class="seguir${mio ? ' ya' : ''}" data-accion="mi-gym" data-g="${g.id}">${mio ? 'Tu gimnasio' : 'Es mi gimnasio'}</button></section>
+      <button class="seguir${mio ? ' ya' : ''}" data-accion="mi-gym" data-g="${g.id}">${mio ? 'Tu gimnasio' : 'Es mi gimnasio'}</button>${esStaff(g.id) ? `<button class="seguir panel-b" data-accion="ver-panel" data-g="${g.id}">Panel del staff</button>` : ''}</section>${avisosDeGym(g.id).map(x => `<section class="aviso-gym"><div><span>Aviso</span></div><p>${esc(x.texto)}</p><small>${hace(x.creado)}</small></section>`).join('')}
     <div class="sumrow">
       <div><div class="label">Miembros</div><div class="v num">${gente.length}</div></div>
       <div><div class="label">Sesiones</div><div class="v num">${a.gymPosts?.length ?? '–'}</div></div>
@@ -3297,7 +3298,7 @@ document.addEventListener('click', ev => {
     const antes = state.vista, misma = antes === b.dataset.vista;
     scrolls[antes] = scrollY;
     state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false;
-    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null});
+    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null});
     render(true);
     if (misma) scrollTo({top: 0, behavior: 'smooth'}); else scrollTo(0, scrolls[state.vista] || 0);
     if (state.vista !== 'entreno' && state.vista !== 'records' && nubeLista()) cargarAmigos();
@@ -3425,6 +3426,12 @@ document.addEventListener('click', ev => {
     case 'comer': anadirComida(b.dataset.n, +b.dataset.k, +b.dataset.p); toast('Añadido', b.dataset.n); break;
     case 'comida-quitar': { const f = state.nutriDia || hoy, x = dia(f); x.e.splice(+b.dataset.i, 1); guardarDia(f, x); render(true); break; }
     case 'agua': { const f = state.nutriDia || hoy, x = dia(f); x.agua = Math.max(0, Math.min(30, x.agua + +b.dataset.d)); guardarDia(f, x); render(true); break; }
+    case 'ver-panel': state.amigos.panel = b.dataset.g; state.amigos.ajustes = false; render(true); scrollTo(0, 0); break;
+    case 'volver-panel': state.amigos.panel = null; render(true); scrollTo(0, 0); break;
+    case 'dias-aviso': state.diasAviso = +b.dataset.d; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
+    case 'borrar-aviso-gym': pedir(`avisos_gym?id=eq.${b.dataset.id}`, {method: 'DELETE'}).then(cargarPanel).then(() => render(true), () => toast('Sin conexión', 'No se ha quitado')); break;
+    case 'quitar-reto-gym': pedir(`retos_gym?gym=eq.${encodeURIComponent(b.dataset.g)}&mes=eq.${hoy.slice(0, 7)}`, {method: 'DELETE'}).then(cargarPanel).then(() => render(true), () => toast('Sin conexión', 'No se ha quitado')); break;
+    case 'cerrar-aviso-gym': ls.set('fr_avisos_gym', [...ls.get('fr_avisos_gym', []), b.dataset.id].slice(-100)); render(true); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
@@ -3688,6 +3695,8 @@ document.addEventListener('submit', ev => {
     render(true); toast('Medidas guardadas', peso ? `${fmt(peso)} kg` : `${fmt(cintura)} cm`);
   }
   if (f.dataset.form === 'quedar') guardarQuedada(f);
+  if (f.dataset.form === 'aviso-gym') publicarAvisoGym(f);
+  if (f.dataset.form === 'reto-gym') guardarRetoGym(f);
   if (f.dataset.form === 'comida') {
     const nombre = f.nombre.value.trim(), kcal = num(f.kcal.value), prot = num(f.prot.value) || 0;
     if (!nombre || kcal == null || kcal < 0 || kcal > 5000 || prot < 0 || prot > 300) { toast('Falta un dato', 'Pon qué es y sus calorías'); return; }

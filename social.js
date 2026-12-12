@@ -34,7 +34,7 @@ function vistaAcceder() {
 /* ---------- inicio y comunidad ---------- */
 function subvista() {
   const a = state.amigos;
-  return a.emblemas ? vistaEmblemas(a.emblemas) : a.post && !a.perfil ? vistaPost() : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
+  return a.panel ? vistaPanel(a.panel) : a.emblemas ? vistaEmblemas(a.emblemas) : a.post && !a.perfil ? vistaPost() : a.perfil ? vistaPerfil(a.perfil) : a.ejercicio ? vistaRanking(a.ejercicio) : a.verAvisos ? vistaAvisos() : a.club ? vistaClub(a.club) : a.gym ? vistaGym(a.gym) : '';
 }
 function vistaAmigos() {
   const a = state.amigos;
@@ -49,7 +49,7 @@ function vistaFeed() {
   let h = `<header class="cab">${marcaSvg(24)}<button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></header><h1 class="tit">Inicio</h1>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
-  h += tarjetaInvitaciones() + avisoCuenta() + avisoAnio() + tiraHoy();
+  h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + avisoAnio() + tiraHoy();
   if (a.filtro === 'gym' && gymPor(miGym())) h += retoGym(gymPor(miGym()).id);
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
   const feed = a.feed?.filter(p => !p.privada);
@@ -272,7 +272,7 @@ function capaFoto(c) {
 function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
-  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda GymClub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
+  return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${misGymsStaff().map(g => f('ver-panel', `Panel de ${esc(nombreGym(g))}`, 'Socios, avisos y reto del mes', `data-g="${esc(g)}"`)).join('')}${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda GymClub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
     ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
