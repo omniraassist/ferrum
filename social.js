@@ -119,8 +119,9 @@ function tarjetaPublicacion(p) {
       <div class="post-list">${ejs.map(e => `<div class="post-ex"><span><span class="nm">${esc(e.nombre)}</span><span class="set-chips">${(Array.isArray(e.sets) ? e.sets : []).filter(Array.isArray).map((x, k) => chip(e, x, k)).join('')}</span></span>${e.record ? '<span class="tag">Récord</span>' : ''}</div>`).join('')}</div>
       ${m0 && d.musculos && typeof d.musculos === 'object' ? mapaMuscular(d.musculos) : ''}
       ${propia ? `<p class="note">Toca una serie para añadirle un vídeo de hasta ${VIDEO_MAX} segundos. Que no salga otra gente sin su permiso.</p>` : ''}
-      ${cms.map(c => `<div class="cm"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${esc(c.texto)}</span>${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`).join('')}
-      <form class="cm-form" data-form="comentar" data-id="${id}"><input name="texto" maxlength="300" placeholder="Escribe un comentario" autocomplete="off" aria-label="Comentario"><button type="submit">Enviar</button></form></div></div></article>`;
+      ${comentariosHtml(cms, id, propia)}
+      ${(r => r ? `<div class="cm-resp"><span>Respondiendo a <b>${esc(r.nombre)}</b></span><button class="ib" data-accion="no-responder" aria-label="No responder">${ICON_X}</button></div>` : '')(state.resp?.post === p.id ? state.resp : null)}
+      <form class="cm-form" data-form="comentar" data-id="${id}"><input name="texto" maxlength="300" placeholder="${state.resp?.post === p.id ? 'Escribe tu respuesta' : 'Escribe un comentario'}" autocomplete="off" aria-label="Comentario"><button type="submit">Enviar</button></form><div class="menciones" id="men-${id}"></div></div></div></article>`;
 }
 const ICON_MUNDO = svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.4 3 14.600 0 17M12 3.500c-3 2.400-3 14.600 0 17"/>', 20), ICON_LLAVE = svg('<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 20);
 /* desplegable de quién ve el entreno; con borrar, también se elimina la publicación */
@@ -130,6 +131,23 @@ function desplegable(id, privada, {borrar = false, solo = false, cls = ''} = {})
     ${op('todos', ICON_MUNDO, 'Público', 'Sale en el feed', !solo && !privada)}${op('yo', ICON_LLAVE, 'Solo yo', 'Se guarda en tu perfil y nadie más la ve', !solo && privada)}${borrar ? op('borrar', ICON_X, 'Eliminar publicación', 'Con sus fotos y comentarios. El entreno se queda en tu historial', false, 'rojo') : ''}</div></details>`;
 }
 const botonPublicar = s => s.publicada ? desplegable(s.id, !!s.privada, {borrar: true}) : `<div class="partido"><button class="apuntar" data-accion="publicar-hist" data-id="${esc(s.id)}">Publicar</button>${cuenta?.nombre ? desplegable(s.id, false, {solo: true, cls: 'negra'}) : ''}</div>`;
+/* comentarios con respuestas debajo y @menciones que llevan al perfil */
+const porArroba = t => (state.amigos.gente || []).find(g => g.arroba === String(t).toLowerCase());
+const conMenciones = t => esc(t).replace(/@([A-Za-z0-9_]{3,20})/g, (m, a) => { const g = porArroba(a); return g ? `<button class="men" data-accion="perfil" data-u="${esc(g.id)}">@${esc(a)}</button>` : m; });
+function comentariosHtml(cms, id, propia) {
+  const yo = cuenta.uid, ids = new Set(cms.map(c => c.id)), raiz = cms.filter(c => !c.respuesta_a || !ids.has(c.respuesta_a));
+  const uno = (c, sub) => `<div class="cm${sub ? ' sub' : ''}"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${conMenciones(c.texto)}<small class="cm-p">${hace(c.creado)}${ls.get('fr_resp', 0) ? ` · <button data-accion="responder" data-id="${id}" data-c="${esc(sub ? c.respuesta_a : c.id)}" data-u="${esc(c.usuario)}" data-n="${esc(c.perfiles?.nombre || '')}">Responder</button>` : ''}</small></span>${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`;
+  return raiz.map(c => uno(c) + cms.filter(x => x.respuesta_a === c.id).map(x => uno(x, true)).join('')).join('');
+}
+/* al escribir @ salen sugerencias: primero la gente a la que sigues */
+function sugerirMenciones(input) {
+  const caja = $(`#men-${input.form.dataset.id}`); if (!caja) return;
+  const m = /(^|\s)@([A-Za-z0-9_]{0,20})$/.exec(input.value.slice(0, input.selectionStart));
+  if (!m) { caja.innerHTML = ''; return; }
+  const q = m[2].toLowerCase(), sigo = new Set(sigoA());
+  const l = (state.amigos.gente || []).filter(g => g.arroba && g.id !== cuenta.uid && !oculto(g.id) && (g.arroba.startsWith(q) || norm(g.nombre).startsWith(norm(q)))).sort((a, b) => sigo.has(b.id) - sigo.has(a.id)).slice(0, 5);
+  caja.innerHTML = l.map(g => `<button type="button" data-accion="mencionar" data-a="${esc(g.arroba)}" data-f="${esc(input.form.dataset.id)}">${avatar(g.nombre, g.id)}<span><b>${esc(g.nombre)}</b><small>@${esc(g.arroba)}</small></span></button>`).join('');
+}
 function capaMenu(c) {
   const p = postsDe(c.id)[0], yo = cuenta.uid, propia = p?.usuario === yo, id = esc(c.id), m0 = p?.medios?.find(m => m.id === c.m) || p?.medios?.[0], ejs = p?.datos?.ejercicios?.length;
   const b = (acc, t, ex = '', cl = '') => `<button class="op ${cl}" data-accion="${acc}" data-id="${id}" ${ex}>${t}</button>`;

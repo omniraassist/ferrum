@@ -114,9 +114,10 @@ async function cargarExtras() {
     a.quedadas = q.filter(x => !oculto(x.usuario)); a.quedGente = g; a.quedOk = true;
   } catch { a.quedOk = false; a.quedadas = []; a.quedGente = []; }
   try { await pedir('etiquetas?select=id&limit=1'); a.etiqOk = true; } catch { a.etiqOk = false; }
+  try { await pedir('comentarios?select=respuesta_a&limit=1'); ls.set('fr_resp', 1); } catch { ls.set('fr_resp', 0); }
   ls.set('fr_etiq', a.etiqOk ? 1 : 0);
 }
-const colsPost = () => COLS_POST + (ls.get('fr_etiq', 0) ? ',etiquetas(usuario)&comentarios.order=creado.asc&medios.order=creado.asc' : '&comentarios.order=creado.asc&medios.order=creado.asc');
+const colsPost = () => (ls.get('fr_resp', 0) ? COLS_POST.replace('comentarios(id,usuario,texto,creado,', 'comentarios(id,usuario,texto,creado,respuesta_a,para,') : COLS_POST) + (ls.get('fr_etiq', 0) ? ',etiquetas(usuario)&comentarios.order=creado.asc&medios.order=creado.asc' : '&comentarios.order=creado.asc&medios.order=creado.asc');
 const apuntados = id => (state.amigos.quedGente || []).filter(x => x.quedada === id).map(x => x.usuario);
 /* tira de arriba: quién va hoy y quién está ya */
 function tiraHoy() {

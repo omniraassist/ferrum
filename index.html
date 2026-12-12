@@ -1711,7 +1711,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 80;
+const VERSION = 81;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1842,6 +1842,16 @@ async function cargarAvisos() {
   a.avisos = [...a.avisos, ...ds.map(x => ({t: Date.parse(x.resuelto || x.creado), uid: x.retador, nombre: x.retador_p?.nombre,
     texto: x.estado === 'activo' ? `ha desafiado tu sesión ${x.titulo}` : x.estado === 'ganado' ? `ha superado tu sesión ${x.titulo} (${x.puntos_retador}–${x.puntos_rival})` : `no ha podido con tu sesión ${x.titulo} (${x.puntos_retador}–${x.puntos_rival})`}))]
     .sort((x, y) => y.t - x.t).slice(0, 40);
+  if (ls.get('fr_resp', 0)) {
+    const yoA = state.amigos.gente?.find(g => g.id === u)?.arroba;
+    const [rs, ms] = await Promise.all([
+      pedir(`comentarios?select=creado,usuario,texto,publicacion,perfiles(nombre)&para=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=20`).catch(() => []),
+      yoA ? pedir(`comentarios?select=creado,usuario,texto,publicacion,perfiles(nombre)&texto=ilike.*${encodeURIComponent('@' + yoA)}*&usuario=neq.${u}&order=creado.desc&limit=20`).catch(() => []) : [],
+    ]);
+    const vistos = new Set(rs.map(x => x.creado + x.usuario));
+    a.avisos = [...a.avisos, ...rs.map(x => ({t: Date.parse(x.creado), uid: x.usuario, post: x.publicacion, nombre: x.perfiles?.nombre, texto: `te ha respondido: ${x.texto}`})),
+      ...ms.filter(x => !vistos.has(x.creado + x.usuario)).map(x => ({t: Date.parse(x.creado), uid: x.usuario, post: x.publicacion, nombre: x.perfiles?.nombre, texto: `te ha mencionado: ${x.texto}`}))].sort((x, y) => y.t - x.t).slice(0, 40);
+  }
   if (ls.get('fr_etiq', 0)) {
     const et = await pedir(`etiquetas?select=creado,publicaciones!inner(id,usuario,titulo)&usuario=eq.${u}&order=creado.desc&limit=20`).catch(() => []);
     a.avisos = [...a.avisos, ...et.map(x => ({t: Date.parse(x.creado), uid: x.publicaciones.usuario, post: x.publicaciones.id, nombre: nombreDe(x.publicaciones.usuario), texto: `te ha etiquetado en ${x.publicaciones.titulo}`}))].sort((x, y) => y.t - x.t).slice(0, 40);
@@ -1865,7 +1875,9 @@ async function comentar(f) {
   if (!texto) return;
   f.texto.value = ''; document.activeElement?.blur();
   try {
-    const [c] = await pedir('comentarios?select=id,usuario,texto,creado', {method: 'POST', body: {publicacion: id, usuario: cuenta.uid, texto}, prefer: 'return=representation'});
+    const r = state.resp?.post === id ? state.resp : null, extra = r ? {respuesta_a: r.c, para: r.u} : {};
+    const [c] = await pedir(`comentarios?select=id,usuario,texto,creado${r ? ',respuesta_a,para' : ''}`, {method: 'POST', body: {publicacion: id, usuario: cuenta.uid, texto, ...extra}, prefer: 'return=representation'});
+    state.resp = null; const caja = $(`#men-${id}`); if (caja) caja.innerHTML = '';
     for (const p of postsDe(id)) p.comentarios = [...(p.comentarios || []), {...c, perfiles: {nombre: cuenta.nombre}}];
     render(true);
   } catch { f.texto.value = texto; toast('Sin conexión', 'No se ha enviado'); }
@@ -3432,6 +3444,21 @@ document.addEventListener('click', ev => {
     case 'borrar-aviso-gym': pedir(`avisos_gym?id=eq.${b.dataset.id}`, {method: 'DELETE'}).then(cargarPanel).then(() => render(true), () => toast('Sin conexión', 'No se ha quitado')); break;
     case 'quitar-reto-gym': pedir(`retos_gym?gym=eq.${encodeURIComponent(b.dataset.g)}&mes=eq.${hoy.slice(0, 7)}`, {method: 'DELETE'}).then(cargarPanel).then(() => render(true), () => toast('Sin conexión', 'No se ha quitado')); break;
     case 'cerrar-aviso-gym': ls.set('fr_avisos_gym', [...ls.get('fr_avisos_gym', []), b.dataset.id].slice(-100)); render(true); break;
+    case 'responder': {
+      const f = b.closest('.post').querySelector('.cm-form'), g = state.amigos.gente?.find(x => x.id === b.dataset.u);
+      state.resp = {post: b.dataset.id, c: b.dataset.c, u: b.dataset.u, nombre: b.dataset.n};
+      render(true);
+      const inp = $(`.post[data-id="${b.dataset.id}"] .cm-form input`);
+      if (inp) { if (g?.arroba && b.dataset.u !== cuenta.uid) inp.value = `@${g.arroba} `; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      break;
+    }
+    case 'no-responder': state.resp = null; render(true); break;
+    case 'mencionar': {
+      const inp = $(`.post[data-id="${b.dataset.f}"] .cm-form input`); if (!inp) break;
+      const antes = inp.value.slice(0, inp.selectionStart ?? inp.value.length).replace(/@[A-Za-z0-9_]*$/, `@${b.dataset.a} `);
+      inp.value = antes + inp.value.slice(inp.selectionStart ?? inp.value.length); inp.focus(); inp.setSelectionRange(antes.length, antes.length);
+      b.parentElement.innerHTML = ''; break;
+    }
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
@@ -3737,6 +3764,7 @@ document.addEventListener('input', ev => {
   if (el.id === 'in-busca-gyms') { state.amigos.buscaGym = el.value; $('#gyms-list').innerHTML = listaGyms(); return; }
   if (el.id === 'in-busca-gente') { state.amigos.buscaGente = el.value; $('#gente-list').innerHTML = listaGente(); return; }
   if (el.id === 'in-busca-rk') { state.amigos.busca = el.value; $('#rk-list').innerHTML = listaClasificacion(); return; }
+  if (el.closest?.('.cm-form') && el.name === 'texto') { sugerirMenciones(el); return; }
   if (el.id === 'in-nutri') { state.nutriBusca = el.value; const t = document.createElement('div'); t.innerHTML = vistaNutri(); $('#rapidos').innerHTML = t.querySelector('#rapidos').innerHTML; const o = $('[data-form=comida] [name=nombre]'); if (o) o.value = el.value; return; }
   if (el.id === 'in-busca-prog') { state.buscaProg = el.value; $('#prog-list').innerHTML = listaProgreso(); return; }
   if (el.id === 'in-peso' || el.id === 'in-reps') {

@@ -690,3 +690,13 @@ a.fila-l{color:inherit;text-decoration:none}
 .aviso-gym p{margin:6px 0 4px;font-size:16px;font-weight:600;line-height:1.35}.aviso-gym small{font-size:12.5px;color:var(--muted)}
 .gym-hero + .aviso-gym{margin-top:-4px}
 .rg-p{margin:-8px 0 14px!important}.rg-p b{color:#fff}
+
+/* ---------- comentarios ---------- */
+.cm.sub{margin-left:24px;padding-left:12px;border-left:2px solid var(--line)}
+.cm-p{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.cm-p button{min-height:32px;font-weight:700;color:var(--ink)}
+.men{font-weight:700;color:var(--ink)}
+.cm-resp{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--muted)}.cm-resp b{color:var(--ink)}.cm-resp .ib{width:36px;height:36px;margin:-6px -8px -6px 0}.cm-resp svg{width:16px;height:16px}
+.menciones:not(:empty){margin-top:6px;border:1px solid var(--line-2);border-radius:12px;overflow:hidden}
+.menciones button{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.menciones button:last-child{border-bottom:0}.menciones .ava{width:30px;height:30px;font-size:12px}.menciones b{display:block;font-size:14px}.menciones small{font-size:12px;color:var(--muted)}
