@@ -736,6 +736,8 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <body>
 <div id="arranque" aria-hidden="true"><b>GYMCLUB</b></div>
 <i id="sonda" aria-hidden="true"></i>
+<div id="cabeza" aria-hidden="true"></div>
+<i id="tirar" aria-hidden="true"></i>
 <div class="app">
   <main id="main"></main>
 </div>
@@ -754,6 +756,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="stories.js"></script>
 <script src="social.js"></script>
 <script src="extras.js"></script>
+<script src="fluidez.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -965,7 +968,7 @@ function transicion(ahora) {
   pantalla = ahora;
   if (!antes || antes.clave === ahora.clave || quieto.matches) return;
   const dx = antes.vista !== ahora.vista ? Math.sign(TABS.indexOf(ahora.vista) - TABS.indexOf(antes.vista)) * 22 : Math.sign(ahora.prof - antes.prof) * 22;
-  $('#main').animate([{opacity: .15, transform: `translate3d(${dx}px,${dx ? 0 : 8}px,0)`}, {opacity: 1, transform: 'none'}], {duration: 300, easing: 'cubic-bezier(.22,1,.36,1)'});
+  $('#main').animate([{opacity: 0, transform: `translate3d(${dx * .8}px,${dx ? 0 : 10}px,0)`}, {opacity: 1, transform: 'none'}], {duration: 340, easing: 'cubic-bezier(.16,1,.3,1)'});
 }
 function render(forzar) {
   if (!forzar && escribiendo()) { renderPendiente = true; return; }
@@ -976,10 +979,11 @@ function render(forzar) {
   requestAnimationFrame(aplicarPliegues);
   const lado = $('.historias')?.scrollLeft;
   const html = state.vista === 'entreno' ? vistaEntreno() : state.vista === 'records' ? vistaRecords() : state.vista === 'yo' ? vistaYo() : vistaAmigos(), ahora = datosPantalla();
-  pintarPantalla(html, pantalla?.clave === ahora.clave);
+  const nueva = pantalla?.clave !== ahora.clave;
+  pintarPantalla(html, !nueva);
   if (lado && $('.historias')) $('.historias').scrollLeft = lado;
   document.querySelectorAll('#main .tira').forEach(contarFotos);
-  moverIndicador(); transicion(ahora);
+  moverIndicador(); transicion(ahora); trasPintar(nueva);
   document.documentElement.classList.toggle('sin-barra', !!$('.bien'));
 }
 
@@ -1863,7 +1867,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 67;
+const VERSION = 68;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1928,7 +1932,7 @@ function ocultarBloqueados() {
   a.desafios = a.desafios.filter(d => ver(d.retador) && ver(d.rival));
 }
 const sigoA = () => state.amigos.seg.filter(x => x.seguidor === cuenta.uid).map(x => x.seguido);
-const consultaFeed = () => { const a = state.amigos; return `publicaciones?${colsPost()}&order=creado.desc&limit=30${a.filtro === 'sigo' ? `&usuario=in.(${[cuenta.uid, ...sigoA()].join(',')})` : a.filtro === 'gym' ? `&datos->>gym=eq.${encodeURIComponent(gymPor(miGym())?.id || miGym())}` : ''}`; };
+const consultaFeed = () => { const a = state.amigos; return `publicaciones?${colsPost()}&order=creado.desc&limit=${POR_PAGINA}${a.filtro === 'sigo' ? `&usuario=in.(${[cuenta.uid, ...sigoA()].join(',')})` : a.filtro === 'gym' ? `&datos->>gym=eq.${encodeURIComponent(gymPor(miGym())?.id || miGym())}` : ''}`; };
 async function cargarAmigos() {
   const a = state.amigos;
   if (!cuenta?.nombre || a.cargando) return;
@@ -3068,7 +3072,7 @@ async function abrirGym(id) {
   try { const r = await pedir(`publicaciones?${colsPost()}&datos->>gym=eq.${id}&order=creado.desc&limit=30`); if (a.gym === id) { a.gymPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
-function recargarFeed() { const a = state.amigos, f = a.filtro; a.feed = null; a.error = ''; a.cargando = true; render(true); pedir(consultaFeed()).then(r => { if (a.filtro === f) { a.feed = r; ocultarBloqueados(); } }).catch(() => { a.error = 'No he podido conectar. Revisa tu conexión.'; }).finally(() => { a.cargando = false; render(); }); }
+function recargarFeed() { const a = state.amigos, f = a.filtro; a.feed = null; a.finFeed = false; a.error = ''; a.cargando = true; render(true); pedir(consultaFeed()).then(r => { if (a.filtro === f) { a.feed = r; ocultarBloqueados(); } }).catch(() => { a.error = 'No he podido conectar. Revisa tu conexión.'; }).finally(() => { a.cargando = false; render(); }); }
 function gymElegido(v) {
   const c = state.capa; state.capa = null; pintarCapa();
   if (c.para === 'mio') { if (gymPor(v)) ponerMiGym(gymPor(v).id).then(recargarFeed); else pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {gimnasio: v || null}}).then(() => { state.amigos.gente = state.amigos.gente.map(g => g.id === cuenta.uid ? {...g, gimnasio: v} : g); recargarFeed(); }).catch(() => toast('Sin conexión', 'No se ha guardado')); return; }
