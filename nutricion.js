@@ -31,19 +31,15 @@ function anadirComida(nombre, kcal, prot, f = state.nutriDia) {
   render(true);
 }
 const barraN = (t, v, meta, u) => `<div class="nb"><div class="nb-h"><span>${t}</span><span class="num"><b>${fmt(Math.round(v))}</b> / ${fmt(meta)} ${u}</span></div><div class="barra"><i style="width:${Math.min(100, v / meta * 100).toFixed(1)}%"></i></div></div>`;
-function tarjetaComida() {
-  const d = dia(hoy), t = totales(d), m = metas();
-  return `<button class="comida-t" data-accion="ver-nutri"><span class="label">Comida de hoy</span>${barraN('Proteína', t.p, m.p, 'g')}${barraN('Calorías', t.k, m.k, 'kcal')}<span class="ct-pie"><span>${d.agua} de ${m.agua} vasos de agua</span><i>Añadir ${ICON_MAS}</i></span></button>`;
-}
 function vistaNutri() {
+  if (state.recTab !== 'nutricion' || !state.nutriOrden) state.nutriOrden = [...nutri().mios.map(x => x[0]), ...ALIMENTOS.map(x => x[0])];
   const f = state.nutriDia || hoy, d = dia(f), t = totales(d), m = metas(), n = nutri(), q = norm(state.nutriBusca || '');
   const rapidos = [...n.mios.map(x => ({n: x[0], k: x[1], p: x[2], mio: true})), ...ALIMENTOS.map(a => ({n: a[0], r: a[1], k: a[2], p: a[3]}))].filter((x, i, l) => l.findIndex(y => y.n === x.n) === i).filter(x => !q || norm(x.n).includes(q));
   const orden = state.nutriOrden || [], pos = x => { const i = orden.indexOf(x.n); return i < 0 ? 1e3 : i; };
   rapidos.sort((a, b) => pos(a) - pos(b)); rapidos.length = Math.min(rapidos.length, q ? 20 : 12);
   const semana = [...Array(7)].map((_, i) => { const k = sumarDias(f, i - 6), x = n.dias[k]; return {k, p: x ? (x.e?.length ? totales(x).p : x.p || 0) : 0}; }), mx = Math.max(m.p, ...semana.map(s => s.p));
   const racha = (() => { let c = 0; for (let i = 0; i < 365; i++) { const x = n.dias[sumarDias(hoy, -i)]; const p = x ? (x.e?.length ? totales(x).p : x.p || 0) : 0; if (p >= m.p) c++; else if (i) break; } return c; })();
-  return `${barraVolver('volver-nutri', 'Nutrición')}
-    <div class="dias-n">${[-2, -1, 0].map(i => { const k = sumarDias(hoy, i); return `<button data-accion="nutri-dia" data-f="${k}" aria-pressed="${k === f}">${i === 0 ? 'Hoy' : i === -1 ? 'Ayer' : fechaCorta(k)}</button>`; }).join('')}</div>
+  return `<div class="dias-n">${[-2, -1, 0].map(i => { const k = sumarDias(hoy, i); return `<button data-accion="nutri-dia" data-f="${k}" aria-pressed="${k === f}">${i === 0 ? 'Hoy' : i === -1 ? 'Ayer' : fechaCorta(k)}</button>`; }).join('')}</div>
     <section class="volu nvol"><span class="label">Proteína</span><div><b class="num">${fmt(Math.round(t.p))}<small>/ ${m.p} g</small></b></div></section>
     <div class="barra gruesa"><i style="width:${Math.min(100, t.p / m.p * 100).toFixed(1)}%"></i></div>
     <div class="tres"><div><span class="label">Calorías</span><b class="num">${fmt(t.k)}</b><em class="baja">de ${fmt(m.k)}</em></div><div><span class="label">Comidas</span><b class="num">${d.e.length}</b></div><div><span class="label">Racha</span><b class="num">${racha} ${racha === 1 ? 'día' : 'días'}</b><em class="baja">con la proteína</em></div></div>

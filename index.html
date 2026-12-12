@@ -891,7 +891,6 @@ document.addEventListener('toggle', ev => {
 
 /* ---------- entreno ---------- */
 function vistaEntreno() {
-  if (state.nutri) return vistaNutri();
   const ses = sesion();
   const delDia = sesionesDe(state.fecha);
   const nSes = ses && delDia.length > 1 ? delDia.findIndex(x => x.id === ses.id) + 1 : 0;
@@ -1711,7 +1710,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 77;
+const VERSION = 78;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3419,8 +3418,7 @@ document.addEventListener('click', ev => {
     case 'imp-deshacer': if (!state.impSeguro) { state.impSeguro = true; render(true); break; } state.impSeguro = false; deshacerImportacion(); break;
     case 'clave-olvidada': pedirClave(b.closest('form')); break;
     case 'acepto-privacidad': aceptarPrivacidad(); break;
-    case 'ver-nutri': state.nutri = true; state.nutriDia = hoy; state.nutriBusca = ''; state.nutriOrden = [...nutri().mios.map(x => x[0]), ...ALIMENTOS.map(x => x[0])]; state.vista = 'entreno'; render(true); scrollTo(0, 0); break;
-    case 'volver-nutri': state.nutri = false; render(true); scrollTo(0, 0); break;
+    case 'ver-nutri': state.vista = 'records'; state.recTab = 'nutricion'; state.detalle = state.histSel = null; render(true); scrollTo(0, 0); break;
     case 'nutri-dia': state.nutriDia = b.dataset.f; render(true); break;
     case 'comer': anadirComida(b.dataset.n, +b.dataset.k, +b.dataset.p); toast('Añadido', b.dataset.n); break;
     case 'comida-quitar': { const f = state.nutriDia || hoy, x = dia(f); x.e.splice(+b.dataset.i, 1); guardarDia(f, x); render(true); break; }
@@ -3498,7 +3496,8 @@ document.addEventListener('click', ev => {
     case 'superserie': { const e = ses.ejercicios.find(x => x.clave === clave); e.ss = !e.ss; guardarSesion(ses); render(true); break; }
     case 'cal': state.calMes += +b.dataset.d; render(true); break;
     case 'compartir-sesion': compartirSesion(b.dataset.id); break;
-    case 'rec-tab': state.recTab = b.dataset.t; state.detalle = null; render(true); break;
+    case 'rec-tab': if (b.dataset.t === 'nutricion' && state.recTab !== 'nutricion') { state.nutriOrden = null; state.nutriDia = hoy; state.nutriBusca = ''; }
+      state.recTab = b.dataset.t; state.detalle = null; render(true); break;
     case 'cerrar-capa': if (state.capa?.tipo === 'record') { cerrarRecord(); break; } state.capa = null; pintarCapa(); render(true); break;
     case 'objetivo': ls.set('fr_objetivo', +b.dataset.n); render(true); if (nubeLista() && cuenta?.nombre) subirMarcas().catch(() => {}); break;
     case 'quitar-meta': ls.set('fr_metas', metasFuerza().filter((_, i) => i !== +b.dataset.i)); render(true); break;
