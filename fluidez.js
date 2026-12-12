@@ -5,7 +5,8 @@ const suave = () => !quieto.matches;
 let cabT = 0;
 function cabecera() {
   const c = $('#cabeza'), t = $('#main .tit, #main .bv b, #main .hero h1, #main .det h1, #main .pfh h1');
-  const ver = scrollY > 64 && t && t.textContent.trim() && !$('.bien');
+  /* aparece justo cuando el título se esconde bajo ella, a la vez que se pegan las pestañas: sin tramos intermedios */
+  const tope = 44 + ($('#sonda')?.offsetHeight || 0), ver = t && t.textContent.trim() && !$('.bien') && t.getBoundingClientRect().bottom < tope;
   c.classList.toggle('on', !!ver);
   if (ver && c.textContent !== t.textContent.trim()) c.textContent = t.textContent.trim();
 }

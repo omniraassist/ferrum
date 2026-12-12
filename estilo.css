@@ -811,3 +811,17 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
 .en-cola b{display:block}.en-cola small{font-size:13px;color:var(--muted)}
 @keyframes latir{50%{opacity:.25}}
 .mod-u .mid b,.mod-u .mid small{display:block}.mod-u .mid small{font-size:13px;color:var(--muted)}
+
+/* ---------- biblioteca ---------- */
+.biblio-e{margin-top:8px;border-top:1px solid var(--line)}
+.ficha{max-height:88vh;overflow-y:auto}
+.fi-h{display:grid;grid-template-columns:1fr 88px;gap:12px;align-items:center}
+.fi-h h2{margin:2px 0 0;font-size:26px;font-weight:900;letter-spacing:-.05em}
+.fi-f{height:170px;justify-self:end}
+.fi-p{margin:14px 0;padding-left:22px;display:grid;gap:8px}.fi-p li{font-size:15.5px;line-height:1.4}.fi-p li::marker{font-weight:900}
+.fi-e{display:grid;gap:3px;padding:14px 16px;border-radius:12px;background:var(--surface-2);font-size:14.5px}.fi-e b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+
+/* cabecera y pestañas fijas con blanco sólido: el desenfoque parpadeaba en gris al deslizar en el iPhone */
+#cabeza,.tabs{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+#cabeza{transition:opacity .15s linear;transform:none}
+#cabeza.on{box-shadow:0 1px 0 var(--line)}

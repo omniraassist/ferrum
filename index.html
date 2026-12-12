@@ -646,6 +646,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="fotosprogreso.js"></script>
 <script src="bienvenida.js"></script>
 <script src="moderacion.js"></script>
+<script src="biblioteca.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -849,7 +850,7 @@ function pintarPantalla(html, misma) {
 }
 function datosPantalla() {
   const a = state.amigos, prof = [a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle].filter(Boolean).length;
-  const ahora = {vista: state.vista, prof, clave: [state.vista, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
+  const ahora = {vista: state.vista, prof, clave: [state.vista, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.biblio, state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
   return ahora;
 }
 /* los primeros elementos de una lista entran uno detrás de otro */
@@ -903,6 +904,7 @@ document.addEventListener('toggle', ev => {
 
 /* ---------- entreno ---------- */
 function vistaEntreno() {
+  if (state.biblio) return vistaBiblio();
   const ses = sesion();
   const delDia = sesionesDe(state.fecha);
   const nSes = ses && delDia.length > 1 ? delDia.findIndex(x => x.id === ses.id) + 1 : 0;
@@ -962,6 +964,7 @@ function inicioRapido() {
   if (modo === 'replicar') h += ultimas.length ? `<section class="card">${ultimas.map(x => `<button class="fila" data-accion="replicar-sesion" data-id="${esc(x.id)}"><span class="fila-a"><b>${esc(x.titulo)}</b>
       <small>${fechaCorta(x.fecha)} · ${esc(x.ejercicios.filter(e => e.sets.length).map(e => e.nombre).join(' · '))}</small></span>${ICON_RIGHT}</button>`).join('')}
     <p class="note" style="margin:8px 0 0">Durante el entreno puedes cambiar cualquier ejercicio.</p></section>` : `<div class="empty"><b>Aún sin sesiones</b>Cuando entrenes, podrás repetir tus sesiones desde aquí.</div>`;
+  h += `<button class="fila-l biblio-e" data-accion="ver-biblio"><span><b>Biblioteca de ejercicios</b><small>Cómo se hace cada uno, en corto</small></span>${ICON_RIGHT}</button>`;
   return h;
 }
 function editorRutina() {
@@ -1074,7 +1077,7 @@ function bloque(e, i, ses) {
 function menuEjercicio(e, g, ses) {
   return `<div class="ex-menu" style="margin:0 0 14px;padding:0 0 14px;border-top:0;border-bottom:1px solid var(--line)">
       <div class="row">
-        <button class="chip" data-accion="cambiar">Cambiar ejercicio</button>
+        ${fichaDe(e.nombre) ? `<button class="chip" data-accion="ver-ficha" data-n="${esc(e.nombre)}">Cómo se hace</button>` : ''}<button class="chip" data-accion="cambiar">Cambiar ejercicio</button>
         <button class="chip" data-accion="ver-progreso">Ver progreso</button>
         <button class="chip" data-accion="superserie">${e.ss ? 'Quitar superserie' : 'Superserie con el anterior'}</button>
         <button class="chip danger${state.borrar === e.clave ? ' sure' : ''}" data-accion="quitar">${state.borrar === e.clave ? '¿Seguro? Toca otra vez' : 'Quitar del entreno'}</button>
@@ -1155,7 +1158,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar'].includes(c.tipo) ? ' oscura' : ''}${['menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1165,6 +1168,7 @@ function pintarCapa() {
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Tu privacidad, clara</b><span>Hemos escrito cómo guarda GymClub tus datos, quién los ve y cómo borrarlos, y las normas de la comunidad.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política y las normas</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
+  if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
   if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
@@ -1736,7 +1740,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 89;
+const VERSION = 91;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3516,6 +3520,11 @@ document.addEventListener('click', ev => {
     case 'moderar': moderar(b.dataset.t, b.dataset.id, b.dataset.a); break;
     case 'mod-perfil': state.capa = null; pintarCapa(); abrirPerfil(b.dataset.u); break;
     case 'abrir-moderacion': abrirModeracion(); break;
+    case 'ver-biblio': state.biblio = true; state.biblioBusca = ''; state.vista = 'entreno'; render(true); scrollTo(0, 0); break;
+    case 'volver-biblio': state.biblio = false; render(true); scrollTo(0, 0); break;
+    case 'biblio-grupo': state.biblioGrupo = b.dataset.g; render(true); break;
+    case 'ver-ficha': state.capa = {tipo: 'ficha', n: b.dataset.n}; pintarCapa(); break;
+    case 'ficha-anadir': state.capa = null; pintarCapa(); state.biblio = false; empezar(b.dataset.n); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
@@ -3825,6 +3834,7 @@ document.addEventListener('input', ev => {
   if (el.closest?.('.cm-form') && el.name === 'texto') { sugerirMenciones(el); return; }
   if (el.id === 'cmp-r') { $('#cmp-v').style.setProperty('--x', el.value + '%'); return; }
   if (el.id === 'in-onb-gym') { state.capa.busca = el.value; const t = document.createElement('div'); t.innerHTML = capaBienvenida(state.capa); $('.onb-l').innerHTML = t.querySelector('.onb-l').innerHTML; return; }
+  if (el.id === 'in-biblio') { state.biblioBusca = el.value; const t = document.createElement('div'); t.innerHTML = vistaBiblio(); $('#biblio-l').innerHTML = t.querySelector('#biblio-l').innerHTML; return; }
   if (el.id === 'in-nutri') { state.nutriBusca = el.value; const t = document.createElement('div'); t.innerHTML = vistaNutri(); $('#rapidos').innerHTML = t.querySelector('#rapidos').innerHTML; const o = $('[data-form=comida] [name=nombre]'); if (o) o.value = el.value; return; }
   if (el.id === 'in-busca-prog') { state.buscaProg = el.value; $('#prog-list').innerHTML = listaProgreso(); return; }
   if (el.id === 'in-peso' || el.id === 'in-reps') {
