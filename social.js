@@ -169,7 +169,7 @@ function hub(titulo) {
   return `<header class="cab"><h1 class="tit">Entrenar</h1><label class="datepill" for="in-fecha">${state.fecha === hoy ? 'Hoy' : fechaCorta(state.fecha)}<input id="in-fecha" type="date" value="${state.fecha}" max="${hoy}" aria-label="Fecha del entreno"></label></header>
     <section class="sem"><div class="sem-d">${DIAS.map((l, i) => { const f = sumarDias(lunesDe(hoy), i), on = sesionesDe(f).some(conSets); return `<span class="${on ? 'on' : ''}${f === hoy ? ' hoy' : ''}">${on ? ICON_OK : l}</span>`; }).join('')}</div>
       <p>${esc(mensajeHoy())}</p><div class="sem-n"><span class="num">${d} de ${obj} días</span><span class="num">Nivel ${p.n}, ${p.rango}</span></div></section>
-    ${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
+    ${tarjetaComida()}${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
 }
 function resumenFin(ses) {
   const st = statsSesion(ses), pr = nRecords(ses), mini = miniStory(ses);
