@@ -1710,7 +1710,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 78;
+const VERSION = 79;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2164,11 +2164,13 @@ function vistaRanking(clave) {
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', RUTA_MEDIO = /^[0-9a-f-]{36}\/[a-z0-9]+\.(mp4|mov|jpg)$/;
 const firmas = new Map(Object.entries(ls.get('fr_firmas', {})).filter(([, v]) => v[1] > Date.now() + 864e5));
 let porFirmar = new Set(), firmaT = 0, sinFirma = false;
+const fallidas = new Map(); /* las que el servidor no firma: no se piden otra vez hasta pasados 10 minutos */
 function urlMedio(r) {
   if (!RUTA_MEDIO.test(r || '')) return '';
   const f = firmas.get(r);
   if (f && f[1] > Date.now() + 36e5) return f[0];
   if (sinFirma) return `${NUBE.url}/storage/v1/object/public/media/${r}`;
+  if (Date.now() - (fallidas.get(r) || 0) < 6e5) return '';
   porFirmar.add(r); clearTimeout(firmaT); firmaT = setTimeout(firmar, 20);
   return f ? f[0] : PIXEL;
 }
@@ -2181,9 +2183,9 @@ async function firmar() {
     const res = await fetch(`${NUBE.url}/storage/v1/object/sign/media`, {method: 'POST', headers: h, body: JSON.stringify({expiresIn: 4 * 864e2, paths})});
     if (!res.ok) throw new Error(res.status);
     const exp = Date.now() + 4 * 864e5 - 6e4;
-    for (const x of await res.json()) if (x.signedURL && !x.error) firmas.set(x.path, [`${NUBE.url}/storage/v1${x.signedURL}`, exp]);
+    for (const x of await res.json()) if (x.signedURL && !x.error) firmas.set(x.path, [`${NUBE.url}/storage/v1${x.signedURL}`, exp]); else fallidas.set(x.path, Date.now());
     ls.set('fr_firmas', Object.fromEntries([...firmas].slice(-600)));
-  } catch { if (!cuenta?.refresh) sinFirma = true; }
+  } catch { if (!cuenta?.refresh) sinFirma = true; else for (const p of paths) fallidas.set(p, Date.now()); }
   if (porFirmar.size) firmar(); else render();
 }
 function prepararFoto(file) {
