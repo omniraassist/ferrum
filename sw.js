@@ -1,6 +1,6 @@
-// Ferrum: la app abre sin conexión. La página se pide primero a la red para recibir actualizaciones.
-const CACHE = 'ferrum-v66';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './estilo.css', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './ferrum-f-180.png', './ferrum-f-192.png', './ferrum-f-512.png'];
+// GymClub: la app abre sin conexión. La página se pide primero a la red para recibir actualizaciones.
+const CACHE = 'gymclub-v67';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './estilo.css', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './gymclub-180.png', './gymclub-192.png', './gymclub-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
 
 self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.titulo || 'Ferrum', {body: d.cuerpo || '', icon: './ferrum-f-192.png', badge: './ferrum-f-192.png'}));
+  e.waitUntil(self.registration.showNotification(d.titulo || 'GymClub', {body: d.cuerpo || '', icon: './gymclub-192.png', badge: './gymclub-192.png'}));
 });
 
 self.addEventListener('notificationclick', e => {

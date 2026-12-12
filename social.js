@@ -1,9 +1,9 @@
-/* Ferrum · pantallas de la red social: bienvenida, inicio, comunidad, progreso y perfil. */
+/* GymClub · pantallas de la red social: bienvenida, inicio, comunidad, progreso y perfil. */
 const svg = (d, t = 22, w = 1.9, extra = '') => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const ICON_X = svg('<path d="M6 6l12 12M18 6L6 18"/>'), ICON_OK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 18, 2.2), ICON_CANDADO = svg('<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 14, 2);
 const ICON_CAMARA = svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/>', 20), ICON_CAMPANA = svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 19.500a2.200 2.200 0 0 0 4 0"/>'), ICON_ATRAS = svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
 const ICON_AJUSTES = svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), ICON_MAS = svg('<path d="M12 5v14M5 12h14"/>', 20, 2.2), ICON_LIKE = svg('<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>'), ICON_COM = svg('<path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4.500 19.500l1.400-4.200A7.500 7.500 0 1 1 20 11.500z"/>'), ICON_ENVIAR = svg('<path d="M14 5l6 5.500-6 5.500v-3.500C9 12.500 6 14 4 18c0-5.500 3.500-9.500 10-9.800z"/>');
-const marcaSvg = (alto = 26) => `<svg class="marca" height="${alto}" width="${Math.round(alto * 53 / 38)}" viewBox="11 2 53 38" role="img" aria-label="Ferrum"><path d="${MARCA}" fill="currentColor"/></svg>`;
+const marcaSvg = (alto = 26) => `<b class="marca" style="font-size:${alto}px" role="img" aria-label="GymClub">GYMCLUB</b>`;
 const barraVolver = (acc, titulo = '', dcha = '') => `<header class="bv"><button class="bv-b" data-accion="${acc}" aria-label="Volver">${ICON_ATRAS}</button><b>${esc(titulo)}</b><span>${dcha}</span></header>`;
 const pestanas = (acc, lista, on) => `<div class="tabs" role="group">${lista.map(([k, n]) => `<button data-accion="${acc}" data-t="${k}" aria-pressed="${k === on}">${n}</button>`).join('')}</div>`;
 function hace(t) {
@@ -22,8 +22,8 @@ const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
 
 /* ---------- bienvenida ---------- */
 function vistaBienvenida() {
-  return `<section class="bien"><div class="bien-in">${marcaSvg(44)}<h1>Entrena.<br>Comparte.<br>Progresa.</h1>
-    <button class="claro" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button></div></section>`;
+  return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><b class="bien-w" aria-hidden="true">GYM<br>CLUB</b><h1>Entrena con tu gente.</h1>
+    <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button></div></section>`;
 }
 function vistaAcceder() {
   const a = state.amigos;
@@ -39,7 +39,7 @@ function subvista() {
 function vistaAmigos() {
   const a = state.amigos;
   if (!cuenta?.email && !cuenta?.nombre) return a.acceso ? vistaAcceder() : a.publico ? vistaPublica() : vistaBienvenida();
-  if (!cuenta.nombre) return `<section class="alta">${marcaSvg(34)}<h1>Elige tu nombre</h1>${a.error ? `<div class="aviso">${esc(a.error)}</div>` : ''}<p>Tu nombre y tu mejor marca de cada ejercicio los verá cualquiera que use Ferrum. Tus sesiones, solo las que publiques.</p>
+  if (!cuenta.nombre) return `<section class="alta">${marcaSvg(34)}<h1>Elige tu nombre</h1>${a.error ? `<div class="aviso">${esc(a.error)}</div>` : ''}<p>Tu nombre y tu mejor marca de cada ejercicio los verá cualquiera que use GymClub. Tus sesiones, solo las que publiques.</p>
     <form class="campos" data-form="alta"><input class="campo" id="in-nombre" name="nombre" maxlength="24" placeholder="Tu nombre" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Tu nombre"><button class="apuntar" type="submit" ${a.cargando ? 'disabled' : ''}>${a.cargando ? 'Entrando…' : 'Entrar'}</button></form><button class="ghost" style="width:100%;margin-top:10px" data-accion="usar-otra-cuenta">Usar otra cuenta</button></section>`;
   return subvista() || (state.vista === 'explorar' ? vistaComunidad() : vistaFeed());
 }
@@ -276,5 +276,5 @@ function vistaAjustes() {
     ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
-    <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">Ferrum ${VERSION}</div>`;
+    <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">GymClub ${VERSION}</div>`;
 }

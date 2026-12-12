@@ -1,4 +1,4 @@
-/* Ferrum · figura muscular: los mismos trazos sirven para la pantalla (SVG) y para las stories (lienzo). Se dibuja media figura y se refleja. */
+/* GymClub · figura muscular: los mismos trazos sirven para la pantalla (SVG) y para las stories (lienzo). Se dibuja media figura y se refleja. */
 const CUERPO = {
   comun: [
     'M100 8C114 8 120.5 19 119.5 33C118.5 47 110 57 100 57Z',

@@ -1,4 +1,4 @@
-/* Ferrum · mérito: nivel, emblemas y obsequios. Todo se calcula de lo entrenado; nada depende de la suerte. */
+/* GymClub · mérito: nivel, emblemas y obsequios. Todo se calcula de lo entrenado; nada depende de la suerte. */
 const hash = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 2 ** 32; };
 
 function rachaSemanas(ss = state.sesiones) {
@@ -87,13 +87,13 @@ function emblemasNuevos(ses) {
   const antes = emblemasDe(state.sesiones.filter(s => s.id !== ses.id)).lista;
   return emblemasDe().lista.filter((x, i) => x.grado > antes[i].grado);
 }
-const METAL = ['#B9B4AC', '#8D8A86', '#A8ABAF', '#B08A66', '#C4C8CC', '#C6A45A', '#D8DADC', '#E3C67C', '#EDEDED', '#F4DFA0'];
+const METAL = ['#8F8F8F', '#7A7A7A', '#8F8F8F', '#A6A6A6', '#BDBDBD', '#D4D4D4', '#E6E6E6', '#F2F2F2', '#FFFFFF', '#FFFFFF'];
 const HEX = 'M30 2.800a4 4 0 0 1 4 0l22.5 13a4 4 0 0 1 2 3.460v25.480a4 4 0 0 1-2 3.460l-22.5 13a4 4 0 0 1-4 0l-22.5-13a4 4 0 0 1-2-3.460V19.260a4 4 0 0 1 2-3.460z';
 function hexEmblema(f, grado, cls = '') {
   const on = grado > 0, c = METAL[Math.min(METAL.length - 1, grado)];
   return `<svg class="hex ${cls}${on ? '' : ' no'}" viewBox="0 0 64 64" aria-hidden="true"><path class="hx-f" d="${HEX}"/>
     <path class="hx-b" d="${HEX}" transform="translate(32 32) scale(.86) translate(-32 -32)"${on ? ` style="stroke:${c}"` : ''}/>
-    <g class="hx-i" transform="translate(32 32) scale(1.35) translate(-12 -12)"${on ? ` style="stroke:${grado > 2 ? c : '#DAD8D4'}"` : ''}>${f.i}</g></svg>`;
+    <g class="hx-i" transform="translate(32 32) scale(1.35) translate(-12 -12)"${on ? ` style="stroke:${grado > 2 ? c : '#DADADA'}"` : ''}>${f.i}</g></svg>`;
 }
 
 /* ---------- nivel ---------- */
@@ -142,7 +142,7 @@ function vistaEmblemas(uid) {
   let h = `${barraVolver('volver-emblemas', propio ? 'Emblemas' : `Emblemas de ${nombre}`)}
     <section class="nivel-g"><div class="nivel-n"><b class="num">${n}</b><span>Nivel</span></div><div><b>${rangoDe(n)}</b>
       ${p ? `<div class="barra"><i style="width:${p.pct.toFixed(1)}%"></i></div><small class="num">${fmt(p.falta)} XP para el nivel ${n + 1}</small>` : `<small class="num">${total} de ${max} grados</small>`}</div></section>`;
-  if (sinDatos) h += `<p class="note">Sus emblemas aparecerán cuando abra esta versión de Ferrum.</p>`;
+  if (sinDatos) h += `<p class="note">Sus emblemas aparecerán cuando abra esta versión de GymClub.</p>`;
   h += `<div class="hexes">${lista.map(x => `<button class="hexb" ${propio ? `data-accion="ver-emblema" data-f="${x.f.id}"` : 'disabled'}>${hexEmblema(x.f, x.grado)}<b>${x.f.n}</b><small>${x.grado ? (x.f.niveles.length > 1 ? `Grado ${ROMANOS[x.grado]}` : 'Conseguido') : 'Sin conseguir'}</small></button>`).join('')}</div>`;
   if (!propio) return h;
   const tit = titulosDe(n), puesto = tituloDe(uid);

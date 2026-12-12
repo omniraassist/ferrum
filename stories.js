@@ -1,7 +1,7 @@
-/* Ferrum · stories: el resumen del entreno en 1080×1920 para subirlo a Instagram. */
+/* GymClub · stories: el resumen del entreno en 1080×1920 para subirlo a Instagram. */
 const ST = {W: 1080, H: 1920, M: 84, ARRIBA: 270, ABAJO: 1600}; /* entre ARRIBA y ABAJO no tapa nada la interfaz de Instagram */
 const MARCA = 'M11 40L22.4 2H34L22.6 40ZM37.4 2H64L60.4 14H33.8ZM32.200 19.400H53L49.400 31.400H28.600Z';
-const TINTA = '#121212', HUESO = '#F4F2EE', ROJO = '#E0604C';
+const TINTA = '#0A0A0A', HUESO = '#FFFFFF', ROJO = '#0A0A0A';
 const PLANTILLAS = [
   {id: 'bloque', n: 'Cifra'},
   {id: 'ticket', n: 'Ticket'},
@@ -51,7 +51,7 @@ const miles = n => new Intl.NumberFormat('es-ES', {useGrouping: 'always'}).forma
 const cifras = d => [d.vol ? ['Volumen', `${miles(d.vol)} kg`] : null, d.mins ? ['Tiempo', minutos(d.mins)] : null, d.sesiones ? ['Entrenos', fmt(d.sesiones)] : null, ['Series', fmt(d.series)], d.records ? ['Récords', fmt(d.records)] : null].filter(Boolean).slice(0, 3);
 
 /* ---------- lápiz ---------- */
-function txt(x, s, X, Y, {t = 40, w = 500, c = '#fff', a = 'left', max = 0, ls: tr = 0, f = 'Inter, system-ui, sans-serif'} = {}) {
+function txt(x, s, X, Y, {t = 40, w = 500, c = '#fff', a = 'left', max = 0, ls: tr = 0, f = '"Inter Tight", system-ui, sans-serif'} = {}) {
   s = String(s);
   const pon = z => { x.font = `${w} ${z}px ${f}`; if ('letterSpacing' in x) x.letterSpacing = `${tr * z}px`; };
   pon(t);
@@ -62,30 +62,30 @@ function txt(x, s, X, Y, {t = 40, w = 500, c = '#fff', a = 'left', max = 0, ls: 
   return {ancho, t};
 }
 function partir(x, s, max, t, w, n, tr = 0) {
-  x.font = `${w} ${t}px Inter, system-ui, sans-serif`; if ('letterSpacing' in x) x.letterSpacing = `${tr * t}px`;
+  x.font = `${w} ${t}px 'Inter Tight', system-ui, sans-serif`; if ('letterSpacing' in x) x.letterSpacing = `${tr * t}px`;
   const out = [''];
   for (const p of String(s).split(/\s+/)) { const q = out.at(-1) ? `${out.at(-1)} ${p}` : p; if (x.measureText(q).width > max && out.at(-1)) out.push(p); else out[out.length - 1] = q; }
   if (out.length > n) { out.length = n; out[n - 1] = out[n - 1].replace(/.{0,2}$/, '…'); }
   return out;
 }
-function marca(x, X, Y, alto, c) { x.save(); x.translate(X, Y); const k = alto / 38; x.scale(k, k); x.translate(-11, -2); x.fillStyle = c; x.fill(new Path2D(MARCA)); x.restore(); }
+function marca(x, X, Y, alto, c, centro) { txt(x, 'GYMCLUB', X, Y + alto * .86, {t: alto * 1.1, w: 900, c, ls: -.06, a: centro ? 'center' : 'left'}); }
 const raya = (x, X, Y, W, c, g = 2) => { x.fillStyle = c; x.fillRect(X, Y, W, g); };
 function cabezaSt(x, d, t) { marca(x, ST.M, 100, 50, t.ink); txt(x, d.cuando, ST.W - ST.M, 139, {t: 34, w: 500, c: t.suave, a: 'right', max: 640}); }
 function filaCifras(x, lista, Y, c, suave, X = ST.M, W = ST.W - 2 * ST.M) {
   const paso = W / lista.length;
-  lista.forEach(([k, v], i) => { txt(x, k, X + i * paso, Y, {t: 32, c: suave}); txt(x, v, X + i * paso, Y + 70, {t: 62, w: 600, c, ls: -.03, max: paso - 28}); });
+  lista.forEach(([k, v], i) => { txt(x, k, X + i * paso, Y, {t: 32, c: suave}); txt(x, v, X + i * paso, Y + 70, {t: 62, w: 800, c, ls: -.05, max: paso - 28}); });
 }
 
 /* ---------- plantillas: solo el dibujo, sin fondo. Se pintan en una capa transparente y luego se recorta o se pone encima de un color ---------- */
 const DIBUJO = {
   bloque(x, d, t) {
     cabezaSt(x, d, t);
-    txt(x, d.titulo, ST.M, 262, {t: 56, w: 600, c: t.ink, ls: -.02, max: 912});
-    txt(x, d.vol ? miles(d.vol) : fmt(d.series), ST.M - 12, 548, {t: 330, w: 600, c: t.ink, ls: -.065, max: 924});
+    txt(x, d.titulo, ST.M, 262, {t: 56, w: 800, c: t.ink, ls: -.04, max: 912});
+    txt(x, d.vol ? miles(d.vol) : fmt(d.series), ST.M - 12, 548, {t: 330, w: 800, c: t.ink, ls: -.065, max: 924});
     txt(x, d.vol ? 'kilos movidos' : 'series', ST.M, 630, {t: 46, w: 500, c: t.suave});
     const cosa = d.vol ? enCosas(d.vol) : '';
     let Y = 700;
-    if (cosa) { const l = partir(x, `Es como levantar ${cosa}.`, 912, 76, 600, 2, -.03); Y = 762; l.forEach((v, i) => txt(x, v, ST.M, Y + i * 86, {t: 76, w: 600, c: t.acento, ls: -.03, max: 912})); Y += l.length * 86; }
+    if (cosa) { const l = partir(x, `Es como levantar ${cosa}.`, 912, 76, 600, 2, -.03); Y = 762; l.forEach((v, i) => txt(x, v, ST.M, Y + i * 86, {t: 76, w: 900, c: t.acento, ls: -.05, max: 912})); Y += l.length * 86; }
     raya(x, ST.M, Y, 912, t.linea);
     filaCifras(x, cifras({...d, vol: 0}), Y + 64, t.ink, t.suave);
     if (d.usuario) txt(x, d.usuario, ST.M, Y + 218, {t: 36, w: 500, c: t.suave});
@@ -93,16 +93,16 @@ const DIBUJO = {
   ticket(x, d, t) {
     const f = 'ui-monospace, Menlo, Consolas, monospace', X0 = 140, X1 = 940, Xi = 196, Xd = 884, ejs = (d.ejercicios || []).slice(0, 8), opc = (d.mins ? 48 : 0) + (d.records ? 48 : 0), Y0 = 60, alto = 724 + opc + ejs.length * 58 + (d.usuario ? 44 : 0);
     x.save(); x.shadowColor = 'transparent';
-    x.fillStyle = '#FBFAF7'; x.beginPath(); x.moveTo(X0, Y0);
+    x.fillStyle = '#FFFFFF'; x.beginPath(); x.moveTo(X0, Y0);
     for (let i = 0; i < 20; i++) { x.lineTo(X0 + 20 + i * 40, Y0 + 16); x.lineTo(X0 + 40 + i * 40, Y0); }
     x.lineTo(X1, Y0 + alto);
     for (let i = 0; i < 20; i++) { x.lineTo(X1 - 20 - i * 40, Y0 + alto - 16); x.lineTo(X1 - 40 - i * 40, Y0 + alto); }
     x.closePath(); x.fill();
     const li = (a, b, y, w = 500, z = 32) => { txt(x, a, Xi, y, {t: z, w, c: TINTA, f, max: b ? 440 : 688}); if (b) txt(x, b, Xd, y, {t: z, w, c: TINTA, f, a: 'right'}); };
-    const guion = y => { x.fillStyle = '#8D8880'; for (let q = Xi; q < Xd; q += 18) x.fillRect(q, y, 10, 2); };
-    marca(x, 540 - 35, Y0 + 70, 52, TINTA);
+    const guion = y => { x.fillStyle = '#8F8F8F'; for (let q = Xi; q < Xd; q += 18) x.fillRect(q, y, 10, 2); };
+    marca(x, 540, Y0 + 72, 44, TINTA, true);
     txt(x, d.titulo, 540, Y0 + 190, {t: 42, w: 700, c: TINTA, a: 'center', f, max: 688});
-    txt(x, d.cuando, 540, Y0 + 238, {t: 28, c: '#6C6862', a: 'center', f, max: 688});
+    txt(x, d.cuando, 540, Y0 + 238, {t: 28, c: '#6B6B6B', a: 'center', f, max: 688});
     let y = Y0 + 280; guion(y); y += 54;
     for (const e of ejs) { const v = mejorSet(e); li(e.nombre, +v[0] ? `${fmt(+v[0])}kg×${fmt(+v[1])}` : `${fmt(+v[1])} reps`, y, e.record ? 700 : 500, 30); y += 58; }
     guion(y - 18); y += 40;
@@ -113,13 +113,13 @@ const DIBUJO = {
     li('TOTAL', d.vol ? `${miles(d.vol)} kg` : `${fmt(d.series)} series`, y, 700, 50); y += 44;
     let q = Xi, i = 0; x.fillStyle = TINTA; const semilla = d.titulo + d.cuando;
     while (q < Xd - 8) { const w = 2 + Math.floor(hash(semilla + i++) * 7), h = 2 + Math.floor(hash(semilla + i++ + 'h') * 6); x.fillRect(q, y, Math.min(w, Xd - q), 86); q += w + h; }
-    txt(x, 'Sin devoluciones. Mañana, agujetas.', 540, y + 132, {t: 27, c: '#6C6862', a: 'center', f});
+    txt(x, 'Sin devoluciones. Mañana, agujetas.', 540, y + 132, {t: 27, c: '#6B6B6B', a: 'center', f});
     if (d.usuario) txt(x, d.usuario, 540, y + 176, {t: 28, w: 700, c: TINTA, a: 'center', f});
     x.restore();
   },
   musculos(x, d, t) {
     cabezaSt(x, d, t);
-    txt(x, d.titulo, ST.M - 4, 276, {t: 92, w: 600, c: t.ink, ls: -.035, max: 912});
+    txt(x, d.titulo, ST.M - 4, 276, {t: 92, w: 800, c: t.ink, ls: -.05, max: 912});
     const alto = 760, an = alto * 164 / 396;
     x.save(); x.shadowColor = 'transparent';
     pintarFigura(x, d.musculos, 'frente', 540 - an - 24, 330, alto, t.fig); pintarFigura(x, d.musculos, 'espalda', 540 + 24, 330, alto, t.fig);
@@ -132,20 +132,21 @@ const DIBUJO = {
   },
   pegatina(x, d, t) {
     let y = 120;
-    txt(x, d.titulo, 540, y, {t: 54, w: 600, a: 'center', c: t.ink, max: 820, ls: -.02}); y += 100;
-    for (const [k, v] of cifras(d)) { txt(x, k, 540, y, {t: 38, w: 500, a: 'center', c: t.suave}); txt(x, v, 540, y + 92, {t: 100, w: 600, a: 'center', c: t.ink, ls: -.035, max: 900}); y += 184; }
-    marca(x, 540 - 47, y + 4, 70, t.ink);
+    txt(x, d.titulo, 540, y, {t: 54, w: 800, a: 'center', c: t.ink, max: 820, ls: -.04}); y += 100;
+    for (const [k, v] of cifras(d)) { txt(x, k, 540, y, {t: 38, w: 500, a: 'center', c: t.suave}); txt(x, v, 540, y + 92, {t: 100, w: 800, a: 'center', c: t.ink, ls: -.05, max: 900}); y += 184; }
+    marca(x, 540, y + 10, 56, t.ink, true);
   },
 };
 
 /* ---------- fondo y tono ---------- */
-/* los tres primeros son los de la casa */
-const FONDOS = [['#121212', 'Negro'], ['#F4F2EE', 'Hueso'], ['#D9604C', 'Rojo'], ['#1F3D2E', 'Verde'], ['#1D2B4A', 'Azul'], ['#6B2737', 'Granate'], ['#D9B48F', 'Arena'], ['#E6B8B7', 'Rosa'], ['#DDF3A2', 'Lima']];
+/* los cuatro primeros son los de la marca */
+const FONDOS = [['#0A0A0A', 'Negro'], ['#FFFFFF', 'Blanco'], ['reticula', 'Retícula'], ['#EDEDED', 'Gris'], ['#D9604C', 'Rojo'], ['#1F3D2E', 'Verde'], ['#1D2B4A', 'Azul'], ['#6B2737', 'Granate'], ['#D9B48F', 'Arena'], ['#E6B8B7', 'Rosa'], ['#DDF3A2', 'Lima']];
 const luz = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const contraste = (a, b) => { const [p, q] = [luz(a), luz(b)].sort((m, n) => n - m); return (p + .05) / (q + .05); };
 function tonosDe(fondo, letras) {
+  if (fondo === 'reticula') fondo = '#FFFFFF';
   const claro = fondo ? contraste('#FFFFFF', fondo) >= contraste(TINTA, fondo) : letras !== 'negro', v = claro ? '255,255,255' : '18,18,18';
-  const acento = fondo && contraste(ROJO, fondo) < 2.4 ? (claro ? '#FFFFFF' : TINTA) : ROJO, al = fondo ? [.7, .26, .13, .22] : [.9, .5, .3, .48];
+  const acento = claro ? '#FFFFFF' : TINTA, al = fondo ? [.7, .26, .13, .22] : [.9, .5, .3, .48];
   return {claro, ink: claro ? '#FFFFFF' : TINTA, suave: `rgba(${v},${al[0]})`, linea: `rgba(${v},${al[1]})`, acento, fig: {cuerpo: `rgba(${v},${al[2]})`, musculo: `rgba(${v},${al[3]})`, activo: acento}};
 }
 /* caja de lo pintado */
@@ -156,7 +157,7 @@ function cajaTinta(x, W, H) {
 }
 /* sin fondo: el dibujo recortado en PNG transparente. Con fondo: 1080×1920 entero */
 async function lienzoStory(tpl, d, {fondo = '', letras = 'blanco', ancho = 0} = {}) {
-  await Promise.all(['500 40px Inter', '600 40px Inter'].map(f => document.fonts?.load(f).catch(() => {})));
+  await Promise.all(['500 40px "Inter Tight"', '800 40px "Inter Tight"', '900 40px "Inter Tight"'].map(f => document.fonts?.load(f).catch(() => {})));
   const t = tonosDe(fondo, letras), capa = document.createElement('canvas'); capa.width = ST.W; capa.height = ST.H;
   const x = capa.getContext('2d', {willReadFrequently: true}); x.textBaseline = 'alphabetic';
   if (!fondo && t.claro) { x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
@@ -166,7 +167,8 @@ async function lienzoStory(tpl, d, {fondo = '', letras = 'blanco', ancho = 0} = 
     const e = ancho ? ancho / (k.w + 2 * m) : 1; cv.width = Math.round((k.w + 2 * m) * e); cv.height = Math.round((k.h + 2 * m) * e);
     z.drawImage(capa, k.X, k.Y, k.w, k.h, m * e, m * e, k.w * e, k.h * e);
   } else {
-    cv.width = ST.W; cv.height = ST.H; z.fillStyle = fondo; z.fillRect(0, 0, ST.W, ST.H);
+    cv.width = ST.W; cv.height = ST.H; z.fillStyle = fondo === 'reticula' ? '#FFFFFF' : fondo; z.fillRect(0, 0, ST.W, ST.H);
+    if (fondo === 'reticula') { z.fillStyle = '#EDEDED'; for (let q = 0; q <= ST.W; q += 54) z.fillRect(q, 0, 2, ST.H); for (let q = 0; q <= ST.H; q += 54) z.fillRect(0, q, ST.W, 2); }
     const hueco = ST.ABAJO - ST.ARRIBA + 60, e = Math.min(1, hueco / k.h);
     z.drawImage(capa, k.X, k.Y, k.w, k.h, (ST.W - k.w * e) / 2, ST.ARRIBA - 30 + (hueco - k.h * e) / 2, k.w * e, k.h * e);
   }
@@ -188,16 +190,16 @@ async function pintarStory() {
   c.blob = b; c.url = URL.createObjectURL(b); c.conFondo = !!fondo; c.listo = true; pintarCapa();
 }
 function capaStory(c) {
-  const propio = c.fondo && !FONDOS.some(f => f[0] === c.fondo), copia = !c.fondo && navigator.clipboard?.write && window.ClipboardItem, dis = c.listo ? '' : 'disabled';
+  const propio = c.fondo && c.fondo !== 'reticula' && !FONDOS.some(f => f[0] === c.fondo), copia = !c.fondo && navigator.clipboard?.write && window.ClipboardItem, dis = c.listo ? '' : 'disabled';
   return `<div class="st"><div class="st-h"><button class="st-x" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button>${c.d.res ? `<div class="st-r">${[['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, n]) => `<button data-accion="resumen-tipo" data-t="${k}" aria-pressed="${c.d.res === k}">${n}</button>`).join('')}</div>` : '<b>Tu story</b>'}<span class="st-x"></span></div>
     <div class="st-p${c.conFondo ? '' : ` png${c.letras === 'negro' ? ' clara' : ''}`}">${c.url ? `<img src="${c.url}" alt="Vista previa de tu story"${c.listo ? '' : ' class="va"'}>` : ''}</div>
     <div class="st-t">${PLANTILLAS.filter(p => !(c.d.res && p.id === 'ticket')).map(p => `<button data-accion="st-tpl" data-t="${p.id}" aria-pressed="${p.id === c.tpl}">${p.n}</button>`).join('')}</div>
-    <div class="st-c"><button class="nada" data-accion="st-fondo" data-c="" aria-pressed="${!c.fondo}" aria-label="Sin fondo"></button>${FONDOS.map(([h, n]) => `<button data-accion="st-fondo" data-c="${h}" style="background:${h}" aria-pressed="${c.fondo === h}" aria-label="Fondo ${n}"></button>`).join('')}<label class="rueda-c${propio ? ' on' : ''}"${propio ? ` style="background:${c.fondo}"` : ''}><input id="in-fondo" type="color" value="${c.fondo || '#D9604C'}" aria-label="Elegir otro color"></label></div>
+    <div class="st-c"><button class="nada" data-accion="st-fondo" data-c="" aria-pressed="${!c.fondo}" aria-label="Sin fondo"></button>${FONDOS.map(([h, n]) => `<button data-accion="st-fondo" data-c="${h}" class="${h === 'reticula' ? 'ret' : ''}" style="${h === 'reticula' ? '' : `background:${h}`}" aria-pressed="${c.fondo === h}" aria-label="Fondo ${n}"></button>`).join('')}<label class="rueda-c${propio ? ' on' : ''}"${propio ? ` style="background:${c.fondo}"` : ''}><input id="in-fondo" type="color" value="${propio ? c.fondo : '#0A0A0A'}" aria-label="Elegir otro color"></label></div>
     <p class="st-nota">${c.fondo ? 'Con fondo de color, a tamaño de story.' : `Sin fondo. Cópiala y pégala encima de tu foto en Instagram.${c.tpl === 'ticket' ? '' : ` <button data-accion="st-letras">Letras en ${c.letras === 'negro' ? 'blanco' : 'negro'}</button>`}`}</p>
     <div class="st-b"><button class="apuntar" data-accion="${copia ? 'st-copiar' : 'st-compartir'}" ${dis}>${copia ? 'Copiar' : c.fondo ? 'Compartir en stories' : 'Guardar PNG'}</button>${copia ? `<button class="ghost" data-accion="st-compartir" ${dis}>Guardar PNG</button>` : ''}</div></div>`;
 }
 async function compartirStory() {
-  const c = state.capa, file = new File([c.blob], `ferrum-${c.tpl}-${hoy}.png`, {type: 'image/png'});
+  const c = state.capa, file = new File([c.blob], `gymclub-${c.tpl}-${hoy}.png`, {type: 'image/png'});
   try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file]}); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = c.url; a.download = file.name; a.click();
   toast('Imagen guardada', 'Súbela desde Instagram');

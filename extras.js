@@ -1,4 +1,4 @@
-/* Ferrum · tu año, reto del gimnasio, enlaces, quedadas, compañeros e importar de otras apps. */
+/* GymClub · tu año, reto del gimnasio, enlaces, quedadas, compañeros e importar de otras apps. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /* pon esto a true cuando Supabase tenga un correo (SMTP) configurado */
 const CORREO = false;
@@ -62,7 +62,7 @@ function retoGym(id) {
 /* ---------- enlaces ---------- */
 async function compartirEnlace(tipo, id, texto) {
   const url = `${location.origin}${location.pathname}?${tipo}=${id}`;
-  try { if (navigator.share) { await navigator.share({title: 'Ferrum', text: texto, url}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { if (navigator.share) { await navigator.share({title: 'GymClub', text: texto, url}); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Enlace copiado', 'Pásalo a quien quieras'); } catch { toast('Enlace', url); }
 }
 function leerEnlace() {
@@ -94,7 +94,7 @@ function vistaPost() {
 }
 function vistaPublica() {
   const {t, d} = state.amigos.publico;
-  const pie = `<div class="pb-pie"><button class="apuntar" data-accion="acceso" data-m="crear">Únete a Ferrum</button><button class="bien-l" style="color:var(--muted)" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button></div>`;
+  const pie = `<div class="pb-pie"><button class="apuntar" data-accion="acceso" data-m="crear">Únete a GymClub</button><button class="bien-l" style="color:var(--muted)" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button></div>`;
   const cab = `<header class="cab">${marcaSvg(24)}</header>`;
   if (d === null) return cab + '<div class="empty esq"></div>';
   if (!d) return cab + `<div class="empty"><b>Este enlace ya no funciona</b>Puede que lo hayan borrado o puesto en privado.</div>${pie}`;

@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ferrum</title>
-<meta name="description" content="La red social del gimnasio: entrena, comparte y progresa.">
-<meta name="theme-color" content="#F4F2EE">
+<title>GymClub</title>
+<meta name="description" content="Entrena con tu gente.">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Ferrum">
-<link rel="apple-touch-icon" href="ferrum-f-180.png">
-<link rel="icon" type="image/png" href="ferrum-f-192.png">
-<meta property="og:title" content="Ferrum">
-<meta property="og:description" content="La red social del gimnasio: entrena, comparte y progresa.">
-<meta property="og:image" content="https://omniraassist.github.io/ferrum/ferrum-f-512.png">
+<meta name="apple-mobile-web-app-title" content="GymClub">
+<link rel="apple-touch-icon" href="gymclub-180.png">
+<link rel="icon" type="image/png" href="gymclub-192.png">
+<meta property="og:title" content="GymClub">
+<meta property="og:description" content="Entrena con tu gente.">
+<meta property="og:image" content="https://omniraassist.github.io/ferrum/gymclub-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&display=swap">
 <style>
 /* Layout: una columna de app nativa con pestañas flotantes (Entreno · Historial · Progreso · Récords).
    Dirección: oliva casi negro con resplandor suave, tarjetas tipo cristal muy redondeadas, panel lima de cabecera,
@@ -734,12 +734,12 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<div id="arranque" aria-hidden="true"><svg viewBox="11 2 53 38"><path d="M11 40L22.4 2H34L22.6 40Z"/><path d="M37.4 2H64L60.4 14H33.8Z"/><path d="M32.2 19.4H53L49.4 31.4H28.6Z"/></svg></div>
+<div id="arranque" aria-hidden="true"><b>GYMCLUB</b></div>
 <i id="sonda" aria-hidden="true"></i>
 <div class="app">
   <main id="main"></main>
 </div>
-<div id="capa" role="dialog" aria-modal="true" aria-label="Ferrum"></div>
+<div id="capa" role="dialog" aria-modal="true" aria-label="GymClub"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="in-medio" class="fileinp" multiple accept="image/*,video/*" aria-label="Elegir foto o vídeo">
 <nav class="tabbar" aria-label="Secciones">
@@ -1290,7 +1290,7 @@ function pintarCapa() {
   if (c.tipo === 'errores') {
     el.innerHTML = `<div class="gym-sel"><div class="gym-sel-h"><h2>Errores</h2><button class="mini" data-accion="cerrar-capa">Cerrar</button></div>
       ${c.error ? `<p class="note" style="margin:0">${esc(c.error)}</p>` : !c.lista ? '<div class="empty esq"></div>' : !c.lista.length ? '<div class="empty"><b>Sin errores</b>Todo va bien.</div>'
-      : `<div class="rows">${c.lista.map(x => `<div class="frow" style="display:block"><span class="tt" style="overflow-wrap:anywhere">${esc(x.mensaje)}</span><span class="meta num">${esc(nombreDe(x.usuario))} · Ferrum ${esc(x.version)} · ${esc(x.vista || '')} · ${fechaCorta(String(x.creado).slice(0, 10))} ${String(x.creado).slice(11, 16)}</span></div>`).join('')}</div>
+      : `<div class="rows">${c.lista.map(x => `<div class="frow" style="display:block"><span class="tt" style="overflow-wrap:anywhere">${esc(x.mensaje)}</span><span class="meta num">${esc(nombreDe(x.usuario))} · GymClub ${esc(x.version)} · ${esc(x.vista || '')} · ${fechaCorta(String(x.creado).slice(0, 10))} ${String(x.creado).slice(11, 16)}</span></div>`).join('')}</div>
         <button class="ghost" data-accion="errores-borrar">Borrar todos</button>`}</div>`;
     return;
   }
@@ -1654,10 +1654,10 @@ function copiaSeguridad() {
 }
 async function exportar() {
   const datos = JSON.stringify({app: 'ferrum', version: 1, exportado: new Date().toISOString(), sesiones: state.sesiones});
-  const nombre = `ferrum-copia-${hoy}.json`;
+  const nombre = `gymclub-copia-${hoy}.json`;
   const file = new File([datos], nombre, {type: 'application/json'});
   try {
-    if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: 'Copia de Ferrum'}); state.msgCopia = 'Copia lista. Guárdala en Archivos.'; render(true); return; }
+    if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: 'Copia de GymClub'}); state.msgCopia = 'Copia lista. Guárdala en Archivos.'; render(true); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = nombre;
@@ -1682,7 +1682,7 @@ document.addEventListener('change', async ev => {
     state.actual = null;
     programarSync();
     state.msgCopia = n ? `Importadas ${n} ${n === 1 ? 'sesión' : 'sesiones'}.` : 'La copia no tenía sesiones nuevas.';
-  } catch { state.msgCopia = 'Ese archivo no es una copia de Ferrum.'; }
+  } catch { state.msgCopia = 'Ese archivo no es una copia de GymClub.'; }
   render(true);
 });
 
@@ -1716,7 +1716,7 @@ function graficaBarras(sems) {
   const tk = ticks(0, max), y1 = tk.at(-1);
   const Y = v => T + (1 - v / y1) * (H - T - B);
   const paso = (W - L - R) / sems.length, bw = paso * 0.62;
-  const txt = 'font-size="10.5" fill="var(--muted)" font-family="Inter, system-ui, sans-serif"';
+  const txt = 'font-size="10.5" fill="var(--muted)" font-family="Inter Tight, system-ui, sans-serif"';
   const corto = v => v >= 1000 ? fmt(Math.round(v / 100) / 10) + 'k' : fmt(v);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Volumen por semana en kilos">`;
   for (const v of tk) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" ${txt}>${corto(v)}</text>`;
@@ -1791,7 +1791,7 @@ function grafica(pts, met) {
   const t0 = parseISO(pts[0].x).getTime(), t1 = parseISO(pts.at(-1).x).getTime();
   const X = x => pts.length === 1 ? (L + W - R) / 2 : L + (parseISO(x).getTime() - t0) / (t1 - t0 || 1) * (W - L - R);
   const Y = y => T + (1 - (y - y0) / (y1 - y0 || 1)) * (H - T - B);
-  const txt = 'font-size="11" fill="var(--muted)" font-family="Inter, system-ui, sans-serif"';
+  const txt = 'font-size="11" fill="var(--muted)" font-family="Inter Tight, system-ui, sans-serif"';
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Evolución"><defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gold);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/></linearGradient></defs>`;
   for (const v of tk) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" ${txt}>${fmt(v)}</text>`;
   s += `<text x="${L}" y="${H - 6}" ${txt}>${fechaCorta(pts[0].x)}</text>`;
@@ -1804,7 +1804,7 @@ function grafica(pts, met) {
   }
   const u = pts.at(-1), ux = X(u.x), uy = Y(u.y);
   s += `<circle cx="${ux}" cy="${uy}" r="9" fill="var(--gold)" opacity=".18"/><circle cx="${ux}" cy="${uy}" r="5" fill="var(--gold)"/>`;
-  s += `<text x="${Math.min(ux, W - R)}" y="${Math.max(uy - 13, 13)}" text-anchor="${ux > W - 70 ? 'end' : 'middle'}" font-size="13" font-weight="700" fill="var(--ink)" font-family="Inter, system-ui, sans-serif">${fmt(Math.round(u.y * 10) / 10)}${met === 'vol' ? '' : ' kg'}</text>`;
+  s += `<text x="${Math.min(ux, W - R)}" y="${Math.max(uy - 13, 13)}" text-anchor="${ux > W - 70 ? 'end' : 'middle'}" font-size="13" font-weight="700" fill="var(--ink)" font-family="Inter Tight, system-ui, sans-serif">${fmt(Math.round(u.y * 10) / 10)}${met === 'vol' ? '' : ' kg'}</text>`;
   s += `</svg>`;
   if (pts.length === 1) s += `<div class="note">Con la próxima sesión verás la línea de progreso.</div>`;
   return s;
@@ -1863,7 +1863,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 66;
+const VERSION = 67;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2264,10 +2264,10 @@ function aplicarRemota(r) {
 async function compartirApp() {
   const url = location.origin + location.pathname;
   try {
-    if (navigator.share) { await navigator.share({title: 'Ferrum', text: 'Apunta tus entrenos y compite conmigo en Ferrum', url}); return; }
+    if (navigator.share) { await navigator.share({title: 'GymClub', text: 'Apunta tus entrenos y compite conmigo en GymClub', url}); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Enlace copiado', 'Pásaselo a tus amigos'); }
-  catch { toast('Enlace de Ferrum', url); }
+  catch { toast('Enlace de GymClub', url); }
 }
 function clasificaciones() {
   const m = new Map();
@@ -2617,7 +2617,7 @@ const bytesClave = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, 
 const pushDisponible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const instalada = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 async function activarPush() {
-  if (!instalada()) { toast('Primero instálala', 'Añade Ferrum a tu pantalla de inicio'); return; }
+  if (!instalada()) { toast('Primero instálala', 'Añade GymClub a tu pantalla de inicio'); return; }
   if (!pushDisponible()) { toast('No disponible', 'Actualiza tu iPhone a iOS 16.4 o más'); return; }
   try {
     if (await Notification.requestPermission() !== 'granted') { toast('Sin permiso', 'Actívalas en Ajustes del iPhone'); return; }
@@ -2846,7 +2846,7 @@ async function irARecord() {
   }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
-  catch { state.capa = null; pintarCapa(); toast('Sin cámara', 'Dale permiso a Ferrum para usar la cámara'); return; }
+  catch { state.capa = null; pintarCapa(); toast('Sin cámara', 'Dale permiso a GymClub para usar la cámara'); return; }
   state.capa = {tipo: 'record', paso: 'prep', id: r.id, codigo: r.codigo, clave: e.clave, nombre: e.nombre, peso, reps};
   const v = document.createElement('video'), cv = document.createElement('canvas');
   v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = stream; v.play().catch(() => {});
@@ -3057,7 +3057,7 @@ function vistaGym(id) {
     <span class="nm">${esc(r.nombre)}<span class="sub">${esc(r.perfiles?.nombre)}</span></span><span class="kg num">${kgRm(r)}<small>kg</small></span></button>`).join('')}</div>`;
   h += `<div class="sec-h"><h2>Sesiones</h2></div>`;
   h += a.gymPosts?.length ? a.gymPosts.map(tarjetaPublicacion).join('') : a.gymPosts ? `<div class="empty">Aún no hay sesiones publicadas aquí.</div>` : `<div class="empty"><b>Cargando</b>Trayendo las sesiones…</div>`;
-  return h + `<p class="gym-pie">Ferrum no está afiliada a este gimnasio. El nombre y el logo pertenecen a su titular.</p>`;
+  return h + `<p class="gym-pie">GymClub no está afiliada a este gimnasio. El nombre y el logo pertenecen a su titular.</p>`;
 }
 async function abrirGym(id) {
   const a = state.amigos;
@@ -3091,7 +3091,7 @@ const codigoClub = c => c.id.slice(0, 6).toUpperCase();
 const avatarClub = c => { const u = urlMedio(c.foto || ''); return u ? `<span class="ava" style="background:url(${u}) center/cover no-repeat"></span>` : avatar(c.nombre); };
 async function compartirClub(id) {
   const c = state.amigos.clubes.find(x => x.id === id), url = `${location.origin}${location.pathname}?club=${id}`;
-  const text = `Únete a ${c.nombre} en Ferrum. En Clubs, pon el código ${codigoClub(c)} o abre este enlace:`;
+  const text = `Únete a ${c.nombre} en GymClub. En Clubs, pon el código ${codigoClub(c)} o abre este enlace:`;
   try { if (navigator.share) { await navigator.share({title: c.nombre, text, url}); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invitación copiada', 'Pégala donde quieras'); } catch { toast(`Código ${codigoClub(c)}`, c.nombre); }
 }
@@ -3241,7 +3241,7 @@ function camposCuenta(tipo) {
 }
 /* recuperar cuentas: el correo gratis de Supabase no llega a los usuarios, así que el administrador pone una contraseña temporal */
 const ADMIN = 'c61a90cb-1fe2-4a4a-bd92-005937218ed9';
-const claveTemporal = () => `Ferrum-${Math.random().toString(36).slice(2, 6)}${Math.floor(Math.random() * 90 + 10)}`;
+const claveTemporal = () => `GymClub-${Math.random().toString(36).slice(2, 6)}${Math.floor(Math.random() * 90 + 10)}`;
 async function abrirErrores() {
   state.capa = {tipo: 'errores', lista: null}; pintarCapa();
   try { state.capa.lista = await pedir('errores?select=*&order=creado.desc&limit=60'); }
@@ -3531,8 +3531,8 @@ document.addEventListener('click', ev => {
     case 'ver-anio': abrirAnio(); break;
     case 'anio-paso': state.capa.paso = Math.max(0, state.capa.paso + +b.dataset.d); pintarCapa(); break;
     case 'anio-story': abrirStory(state.capa.d, 'bloque'); break;
-    case 'compartir-post': compartirEnlace('e', b.dataset.id, 'Mira este entreno en Ferrum'); break;
-    case 'compartir-perfil': compartirEnlace('u', b.dataset.u, `${b.dataset.u === cuenta.uid ? cuenta.nombre : nombreDe(b.dataset.u)} en Ferrum`); break;
+    case 'compartir-post': compartirEnlace('e', b.dataset.id, 'Mira este entreno en GymClub'); break;
+    case 'compartir-perfil': compartirEnlace('u', b.dataset.u, `${b.dataset.u === cuenta.uid ? cuenta.nombre : nombreDe(b.dataset.u)} en GymClub`); break;
     case 'ver-post': state.amigos.verAvisos = false; abrirPost(b.dataset.id); break;
     case 'volver-post': state.amigos.post = state.amigos.postVer = null; render(true); scrollTo(0, 0); break;
     case 'quedar': state.capa = {tipo: 'quedar'}; pintarCapa(); break;
@@ -3650,7 +3650,7 @@ document.addEventListener('click', ev => {
     case 'admin-abrir': abrirAdmin(); break;
     case 'admin-elegir': state.capa.sel = state.capa.lista[+b.dataset.i]; pintarCapa(); break;
     case 'admin-volver': state.capa.sel = null; pintarCapa(); break;
-    case 'admin-copiar': { const h = state.capa.hecho; navigator.clipboard?.writeText(`Ya puedes entrar en Ferrum con «Ya tengo cuenta».\nCorreo: ${h.correo}\nContraseña temporal: ${h.clave}\nCámbiala luego en Perfil → Cambiar contraseña.`).then(() => toast('Mensaje copiado', 'Pégalo por privado'), () => toast('No se ha copiado', 'Cópialo a mano')); break; }
+    case 'admin-copiar': { const h = state.capa.hecho; navigator.clipboard?.writeText(`Ya puedes entrar en GymClub con «Ya tengo cuenta».\nCorreo: ${h.correo}\nContraseña temporal: ${h.clave}\nCámbiala luego en Perfil → Cambiar contraseña.`).then(() => toast('Mensaje copiado', 'Pégalo por privado'), () => toast('No se ha copiado', 'Cópialo a mano')); break; }
     case 'club-compartir': compartirClub(b.dataset.id); break;
     case 'club-invitar-abrir': state.capa = {tipo: 'club-inv', id: b.dataset.id}; pintarCapa(); break;
     case 'club-invitar': invitarAlClub(state.capa.id, b.dataset.u); break;
