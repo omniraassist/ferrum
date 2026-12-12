@@ -1,6 +1,5 @@
 /* GymClub · stories: el resumen del entreno en 1080×1920 para subirlo a Instagram. */
 const ST = {W: 1080, H: 1920, M: 84, ARRIBA: 270, ABAJO: 1600}; /* entre ARRIBA y ABAJO no tapa nada la interfaz de Instagram */
-const MARCA = 'M11 40L22.4 2H34L22.6 40ZM37.4 2H64L60.4 14H33.8ZM32.200 19.400H53L49.400 31.400H28.600Z';
 const TINTA = '#0A0A0A', HUESO = '#FFFFFF', ROJO = '#0A0A0A';
 const PLANTILLAS = [
   {id: 'bloque', n: 'Cifra'},

@@ -64,7 +64,6 @@ const FAMILIAS = [
     i: '<path d="M17 14.200A6 6 0 1 1 10.2 6.200a4.8 4.8 0 0 0 6.8 8z"/>'},
 ];
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-const famPor = id => FAMILIAS.find(f => f.id === id);
 let emblemasMemo = {};
 /* [{f, v, grado, sig}] de una lista de sesiones; la mía se recuerda hasta que cambian */
 function emblemasDe(todas = state.sesiones) {
