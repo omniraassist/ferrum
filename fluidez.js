@@ -101,3 +101,34 @@ document.addEventListener('touchend', () => {
   if (d > 90) { h.style.transform = 'translate3d(0,110%,0)'; setTimeout(() => { if (state.capa) { state.capa = null; pintarCapa(); render(true); } }, 220); }
   else h.style.transform = '';
 });
+
+/* zoom con dos dedos en las fotos, como en Instagram: crece por encima de todo y vuelve a su sitio al soltar */
+document.addEventListener('gesturestart', e => e.preventDefault());
+let lupa = null;
+const dist2 = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), medio = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+document.addEventListener('touchstart', e => {
+  if (e.touches.length !== 2 || lupa) return;
+  const img = e.target.closest('.post-m img, .foto img, .rej img, .ver img, .pub-fs img');
+  if (!img || img.src.startsWith('data:')) return;
+  const r = img.getBoundingClientRect(), [mx, my] = medio(e.touches);
+  const velo = document.createElement('div'); velo.className = 'lupa-velo';
+  const c = img.cloneNode(); c.className = 'lupa';
+  Object.assign(c.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transformOrigin: `${mx - r.left}px ${my - r.top}px`});
+  document.body.append(velo, c); img.style.visibility = 'hidden';
+  lupa = {img, c, velo, d0: dist2(e.touches), m0: [mx, my]};
+}, {passive: true});
+document.addEventListener('touchmove', e => {
+  if (!lupa || e.touches.length !== 2) return;
+  e.preventDefault();
+  const k = Math.max(1, Math.min(4, dist2(e.touches) / lupa.d0)), [mx, my] = medio(e.touches);
+  lupa.c.style.transform = `translate3d(${mx - lupa.m0[0]}px,${my - lupa.m0[1]}px,0) scale(${k})`;
+  lupa.velo.style.opacity = Math.min(.85, (k - 1) * 1.2);
+}, {passive: false});
+const soltarLupa = e => {
+  if (!lupa || e.touches.length > 1) return;
+  const {img, c, velo} = lupa; lupa = null;
+  c.style.transition = velo.style.transition = 'transform .32s cubic-bezier(.22,1,.36,1),opacity .32s';
+  c.style.transform = ''; velo.style.opacity = 0;
+  setTimeout(() => { c.remove(); velo.remove(); img.style.visibility = ''; }, 330);
+};
+document.addEventListener('touchend', soltarLupa); document.addEventListener('touchcancel', soltarLupa);

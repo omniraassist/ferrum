@@ -629,8 +629,8 @@ html{scroll-behavior:auto}
 .fin-feed{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 20px}
 @media (prefers-reduced-motion: reduce){#cabeza,#tirar,.latido{transition:none!important;animation:none!important}}
 /* ---------- accesibilidad ---------- */
-/* se puede ampliar con dos dedos; el doble toque no amplía para que no choque con dar fuerza */
-html{touch-action:manipulation}
+/* la página no se amplía, como una app; las fotos sí, con dos dedos (fluidez.js) */
+html{touch-action:pan-x pan-y}
 :root{--faint:#737373}
 /* nada por debajo de 16 px en campos: iOS amplía la pantalla al escribir en ellos */
 input,select,textarea{font-size:max(16px,1em)}
@@ -676,3 +676,5 @@ a.fila-l{color:inherit;text-decoration:none}
 .metas-n label input{width:100%;min-height:48px;padding:0 10px;border:1px solid var(--line-2);border-radius:12px;font-weight:800;font-size:18px;color:var(--ink);background:#fff}
 .metas-n label span{font-size:12px}.metas-n .ghost{grid-column:1/-1}
 .frow .rt:has(.del){flex-direction:row;align-items:center;gap:6px}
+.lupa{position:fixed;z-index:70;object-fit:cover;pointer-events:none;will-change:transform;border-radius:0}
+.lupa-velo{position:fixed;inset:0;z-index:69;background:#000;opacity:0;pointer-events:none}
