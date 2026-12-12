@@ -51,6 +51,7 @@ function vistaFeed() {
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + avisoAnio() + tiraHoy();
   if (a.filtro === 'gym' && gymPor(miGym())) h += retoGym(gymPor(miGym()).id);
+  if (!a.filtro && a.gente && sigoA().length < 3) h += tiraSugeridos('Sigue a tu gente');
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
   const feed = a.feed?.filter(p => !p.privada);
   if (feed?.length) return h + feed.map(tarjetaPublicacion).join('') + (a.finFeed ? '<p class="fin-feed">Ya lo has visto todo</p>' : '<div id="mas-feed" class="empty esq" style="height:120px"></div>');
@@ -72,7 +73,7 @@ function vistaComunidad() {
   if (t === 'clubs') return h + listaClubes();
   if (t === 'rutinas') return h + listaRutinas();
   if (t === 'marcas') return h + (a.marcas ? busca('in-busca-rk', 'Buscar ejercicio', a.busca) + `<div id="rk-list">${listaClasificacion()}</div>` : '');
-  return h + busca('in-busca-gente', 'Buscar persona', a.buscaGente) + `<div id="gente-list">${listaGente()}</div><button class="ghost" style="width:100%;margin-top:14px" data-accion="compartir-app">Invitar amigos</button>`;
+  return h + tiraSugeridos() + busca('in-busca-gente', 'Buscar persona', a.buscaGente) + `<div id="gente-list">${listaGente()}</div><button class="ghost" style="width:100%;margin-top:14px" data-accion="compartir-app">Invitar amigos</button>`;
 }
 /* kilos de esta semana */
 function vistaClasif() {
@@ -292,7 +293,7 @@ function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
   return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${misGymsStaff().map(g => f('ver-panel', `Panel de ${esc(nombreGym(g))}`, 'Socios, avisos y reto del mes', `data-g="${esc(g)}"`)).join('')}${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda GymClub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
-    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
+    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
     <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">GymClub ${VERSION}</div>`;

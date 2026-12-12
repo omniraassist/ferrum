@@ -644,6 +644,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="panel.js"></script>
 <script src="retos.js"></script>
 <script src="fotosprogreso.js"></script>
+<script src="bienvenida.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -1153,7 +1154,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar'].includes(c.tipo) ? ' oscura' : ''}${['menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad'].includes(c.tipo) ? ' abajo' : ''}${c.tipo === 'publicar' ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar'].includes(c.tipo) ? ' oscura' : ''}${['menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1163,6 +1164,7 @@ function pintarCapa() {
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Tu privacidad, clara</b><span>Hemos escrito cómo guarda GymClub tus datos, quién los ve y cómo borrarlos, y las normas de la comunidad.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política y las normas</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
+  if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
   if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
   if (c.tipo === 'quedada') { el.innerHTML = capaQuedada(c); return; }
@@ -1732,7 +1734,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 86;
+const VERSION = 88;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1843,6 +1845,7 @@ async function cargarAmigos() {
     if (!red) reportarError(`cargar: ${e.code || ''} ${e.message}`, e.stack);
   }
   a.cargando = false; render(); seguirEnlace(); revisarPrivacidad();
+  if (tocaBienvenida() && !state.capa) { state.capa = {tipo: 'onb', paso: 0}; pintarCapa(); }
   /* mis marcas y mi resumen se suben aparte, y solo si han cambiado */
   subirMarcas().catch(e => reportarError(`marcas: ${e.message}`, e.stack));
 }
@@ -1914,7 +1917,7 @@ async function seguir(uid) {
   const a = state.amigos, yo = cuenta.uid, ya = sigoA().includes(uid);
   const antes = a.seg;
   a.seg = ya ? a.seg.filter(x => !(x.seguidor === yo && x.seguido === uid)) : [...a.seg, {seguidor: yo, seguido: uid}];
-  render();
+  render(); if (state.capa?.tipo === 'onb') pintarCapa();
   try {
     if (ya) await pedir(`seguimientos?seguidor=eq.${yo}&seguido=eq.${uid}`, {method: 'DELETE'});
     else await pedir('seguimientos', {method: 'POST', body: {seguidor: yo, seguido: uid}, prefer: 'return=minimal'});
@@ -3500,6 +3503,12 @@ document.addEventListener('click', ev => {
     case 'fp-limpiar': state.compara = []; render(true); break;
     case 'fp-comparar': state.capa = {tipo: 'comparar'}; pintarCapa(); break;
     case 'fp-borrar': if (!state.fpSeguro) { state.fpSeguro = true; render(true); break; } borrarFotoProgreso(state.compara[0]); break;
+    case 'onb-gym': { const g = b.dataset.g; if (idGym(miGym()) !== g) ponerMiGym(g); state.capa.paso = 1; pintarCapa(); break; }
+    case 'onb-sig': state.capa.paso++; pintarCapa(); break;
+    case 'onb-todos': { const l = state.capa.lista || []; l.forEach(u => { if (!sigoA().includes(u)) seguir(u); }); setTimeout(pintarCapa, 50); break; }
+    case 'onb-fin': ls.set('fr_onb', 1); state.capa = null; pintarCapa(); render(true); break;
+    case 'onb-entrenar': ls.set('fr_onb', 1); state.capa = null; pintarCapa(); state.vista = 'entreno'; state.inicio = 'libre'; render(true); scrollTo(0, 0); break;
+    case 'recordatorios': guardarAjustes({recordatorios: ajustes().recordatorios === 'no' ? 'si' : 'no'}); render(true); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
@@ -3808,6 +3817,7 @@ document.addEventListener('input', ev => {
   if (el.id === 'in-busca-rk') { state.amigos.busca = el.value; $('#rk-list').innerHTML = listaClasificacion(); return; }
   if (el.closest?.('.cm-form') && el.name === 'texto') { sugerirMenciones(el); return; }
   if (el.id === 'cmp-r') { $('#cmp-v').style.setProperty('--x', el.value + '%'); return; }
+  if (el.id === 'in-onb-gym') { state.capa.busca = el.value; const t = document.createElement('div'); t.innerHTML = capaBienvenida(state.capa); $('.onb-l').innerHTML = t.querySelector('.onb-l').innerHTML; return; }
   if (el.id === 'in-nutri') { state.nutriBusca = el.value; const t = document.createElement('div'); t.innerHTML = vistaNutri(); $('#rapidos').innerHTML = t.querySelector('#rapidos').innerHTML; const o = $('[data-form=comida] [name=nombre]'); if (o) o.value = el.value; return; }
   if (el.id === 'in-busca-prog') { state.buscaProg = el.value; $('#prog-list').innerHTML = listaProgreso(); return; }
   if (el.id === 'in-peso' || el.id === 'in-reps') {
