@@ -1102,3 +1102,123 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
 .pcal-k{margin-top:18px}
 @media (max-width:360px){.pcal-d{width:34px;height:34px;font-size:13.5px}}
 .ig-tabs{grid-template-columns:repeat(4,1fr)}
+
+/* =====================================================================
+   Brand board «Componentes v1»: hueso, tiza y negro; Brasa solo para logros.
+   Titulares ligeros, etiquetas en monoespaciada, botones en píldora.
+   ===================================================================== */
+:root{
+  --bg:#F2F1EC; --surface:#FBFAF7; --surface-2:#E4E2DB; --surface-3:#DAD8D0; --line:#DAD8D0; --line-2:#DAD8D0;
+  --ink:#111111; --muted:#6B6A66; --faint:#8F8D87; --acento:#111111; --acento-soft:rgba(17,17,17,.06); --on-acento:#FFFFFF;
+  --brasa:#FF4D2E; --error:#B3261E; --danger:#B3261E;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --r-s:8px; --r-m:14px; --r-l:20px; --r-xl:28px;
+}
+html,body{background:var(--bg)}
+body:has(#arranque)::before,#arranque{background:var(--bg)}
+#arranque b{font-family:var(--mono);font-weight:500;letter-spacing:0;text-transform:lowercase}
+/* tipografía: titulares ligeros y etiquetas en mono */
+:is(#arranque b,.alta h1,.an-b,.an-m,.an-r b,.an-t,.bien h1,.bien-w,.capa-txt b,.clasif-reto .v,.clasif-reto .yo .mk b,.cp-cta > b,.det h1,.emb-v .capa-txt b,.fi-h h2,.finh h2,.gym-hero h1,.hero h1,.ig-c b,.ig-dc b,.ig-top > span:first-child:empty + b,.ig-vacio b,.kpis b,.mstory b,.nivel-n b,.onb h1,.panel-h b,.pcal-h b,.peg > b,.peg-n b,.pf h1,.pf-n b,.pfh h1,.pg-hoy h2,.pg-k b,.pg-st b,.pos b,.post-n b,.pr-item .v,.prow .kg,.reto-g > b,.rk .v,.setrow .w,.stats .v,.step input,.sumrow .v,.tit,.toca h2,.tres b,.volu b){font-weight:500;letter-spacing:-.03em}
+:is(#cabeza,.agua b,.apuntar,.av-s,.ava,.ava.mas,.aviso-f b,.cal button,.capa-txt b,.card-h .r b,.card-h h2,.cm b,.cm-form button,.comida-t .label,.cp .bv b,.cp-port,.crear button,.datepill.nueva,.dd b,.det h1,.dias button,.disco,.empty b,.ex-t .nm,.ex.on .ex-t .nm,.fin-duelo,.finbtn,.first b,.frow .rt b,.frow .tt,.goal b,.google,.gym-sel-h h2,.hero h1,.hit .b,.hit .b .rl,.hn-h b,.hoytoca b,.hrow .s b,.hv-vis-h b,.ig-res b,.ig-top b,.last b,.metas-n label input,.nb-h b,.next h2,.pareja strong,.pcal-d.on,.peg-m,.persona .quien b,.pg-dia-h b,.post-enc .post-t,.post-h b,.post-t,.pr-h h4,.pr-item .v,.prow .kg,.rc b,.rec-top .nm,.ref b,.rep .w,.reto-f b,.rival-f span:last-child,.rival-h b,.rk .mid b,.rk .p,.rk .v,.search .go,.sec-h h2,.seguir,.setrow .w,.srow .tt,.stats .v,.step input,.sumrow .v,.sx h3,.tag,.toast b,h2){font-weight:600}
+.tit{font-size:34px;letter-spacing:-.035em}
+.label,.post-n small,.stats .label,.pg-k small,.kpis em,.cp-asi,.cp-cuenta,.pg-n,.peg-m,.sem-n,.tres .label,.ig-dc i,.pcal-s span,.cp-port,.av-t small,.pg-hoy .label,.toca .label,.hv-q small{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.post-n small,.pg-k small,.stats .label{font-size:10.5px}
+.num,.post-n b,.stats .v,.pg-k b,.kpis b,.ig-c b,.pcal-d{font-variant-numeric:tabular-nums}
+/* superficies: tarjetas tiza con borde fino */
+.card,.tile,.pg-dia,.pg-k,.kpis,.fila-l.biblio-e,.pg-mios,.comida-t,.aviso-gym{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l)}
+.pg-k span,.kpis > div{background:var(--surface)}
+.pg-k,.kpis{gap:1px;background:var(--line)}
+#cabeza,.tabs{background:var(--bg)}
+.av-f.nuevo{background:#E9E7E0}
+.av-f.nuevo .av-pila.dos .ava:last-child{box-shadow:0 0 0 2.5px #E9E7E0}
+.ig-pila .ava,.av-pila.dos .ava:last-child{box-shadow:0 0 0 2px var(--bg)}
+.hc-mas{box-shadow:0 0 0 2.5px var(--bg)}
+.cp-m.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.pcal-d.on.hoy{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.pg-sigo{background:var(--surface-2)}.pg-sigo .pg-barra{background:var(--bg)}
+.logger{background:var(--surface)}.logger .step{background:var(--bg)}
+.fp-mas{background:var(--surface)}
+.ahora .ava.mas{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.empty{color:var(--muted)}.empty b{color:var(--ink);font-weight:500;font-size:19px;letter-spacing:-.02em}
+/* botones: píldoras de 48 px como mínimo */
+.apuntar,.finbtn,.ghost,.suave,.seguir,.negro,.claro,.google,.cp-b,.hn-c{border-radius:999px}
+.apuntar,.finbtn,.ghost,.negro,.claro,.google{min-height:52px;font-weight:600}
+.apuntar,.negro,.seguir{background:var(--ink);color:#fff}
+.ghost,.finbtn,.suave,.seguir.ya{background:var(--surface-2);color:var(--ink)}
+.mini,.chip,.gchip,.datepill{border-radius:999px}
+.mini,.gchip.sm,.datepill{background:var(--surface-2);color:var(--ink)}
+.gchip[aria-pressed="true"],.mini[aria-pressed="true"]{background:var(--ink);color:#fff}
+.ig-acc > *{border-radius:999px}
+/* campos: tiza, borde línea, 48 px; activo en negro y error en rojo */
+.search,.campo,.crear input,.cm-form input,.nota-ej,.ed-set label,.ed-set select,.campos .gym-fila,.gym-fila,.pub-t{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);min-height:48px}
+.search{border-radius:999px;background:var(--surface-2);border-color:transparent}
+.search:focus-within{background:var(--surface);border-color:var(--ink)}
+.campo:focus,.crear input:focus,.cm-form input:focus,.nota-ej:focus,.pub-t:focus{border-color:var(--ink)}
+.campo[aria-invalid="true"],.campo.error{border-color:var(--error)}
+.pub-t{padding:14px 16px}
+.dias button{border-radius:999px;background:var(--surface-2)}
+.dias button[aria-pressed="true"]{background:var(--ink);color:#fff}
+/* contadores: fila piedra con − y + en círculo; el + en negro */
+.step-row button{border-radius:50%;background:var(--surface);color:var(--ink)}
+.step-row button:last-child{background:var(--ink);color:#fff}
+.step{background:var(--surface-2);border-radius:var(--r-m)}
+/* interruptor y segmentos */
+.interr{background:var(--surface-3)}.interr.on{background:var(--ink)}
+.seg,.rango,.chips3{background:var(--surface-2);border-radius:999px;padding:3px}
+.seg button,.rango button,.chips3 button{border-radius:999px;background:none}
+.seg button[aria-pressed="true"],.rango button[aria-pressed="true"],.chips3 button[aria-pressed="true"]{background:var(--ink);color:#fff}
+/* tarjeta negra para la acción del día */
+.toca,.pg-hoy,.sem-hoy{background:var(--ink);color:#fff;border-radius:var(--r-l)}
+.toca .claro,.pg-hoy .apuntar{background:var(--surface);color:var(--ink)}
+.pg-hoy h2,.toca h2{font-size:30px;font-weight:500;letter-spacing:-.035em}
+/* Brasa: solo para logros (récords, rachas, avisos nuevos, en directo) */
+.tag,.post-ex .tag,.pr-tag{background:var(--brasa);color:#fff;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px}
+.post-rec svg,.rk .corona,.pr-item .copa{color:var(--brasa)}
+.ib.dot::after,.dot::after{background:var(--brasa)!important}
+.ahora .esta .ava::before{background:var(--brasa)}
+.pg-dia .tag{background:var(--ink)}
+.cp-port{color:var(--brasa)}
+.hv-f.on svg{fill:var(--brasa);color:var(--brasa)}
+.hv-vf svg{fill:var(--brasa)}
+.pa.on svg{fill:var(--brasa);color:var(--brasa)}
+/* semana: círculos negros con check, vacíos con borde */
+.sem-d span{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--muted)}
+.sem-d .on{background:var(--ink);box-shadow:none;color:#fff}
+.sem-d .hoy:not(.on){box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
+/* barras de arriba: botón redondo piedra para volver y para más */
+.bv-b,.bv .ib,.cab .ib,.pf-b .ib{width:40px;height:40px;margin:0;border-radius:50%;background:var(--surface-2);display:grid;place-items:center}
+.bv-b svg,.bv .ib svg,.cab .ib svg{width:18px;height:18px}
+.ig-top .ib{background:var(--surface-2)}
+/* barra de pestañas: tiza, etiquetas mono y la activa en píldora negra */
+.tabbar{background:var(--surface)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid var(--line)}
+.tab{font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);gap:5px}
+.tab svg{width:44px;height:30px;padding:4px 11px;border-radius:999px;fill:none!important;stroke-width:1.8;transition:background-color .25s var(--suave),color .25s}
+.tab[aria-pressed="true"]{color:var(--ink);font-weight:600}
+.tab[aria-pressed="true"] svg{background:var(--ink);color:#fff;fill:none!important}
+/* aviso (toast): píldora negra */
+.toast{background:var(--ink);border-radius:var(--r-l)}
+/* hoja inferior tiza */
+.hoja,.hv-vis{background:var(--surface)}
+#capa:not(.oscura){background:rgba(17,17,17,.32)}
+#capa.entera:not(.oscura){background:var(--bg)}
+.pub{background:var(--bg)}
+/* perfil, listas y avisos */
+.pg-f,.fila-l,.persona,.av-f{border-color:var(--line)}
+.ig-dc{border-color:var(--line);background:var(--surface) content-box}
+.pcal-d.fut{color:#C9C6BD}
+.rej button,.cp-m,.av-img{background:var(--surface-2)}
+.post{background:var(--bg)}
+.post-acts,.post-top{border-color:var(--line)}
+.peg{background:var(--surface)}
+.peg-n{border-color:var(--line)}
+.kpis b,.pg-k b{font-size:26px}
+.ig-c small{color:var(--muted)}
+.av-s{font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cab.ini{align-items:flex-end;padding-top:14px;margin-bottom:6px}
+.cab.ini .tit{margin:6px 0 0;font-size:34px}
+.cab-b{display:flex;gap:8px;margin-bottom:2px}
+.cab-b .ib{position:relative}
+.ib.dot::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--surface-2)}
+.pg-mios{padding:14px 16px 8px}
+.fila-l.biblio-e{padding:12px 16px;margin-top:12px}
+.fila-l.biblio-e + .fila-l{padding:12px 16px;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l)}

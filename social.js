@@ -46,7 +46,8 @@ function vistaAmigos() {
 const avisoCuenta = () => cuenta.email ? '' : `<section class="next" style="margin:0 0 16px"><h2>Protege tu cuenta</h2><p>Pon un email y una contraseña. Conservas tu nombre y tus entrenos quedan a salvo si cambias de móvil.</p>${camposCuenta('proteger')}</section>`;
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos();
-  let h = `<header class="cab">${marcaSvg(24)}<button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></header><h1 class="tit">Inicio</h1>
+  const fechaHoy = new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'}).replace(/[,.]/g, '');
+  let h = `<header class="cab ini"><div><span class="label">${esc(fechaHoy)}</span><h1 class="tit">Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</h1></div><span class="cab-b"><button class="ib" data-vista="explorar" aria-label="Buscar gente">${ICON_SEARCH}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + avisoAnio() + tiraHoy();
