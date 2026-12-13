@@ -83,7 +83,7 @@ function cerrarHist() { state.capa = null; pintarCapa(); render(); }
 function pegatinaHtml(p, cls = '') {
   if (!p?.t) return '';
   const cifras = [[+p.vol ? fmt(Math.round(+p.vol)) : '', 'kg'], [+p.mins ? minutos(+p.mins) : '', 'duración'], [+p.series ? fmt(+p.series) : '', 'series']].filter(x => x[0]);
-  return `<div class="peg ${cls}"><span class="peg-m">GymClub${+p.rec ? ` · ${+p.rec === 1 ? 'récord' : `${+p.rec} récords`}` : ''}</span><b>${esc(String(p.t))}</b><span class="peg-n num">${cifras.map(([v, t]) => `<span><b>${v}</b><small>${t}</small></span>`).join('')}</span></div>`;
+  return `<div class="peg ${cls}"><span class="peg-m">gymclub${+p.rec ? ` · ${+p.rec === 1 ? 'récord' : `${+p.rec} récords`}` : ''}</span><b>${esc(String(p.t))}</b><span class="peg-n num">${cifras.map(([v, t]) => `<span><b>${v}</b><small>${t}</small></span>`).join('')}</span></div>`;
 }
 function capaHist(c) {
   const u = c.g[c.gi], l = histDe(u), h = l[c.si]; if (!h) return '';
@@ -147,7 +147,7 @@ function abrirNuevaHist() {
 function capaHistNueva(c) {
   const p = c.datos, elegir = (id, t, ic, extra = '') => `<label class="cp-b${id === 'in-hist-cam' ? ' cam' : ''}">${ic}<span>${t}</span><input id="${id}" class="fileinp" type="file" accept="image/*,video/*" ${extra}></label>`;
   const media = c.url ? (c.video ? `<video src="${c.url}" muted playsinline autoplay loop></video>` : `<img src="${c.url}" alt="Tu historia">`)
-    : `<div class="hn-vacio"><span class="cp-marca">GymClub</span><div class="cp-cta"><b>Tu día,<br>en una<br>historia.</b><span>Una foto o un vídeo que dura 24 horas. Con tu entreno encima, si quieres.</span><div class="cp-bs">${elegir('in-hist', 'Galería', ICON_GALERIA)}${elegir('in-hist-cam', 'Cámara', ICON_CAM_B, 'capture="environment"')}</div></div></div>`;
+    : `<div class="hn-vacio"><span class="cp-marca">${marcaSvg(19)}</span><div class="cp-cta"><b>Tu día,<br>en una<br>historia.</b><span>Una foto o un vídeo que dura 24 horas. Con tu entreno encima, si quieres.</span><div class="cp-bs">${elegir('in-hist', 'Galería', ICON_GALERIA)}${elegir('in-hist-cam', 'Cámara', ICON_CAM_B, 'capture="environment"')}</div></div></div>`;
   return `<div class="hn"><header class="hn-h"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Tu historia</b><button class="claro" data-accion="hist-subir" ${c.url && !c.enviando ? '' : 'disabled'}>${c.enviando ? 'Subiendo…' : 'Compartir'}</button></header>
     <div class="hn-v">${media}${c.url && c.peg && p ? pegatinaHtml(p, 'en-hist') : ''}</div>
     ${c.url ? `<div class="hn-op">${p ? `<button class="hn-t" role="switch" aria-checked="${!!c.peg}" data-accion="hist-peg"><span><b>Pegatina del entreno</b><small>${esc(p.t)}${p.hoy ? ', hoy' : ''}</small></span><i class="interr${c.peg ? ' on' : ''}"></i></button>` : ''}

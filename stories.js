@@ -1,6 +1,6 @@
 /* GymClub · stories: el resumen del entreno en 1080×1920 para subirlo a Instagram. */
 const ST = {W: 1080, H: 1920, M: 84, ARRIBA: 270, ABAJO: 1600}; /* entre ARRIBA y ABAJO no tapa nada la interfaz de Instagram */
-const TINTA = '#0A0A0A', HUESO = '#FFFFFF', ROJO = '#0A0A0A';
+const TINTA = '#111111', HUESO = '#F2F1EC', ROJO = '#FF4D2E';
 const PLANTILLAS = [
   {id: 'bloque', n: 'Cifra'},
   {id: 'ticket', n: 'Ticket'},
@@ -67,24 +67,30 @@ function partir(x, s, max, t, w, n, tr = 0) {
   if (out.length > n) { out.length = n; out[n - 1] = out[n - 1].replace(/.{0,2}$/, '…'); }
   return out;
 }
-function marca(x, X, Y, alto, c, centro) { txt(x, 'GYMCLUB', X, Y + alto * .86, {t: alto * 1.1, w: 900, c, ls: -.06, a: centro ? 'center' : 'left'}); }
+/* logo nuevo: «gymclub.» con el punto en Brasa */
+function marca(x, X, Y, alto, c, centro) {
+  const t = alto * 1.15, ops = {t, w: 600, c, ls: -.045};
+  x.font = `600 ${t}px "Inter Tight", system-ui, sans-serif`; if ('letterSpacing' in x) x.letterSpacing = `${-.045 * t}px`;
+  const ancho = x.measureText('gymclub').width + t * .3, X0 = centro ? X - ancho / 2 : X;
+  txt(x, 'gymclub', X0, Y + alto * .86, ops); txt(x, '.', X0 + ancho - t * .3, Y + alto * .86, {...ops, c: ROJO});
+}
 const raya = (x, X, Y, W, c, g = 2) => { x.fillStyle = c; x.fillRect(X, Y, W, g); };
 function cabezaSt(x, d, t) { marca(x, ST.M, 100, 50, t.ink); txt(x, d.cuando, ST.W - ST.M, 139, {t: 34, w: 500, c: t.suave, a: 'right', max: 640}); }
 function filaCifras(x, lista, Y, c, suave, X = ST.M, W = ST.W - 2 * ST.M) {
   const paso = W / lista.length;
-  lista.forEach(([k, v], i) => { txt(x, k, X + i * paso, Y, {t: 32, c: suave}); txt(x, v, X + i * paso, Y + 70, {t: 62, w: 800, c, ls: -.05, max: paso - 28}); });
+  lista.forEach(([k, v], i) => { txt(x, k, X + i * paso, Y, {t: 32, c: suave}); txt(x, v, X + i * paso, Y + 70, {t: 62, w: 600, c, ls: -.05, max: paso - 28}); });
 }
 
 /* ---------- plantillas: solo el dibujo, sin fondo. Se pintan en una capa transparente y luego se recorta o se pone encima de un color ---------- */
 const DIBUJO = {
   bloque(x, d, t) {
     cabezaSt(x, d, t);
-    txt(x, d.titulo, ST.M, 262, {t: 56, w: 800, c: t.ink, ls: -.04, max: 912});
-    txt(x, d.vol ? miles(d.vol) : fmt(d.series), ST.M - 12, 548, {t: 330, w: 800, c: t.ink, ls: -.065, max: 924});
+    txt(x, d.titulo, ST.M, 262, {t: 56, w: 600, c: t.ink, ls: -.04, max: 912});
+    txt(x, d.vol ? miles(d.vol) : fmt(d.series), ST.M - 12, 548, {t: 330, w: 600, c: t.ink, ls: -.065, max: 924});
     txt(x, d.vol ? 'kilos movidos' : 'series', ST.M, 630, {t: 46, w: 500, c: t.suave});
     const cosa = d.vol ? enCosas(d.vol) : '';
     let Y = 700;
-    if (cosa) { const l = partir(x, `Es como levantar ${cosa}.`, 912, 76, 600, 2, -.03); Y = 762; l.forEach((v, i) => txt(x, v, ST.M, Y + i * 86, {t: 76, w: 900, c: t.acento, ls: -.05, max: 912})); Y += l.length * 86; }
+    if (cosa) { const l = partir(x, `Es como levantar ${cosa}.`, 912, 76, 600, 2, -.03); Y = 762; l.forEach((v, i) => txt(x, v, ST.M, Y + i * 86, {t: 76, w: 600, c: t.acento, ls: -.05, max: 912})); Y += l.length * 86; }
     raya(x, ST.M, Y, 912, t.linea);
     filaCifras(x, cifras({...d, vol: 0}), Y + 64, t.ink, t.suave);
     if (d.usuario) txt(x, d.usuario, ST.M, Y + 218, {t: 36, w: 500, c: t.suave});
@@ -118,7 +124,7 @@ const DIBUJO = {
   },
   musculos(x, d, t) {
     cabezaSt(x, d, t);
-    txt(x, d.titulo, ST.M - 4, 276, {t: 92, w: 800, c: t.ink, ls: -.05, max: 912});
+    txt(x, d.titulo, ST.M - 4, 276, {t: 92, w: 600, c: t.ink, ls: -.05, max: 912});
     const alto = 760, an = alto * 164 / 396;
     x.save(); x.shadowColor = 'transparent';
     pintarFigura(x, d.musculos, 'frente', 540 - an - 24, 330, alto, t.fig); pintarFigura(x, d.musculos, 'espalda', 540 + 24, 330, alto, t.fig);
@@ -131,21 +137,21 @@ const DIBUJO = {
   },
   pegatina(x, d, t) {
     let y = 120;
-    txt(x, d.titulo, 540, y, {t: 54, w: 800, a: 'center', c: t.ink, max: 820, ls: -.04}); y += 100;
-    for (const [k, v] of cifras(d)) { txt(x, k, 540, y, {t: 38, w: 500, a: 'center', c: t.suave}); txt(x, v, 540, y + 92, {t: 100, w: 800, a: 'center', c: t.ink, ls: -.05, max: 900}); y += 184; }
+    txt(x, d.titulo, 540, y, {t: 54, w: 600, a: 'center', c: t.ink, max: 820, ls: -.04}); y += 100;
+    for (const [k, v] of cifras(d)) { txt(x, k, 540, y, {t: 38, w: 500, a: 'center', c: t.suave}); txt(x, v, 540, y + 92, {t: 100, w: 600, a: 'center', c: t.ink, ls: -.05, max: 900}); y += 184; }
     marca(x, 540, y + 10, 56, t.ink, true);
   },
 };
 
 /* ---------- fondo y tono ---------- */
 /* los cuatro primeros son los de la marca */
-const FONDOS = [['#0A0A0A', 'Negro'], ['#FFFFFF', 'Blanco'], ['reticula', 'Retícula'], ['#EDEDED', 'Gris'], ['#D9604C', 'Rojo'], ['#1F3D2E', 'Verde'], ['#1D2B4A', 'Azul'], ['#6B2737', 'Granate'], ['#D9B48F', 'Arena'], ['#E6B8B7', 'Rosa'], ['#DDF3A2', 'Lima']];
+const FONDOS = [['#111111', 'Negro'], ['#F2F1EC', 'Hueso'], ['reticula', 'Retícula'], ['#FF4D2E', 'Brasa'], ['#E4E2DB', 'Piedra'], ['#1F3D2E', 'Verde'], ['#1D2B4A', 'Azul'], ['#6B2737', 'Granate'], ['#D9B48F', 'Arena'], ['#E6B8B7', 'Rosa'], ['#DDF3A2', 'Lima']];
 const luz = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const contraste = (a, b) => { const [p, q] = [luz(a), luz(b)].sort((m, n) => n - m); return (p + .05) / (q + .05); };
 function tonosDe(fondo, letras) {
-  if (fondo === 'reticula') fondo = '#FFFFFF';
+  if (fondo === 'reticula') fondo = '#F2F1EC';
   const claro = fondo ? contraste('#FFFFFF', fondo) >= contraste(TINTA, fondo) : letras !== 'negro', v = claro ? '255,255,255' : '18,18,18';
-  const acento = claro ? '#FFFFFF' : TINTA, al = fondo ? [.7, .26, .13, .22] : [.9, .5, .3, .48];
+  const acento = String(fondo).toUpperCase() === ROJO ? (claro ? '#FFFFFF' : TINTA) : ROJO, al = fondo ? [.7, .26, .13, .22] : [.9, .5, .3, .48];
   return {claro, ink: claro ? '#FFFFFF' : TINTA, suave: `rgba(${v},${al[0]})`, linea: `rgba(${v},${al[1]})`, acento, fig: {cuerpo: `rgba(${v},${al[2]})`, musculo: `rgba(${v},${al[3]})`, activo: acento}};
 }
 /* caja de lo pintado */
@@ -156,7 +162,7 @@ function cajaTinta(x, W, H) {
 }
 /* sin fondo: el dibujo recortado en PNG transparente. Con fondo: 1080×1920 entero */
 async function lienzoStory(tpl, d, {fondo = '', letras = 'blanco', ancho = 0} = {}) {
-  await Promise.all(['500 40px "Inter Tight"', '800 40px "Inter Tight"', '900 40px "Inter Tight"'].map(f => document.fonts?.load(f).catch(() => {})));
+  await Promise.all(['500 40px "Inter Tight"', '600 40px "Inter Tight"', '700 40px "Inter Tight"'].map(f => document.fonts?.load(f).catch(() => {})));
   const t = tonosDe(fondo, letras), capa = document.createElement('canvas'); capa.width = ST.W; capa.height = ST.H;
   const x = capa.getContext('2d', {willReadFrequently: true}); x.textBaseline = 'alphabetic';
   if (!fondo && t.claro) { x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
@@ -166,8 +172,8 @@ async function lienzoStory(tpl, d, {fondo = '', letras = 'blanco', ancho = 0} = 
     const e = ancho ? ancho / (k.w + 2 * m) : 1; cv.width = Math.round((k.w + 2 * m) * e); cv.height = Math.round((k.h + 2 * m) * e);
     z.drawImage(capa, k.X, k.Y, k.w, k.h, m * e, m * e, k.w * e, k.h * e);
   } else {
-    cv.width = ST.W; cv.height = ST.H; z.fillStyle = fondo === 'reticula' ? '#FFFFFF' : fondo; z.fillRect(0, 0, ST.W, ST.H);
-    if (fondo === 'reticula') { z.fillStyle = '#EDEDED'; for (let q = 0; q <= ST.W; q += 54) z.fillRect(q, 0, 2, ST.H); for (let q = 0; q <= ST.H; q += 54) z.fillRect(0, q, ST.W, 2); }
+    cv.width = ST.W; cv.height = ST.H; z.fillStyle = fondo === 'reticula' ? '#F2F1EC' : fondo; z.fillRect(0, 0, ST.W, ST.H);
+    if (fondo === 'reticula') { z.fillStyle = '#DAD8D0'; for (let q = 0; q <= ST.W; q += 54) z.fillRect(q, 0, 2, ST.H); for (let q = 0; q <= ST.H; q += 54) z.fillRect(0, q, ST.W, 2); }
     const hueco = ST.ABAJO - ST.ARRIBA + 60, e = Math.min(1, hueco / k.h);
     z.drawImage(capa, k.X, k.Y, k.w, k.h, (ST.W - k.w * e) / 2, ST.ARRIBA - 30 + (hueco - k.h * e) / 2, k.w * e, k.h * e);
   }
