@@ -46,6 +46,18 @@ function avisoAnio() {
   return `<button class="banda" data-accion="ver-anio"><span><b>Tu ${a}</b><small>Tu año en el gimnasio, resumido</small></span>${ICON_RIGHT}</button>`;
 }
 
+/* informe del mes: la primera semana de cada mes, tu mes anterior listo para la story */
+function tarjetaMes() {
+  const d = +hoy.slice(8), fin = sumarDias(hoy.slice(0, 8) + '01', -1), ini = fin.slice(0, 8) + '01', clave = fin.slice(0, 7);
+  if (d > 7 || ls.get('fr_mes', '') === clave) return '';
+  const ss = state.sesiones.filter(s => conSets(s) && s.fecha >= ini && s.fecha <= fin);
+  if (ss.length < 3) return '';
+  const st = ss.map(statsSesion), vol = st.reduce((a, x) => a + x.vol, 0), recs = ss.reduce((a, s) => a + nRecords(s), 0), mes = MESES[+fin.slice(5, 7) - 1];
+  return `<section class="mes-b"><div class="mes-h"><span class="label">Tu ${mes}</span><button class="mes-x" data-accion="mes-no" data-m="${clave}" aria-label="Ahora no">${ICON_X}</button></div>
+    <b class="num">${ss.length} <span>entrenos</span></b><small class="num">${fmt(Math.round(vol))} kg movidos${recs ? ` · ${recs} ${recs === 1 ? 'récord' : 'récords'}` : ''}</small>
+    <button class="claro" data-accion="mes-story" data-m="${clave}">Crear la story de ${mes}</button></section>`;
+}
+
 /* ---------- reto del gimnasio: los kilos del mes de todos sus miembros ---------- */
 const METAS_GYM = [1e5, 25e4, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7, 2e7, 5e7];
 const volMes = () => Math.round(state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha.startsWith(hoy.slice(0, 7))).reduce((a, s) => a + statsSesion(s).vol, 0));

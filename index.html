@@ -1755,7 +1755,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 110;
+const VERSION = 111;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3674,6 +3674,8 @@ document.addEventListener('click', ev => {
     case 'quitar-meta': ls.set('fr_metas', metasFuerza().filter((_, i) => i !== +b.dataset.i)); render(true); break;
     case 'ver-club': abrirClub(b.dataset.id); break;
     case 'ver-resumen': abrirResumen('semana'); break;
+    case 'mes-story': ls.set('fr_mes', b.dataset.m); abrirResumen('mesant'); render(); break;
+    case 'mes-no': ls.set('fr_mes', b.dataset.m); render(true); break;
     case 'resumen-tipo': abrirResumen(b.dataset.t); break;
     case 'resumen-compartir': compartirResumen(); break;
     case 'errores-abrir': abrirErrores(); break;

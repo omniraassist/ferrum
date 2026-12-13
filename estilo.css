@@ -1440,3 +1440,12 @@ button.frow{width:100%;text-align:left}
 .av-sol > span:nth-child(2){flex:1;display:grid}.av-sol b{font-weight:600}.av-sol small{font-size:13px;color:var(--muted)}
 .av-sol i{font-style:normal;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--brasa);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center}
 .sol-b{display:flex;gap:6px}.sol-b .seguir{min-height:36px;padding:0 12px;font-size:13px}
+/* informe del mes */
+.mes-b{display:grid;gap:4px;margin:0 0 16px;padding:18px 20px 20px;border-radius:var(--r-l);background:var(--brasa);color:#fff}
+.mes-h{display:flex;justify-content:space-between;align-items:center}
+.mes-b .label{color:rgba(255,255,255,.88)}
+.mes-x{display:grid;place-items:center;width:36px;height:36px;margin:-8px -10px -8px 0;color:#fff}
+.mes-b > b{font-size:56px;line-height:.95;font-weight:500;letter-spacing:-.04em}
+.mes-b > b span{font-size:20px;letter-spacing:-.02em}
+.mes-b > small{font-size:14px;color:rgba(255,255,255,.9);margin-bottom:12px}
+.mes-b .claro{background:#fff;color:var(--ink);min-height:48px}

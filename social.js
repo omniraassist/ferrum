@@ -59,7 +59,7 @@ function vistaFeed() {
   let h = `<header class="cab ini"><div><span class="label">${esc(fechaHoy)}</span><h1 class="tit">Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</h1></div><span class="cab-b"><button class="ib" data-vista="explorar" aria-label="Buscar gente">${ICON_SEARCH}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
-  h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + tarjetaCuerpo() + avisoAnio() + tiraHoy();
+  h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + tarjetaCuerpo() + tarjetaMes() + avisoAnio() + tiraHoy();
   if (a.filtro === 'gym' && gymPor(miGym())) h += retoGym(gymPor(miGym()).id);
   if (!a.filtro && a.gente && sigoA().length < 3) h += tiraSugeridos('Sigue a tu gente');
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;

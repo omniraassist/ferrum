@@ -30,9 +30,11 @@ function resumirSesiones(ss) {
 function datosResumen(tipo) {
   if (tipo === 'anio') return datosAnio();
   let desde = tipo === 'mes' ? hoy.slice(0, 8) + '01' : lunesDe(hoy), hasta = hoy;
+  /* el mes anterior completo, para el informe de principio de mes */
+  if (tipo === 'mesant') { hasta = sumarDias(hoy.slice(0, 8) + '01', -1); desde = hasta.slice(0, 8) + '01'; tipo = 'mes'; }
   const en = () => state.sesiones.filter(s => conSets(s) && s.fecha >= desde && s.fecha <= hasta);
   /* recién empezada la semana o el mes, se enseña el anterior: un resumen a cero no se comparte */
-  if (!en().length) { hasta = sumarDias(desde, -1); desde = tipo === 'mes' ? hasta.slice(0, 8) + '01' : lunesDe(hasta); }
+  if (!en().length && hasta === hoy) { hasta = sumarDias(desde, -1); desde = tipo === 'mes' ? hasta.slice(0, 8) + '01' : lunesDe(hasta); }
   const ss = en(), d = resumirSesiones(ss);
   const mes = parseISO(desde).toLocaleDateString('es-ES', {month: 'long'});
   return {res: tipo, titulo: tipo === 'mes' ? `Mi ${mes}` : 'Mi semana', cuando: tipo === 'mes' ? `${ss.length} ${ss.length === 1 ? 'entreno' : 'entrenos'}` : `${fechaCorta(desde)} – ${fechaCorta(sumarDias(desde, 6))}`, usuario: miArroba(), ...d};
