@@ -874,7 +874,7 @@ function render(forzar) {
   renderPendiente = false;
   miNivel = 0;
   for (const v of ['amigos', 'explorar', 'entreno', 'records', 'yo']) $('#tab-' + v).setAttribute('aria-pressed', state.vista === v);
-  $('#tab-amigos').classList.toggle('dot', avisosNuevos() > 0);
+  $('#tab-amigos').classList.toggle('dot', avisosNuevos() + (state.amigos.solic?.length || 0) > 0);
   requestAnimationFrame(aplicarPliegues);
   const lado = $('.historias')?.scrollLeft;
   const html = state.vista === 'entreno' ? vistaEntreno() : state.vista === 'records' ? vistaRecords() : state.vista === 'yo' ? vistaYo() : vistaAmigos(), ahora = datosPantalla();
@@ -1162,7 +1162,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1176,6 +1176,7 @@ function pintarCapa() {
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
   if (c.tipo === 'seg') { el.innerHTML = capaSeguidores(c); return; }
   if (c.tipo === 'cal-dia') { el.innerHTML = capaCalDia(c); return; }
+  if (c.tipo === 'solic') { el.innerHTML = capaSolicitudes(); return; }
   if (c.tipo === 'hist') { el.innerHTML = capaHist(c); return; }
   if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); return; }
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
@@ -1754,7 +1755,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 109;
+const VERSION = 110;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1835,8 +1836,8 @@ async function cargarAmigos() {
     /* primero lo que se ve al abrir: el feed y quién es quién, todo a la vez */
     const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
       pedir(consultaFeed()),
-      pedir('seguimientos?select=seguidor,seguido&limit=5000'),
-      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre&limit=500').catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
+      pedir('seguimientos?select=seguidor,seguido,aceptado&limit=5000').catch(() => pedir('seguimientos?select=seguidor,seguido&limit=5000')),
+      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada&order=nombre&limit=500').catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre&limit=500')).catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
       pedir('bloqueos?select=*').catch(() => []),
       pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
@@ -1877,7 +1878,7 @@ async function cargarAvisos() {
   const [fz, cm, sg] = await Promise.all([
     pedir(`fuerzas?select=creado,usuario,perfiles(nombre),${pub}&publicaciones.usuario=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=60`),
     pedir(`comentarios?select=creado,usuario,texto,perfiles!comentarios_usuario_fkey(nombre),${pub}&publicaciones.usuario=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=30`),
-    pedir(`seguimientos?select=creado,seguidor,perfiles!seguimientos_seguidor_fkey(nombre)&seguido=eq.${u}&order=creado.desc&limit=30`),
+    pedir(`seguimientos?select=creado,seguidor,perfiles!seguimientos_seguidor_fkey(nombre)&seguido=eq.${u}&aceptado=eq.true&order=creado.desc&limit=30`).catch(() => pedir(`seguimientos?select=creado,seguidor,perfiles!seguimientos_seguidor_fkey(nombre)&seguido=eq.${u}&order=creado.desc&limit=30`)),
   ]);
   const fotos = new Map([...fz, ...cm].map(x => [x.publicaciones?.id, foto(x.publicaciones)]));
   let l = [
@@ -1907,6 +1908,7 @@ async function cargarAvisos() {
     l.push(...hf.map(x => ({t: Date.parse(x.fuerza_en), k: 'hfuerza', uid: x.usuario, nombre: x.perfiles?.nombre, img: x.historias?.ruta, hist: true})));
   }
   a.avisos = l.filter(x => x.t).sort((x, y) => y.t - x.t).slice(0, 80);
+  a.solic = await pedir(`seguimientos?select=seguidor,creado,perfiles!seguimientos_seguidor_fkey(nombre)&seguido=eq.${u}&aceptado=eq.false&order=creado.desc&limit=100`).catch(() => []);
 }
 const avisosNuevos = () => { const v = ls.get('fr_avisos_visto', 0); return state.amigos.avisos.filter(x => x.t > v).length; };
 const postsDe = id => [...(state.amigos.feed || []), ...(state.amigos.perfilPosts || []), ...(state.amigos.clubPosts || []), ...(state.amigos.gymPosts || []), ...(state.amigos.yoPosts || []), ...(state.amigos.postVer || [])].filter(x => String(x.id) === id);
@@ -1943,7 +1945,8 @@ async function borrarComentario(id, cid) {
 async function seguir(uid) {
   const a = state.amigos, yo = cuenta.uid, ya = sigoA().includes(uid);
   const antes = a.seg;
-  a.seg = ya ? a.seg.filter(x => !(x.seguidor === yo && x.seguido === uid)) : [...a.seg, {seguidor: yo, seguido: uid}];
+  a.seg = ya ? a.seg.filter(x => !(x.seguidor === yo && x.seguido === uid)) : [...a.seg, {seguidor: yo, seguido: uid, aceptado: !a.gente?.find(g => g.id === uid)?.privada}];
+  if (!ya && a.gente?.find(g => g.id === uid)?.privada) toast('Solicitud enviada', 'Verás sus entrenos cuando te acepte');
   render(); if (state.capa?.tipo === 'onb') pintarCapa();
   try {
     if (ya) await pedir(`seguimientos?seguidor=eq.${yo}&seguido=eq.${uid}`, {method: 'DELETE'});
@@ -2709,8 +2712,8 @@ const interiorGym = (t, vacio) => {
 };
 function botonSeguir(uid) {
   if (uid === cuenta.uid) return '';
-  const ya = sigoA().includes(uid);
-  return `<button class="seguir${ya ? ' ya' : ''}" data-accion="seguir" data-u="${esc(uid)}">${ya ? 'Siguiendo' : 'Seguir'}</button>`;
+  const f = state.amigos.seg.find(x => x.seguidor === cuenta.uid && x.seguido === uid), ya = !!f, pend = f && f.aceptado === false;
+  return `<button class="seguir${ya ? ' ya' : ''}" data-accion="seguir" data-u="${esc(uid)}">${pend ? 'Solicitado' : ya ? 'Siguiendo' : 'Seguir'}</button>`;
 }
 const ICON_COPA = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v5M8 20h8"/></svg>`;
 /* corona: mejor 1RM de cada ejercicio. Leyenda: más series en 90 días */
@@ -2723,8 +2726,8 @@ function lideres() {
   return {coronas: [...coronas.values()], leyendas: [...leyendas.values()]};
 }
 function vistaAvisos() {
-  const a = state.amigos, visto = a.vistoAntes || 0, h = barraVolver('volver-avisos', 'Avisos');
-  if (!a.avisos.length) return h + `<div class="empty ig-vacio">${ICON_CAM_V}<b>Sin avisos</b>Aquí verás quién te da fuerza, te comenta o te sigue.</div>`;
+  const a = state.amigos, visto = a.vistoAntes || 0, h = barraVolver('volver-avisos', 'Avisos') + (a.solic?.length ? `<button class="av-sol" data-accion="ver-solic"><span class="av-pila${a.solic.length > 1 ? ' dos' : ''}">${a.solic.slice(0, 2).map(x => avatar(x.perfiles?.nombre || 'A', x.seguidor)).join('')}</span><span><b>Solicitudes de seguimiento</b><small>${esc(a.solic[0].perfiles?.nombre || 'Alguien')}${a.solic.length > 1 ? ` y ${a.solic.length - 1} más` : ''}</small></span><i class="num">${a.solic.length}</i>${ICON_RIGHT}</button>` : '');
+  if (!a.avisos.length && !a.solic?.length) return h + `<div class="empty ig-vacio">${ICON_CAM_V}<b>Sin avisos</b>Aquí verás quién te da fuerza, te comenta o te sigue.</div>`;
   /* fuerza a un mismo entreno (o a tus historias) se agrupa por tramo de fechas, como en Instagram */
   const ahora = new Date(), d0 = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()).getTime();
   const tramo = t => t >= d0 ? 'Hoy' : t >= d0 - 6 * 864e5 ? 'Esta semana' : t >= d0 - 30 * 864e5 ? 'Este mes' : 'Antes';
@@ -3750,6 +3753,9 @@ document.addEventListener('click', ev => {
     case 'denunciar': state.capa = null; pintarCapa(); denunciarMedio(b.dataset.m); break;
     case 'borrar-comentario': borrarComentario(b.dataset.id, b.dataset.c); break;
     case 'seguir': seguir(b.dataset.u); break;
+    case 'ver-solic': state.capa = {tipo: 'solic'}; pintarCapa(); break;
+    case 'solic': responderSolicitud(b.dataset.u, b.dataset.r === '1'); break;
+    case 'cuenta-privada': cambiarPrivada(); break;
     case 'perfil': if (state.capa?.tipo === 'seg') { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
     case 'volver-perfil': state.amigos.perfil = state.amigos.perfilPosts = null; render(true); break;
     case 'ver-avisos':

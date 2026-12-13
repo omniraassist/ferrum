@@ -54,7 +54,7 @@ function vistaAmigos() {
 }
 const avisoCuenta = () => cuenta.email ? '' : `<section class="next" style="margin:0 0 16px"><h2>Protege tu cuenta</h2><p>Pon un email y una contraseña. Conservas tu nombre y tus entrenos quedan a salvo si cambias de móvil.</p>${camposCuenta('proteger')}</section>`;
 function vistaFeed() {
-  const a = state.amigos, n = avisosNuevos();
+  const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
   const fechaHoy = (f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/,/g, ''));
   let h = `<header class="cab ini"><div><span class="label">${esc(fechaHoy)}</span><h1 class="tit">Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</h1></div><span class="cab-b"><button class="ib" data-vista="explorar" aria-label="Buscar gente">${ICON_SEARCH}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
@@ -502,13 +502,13 @@ function logrosPerfil(uid, propio, n) {
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
-  const seg = k => a.seg.filter(x => x[k] === uid).length, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
+  const seg = k => a.seg.filter(x => x[k] === uid && x.aceptado !== false).length, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
   const nses = propio ? state.sesiones.filter(conSets).length : (+g?.resumen?.ses || (posts ? posts.length : "–")), dentro = !!a.perfil, tab = state.perfTab || ((posts || []).some(p => p.medios?.length) ? 'fotos' : 'act');
   const pareja = !propio && a.parejasOk ? a.parejas.find(x => otroDe(x) === uid) : null;
   const arroba = propio ? (g?.arroba || '') : g?.arroba || '', progs = (PG.lista || []).filter(x => x.autor === uid && x.publicado), entr = esEntrenadorUid(uid);
   const racha = propio ? rachaSemanas() : +g?.resumen?.racha || 0;
   /* «le siguen»: gente a la que sigues que también sigue a este perfil */
-  const mutuos = propio ? [] : sigoA().filter(x => x !== uid && a.seg.some(s => s.seguidor === x && s.seguido === uid));
+  const mutuos = propio ? [] : sigoA().filter(x => x !== uid && a.seg.some(s => s.seguidor === x && s.seguido === uid && s.aceptado !== false));
   const gymP = g?.gimnasio ? gymPor(g.gimnasio) : null;
   const cifra = (v, t, acc) => `<button class="ig-c" ${acc}><b class="num">${v}</b><small>${t}</small></button>`;
   let h = `<header class="bv pf-b ig-top">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b>${esc(arroba || nombre)}${entr ? ICON_VERIF : ''}</b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>
@@ -525,6 +525,8 @@ function vistaPerfil(uid, propio) {
     </section>
     ${progs.length ? `<button class="pf-pg" data-accion="${progs.length === 1 ? 'pg-ver' : 'pg-de'}" data-id="${esc(progs[0].id)}" data-u="${esc(uid)}"><span><b>${progs.length === 1 ? esc(progs[0].titulo) : `${progs.length} programas`}</b><small>${progs.length === 1 ? `Programa de ${progs[0].semanas} semanas` : 'Planes para seguir día a día'}</small></span>${ICON_RIGHT}</button>` : ''}
     <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['cal', ICON_CAL, 'Calendario'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas']].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}" aria-label="${t}">${ic}</button>`).join('')}</div>`;
+  const cerrado = !propio && g?.privada && !a.seg.some(x => x.seguidor === cuenta.uid && x.seguido === uid && x.aceptado !== false);
+  if (cerrado) return h.replace(/<div class="ig-tabs"[\s\S]*$/, '') + `<div class="priv">${ICON_CANDADO_G}<b>Esta cuenta es privada</b><span>Síguela para ver sus entrenos, fotos y su calendario.</span></div>`;
   if (tab === 'cal') return h + calendarioPerfil(uid, propio, racha);
   if (tab === 'fotos') {
     const den = ls.get('fr_denunciados', []), ps = (posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
@@ -546,16 +548,39 @@ function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
   return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${misGymsStaff().map(g => f('ver-panel', `Panel de ${esc(nombreGym(g))}`, 'Socios, avisos y reto del mes', `data-g="${esc(g)}"`)).join('')}${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda gymclub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
-    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
+    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${(on => `<button class="fila-l" data-accion="cuenta-privada" role="switch" aria-checked="${on}"><span><b>Cuenta privada</b><small>${on ? 'Solo te ve quien aceptas' : 'Cualquiera puede ver tus entrenos publicados'}</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!state.amigos.gente?.find(g => g.id === cuenta.uid)?.privada)}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('abrir-moderacion', 'Moderación', 'Fotos y personas denunciadas') + f('pg-ent-abrir', 'Entrenadores', 'Quién puede publicar programas') + f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
     <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">gymclub ${VERSION}</div>`;
 }
 /* seguidores y seguidos de un perfil, en una hoja como en Instagram */
+/* ---------- cuenta privada ---------- */
+const ICON_CANDADO_G = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+async function cambiarPrivada() {
+  const a = state.amigos, yo = a.gente?.find(g => g.id === cuenta.uid), on = !yo?.privada;
+  if (yo) yo.privada = on; render();
+  try { await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {privada: on}}); toast(on ? 'Cuenta privada' : 'Cuenta pública', on ? 'Tendrás que aceptar a quien quiera seguirte' : 'Las solicitudes pendientes quedan aceptadas'); if (!on) a.seg.forEach(x => { if (x.seguido === cuenta.uid) x.aceptado = true; }); }
+  catch { if (yo) yo.privada = !on; render(); toast('Aún no está activado', 'Falta un paso en Supabase'); }
+}
+function capaSolicitudes() {
+  const l = state.amigos.solic || [];
+  return `<div class="hoja seg-h"><div class="cd-h"><div><span class="label">Cuenta privada</span><b>Solicitudes</b></div><button class="ib" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button></div>
+    <div class="seg-l">${l.map(x => `<div class="persona"><button class="quien" data-accion="perfil" data-u="${esc(x.seguidor)}">${avatar(x.perfiles?.nombre || 'A', x.seguidor)}<span class="mid"><b>${esc(x.perfiles?.nombre || 'Alguien')}</b><small>${esc(hace(x.creado))}</small></span></button>
+      <span class="sol-b"><button class="seguir" data-accion="solic" data-u="${esc(x.seguidor)}" data-r="1">Aceptar</button><button class="seguir ya" data-accion="solic" data-u="${esc(x.seguidor)}" data-r="0">Rechazar</button></span></div>`).join('') || '<p class="note" style="text-align:center;margin:24px 0">No tienes solicitudes pendientes.</p>'}</div></div>`;
+}
+async function responderSolicitud(u, si) {
+  const a = state.amigos;
+  a.solic = (a.solic || []).filter(x => x.seguidor !== u); pintarCapa(); render();
+  try {
+    if (si) { await pedir(`seguimientos?seguidor=eq.${u}&seguido=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {aceptado: true}}); const f = a.seg.find(x => x.seguidor === u && x.seguido === cuenta.uid); if (f) f.aceptado = true; else a.seg.push({seguidor: u, seguido: cuenta.uid, aceptado: true}); }
+    else { await pedir(`seguimientos?seguidor=eq.${u}&seguido=eq.${cuenta.uid}`, {method: 'DELETE'}); a.seg = a.seg.filter(x => !(x.seguidor === u && x.seguido === cuenta.uid)); }
+    toast(si ? 'Aceptada' : 'Rechazada', nombreDe(u));
+  } catch { toast('Sin conexión', 'Inténtalo otra vez'); cargarAvisos().then(render).catch(() => {}); }
+}
 function capaSeguidores(c) {
-  const a = state.amigos, l = c.t === 'seguidores' ? a.seg.filter(x => x.seguido === c.u).map(x => x.seguidor) : a.seg.filter(x => x.seguidor === c.u).map(x => x.seguido);
+  const a = state.amigos, ok = a.seg.filter(x => x.aceptado !== false), l = c.t === 'seguidores' ? ok.filter(x => x.seguido === c.u).map(x => x.seguidor) : ok.filter(x => x.seguidor === c.u).map(x => x.seguido);
   const q = norm(c.q || ''), gente = [...new Set(l)].filter(u => !q || norm(nombreDe(u)).includes(q));
-  const n = k => a.seg.filter(x => (k === 'seguidores' ? x.seguido : x.seguidor) === c.u).length;
+  const n = k => ok.filter(x => (k === 'seguidores' ? x.seguido : x.seguidor) === c.u).length;
   return `<div class="hoja seg-h"><div class="tabs seg-t" role="group">${['seguidores', 'siguiendo'].map(k => `<button data-accion="ver-seg" data-u="${esc(c.u)}" data-t="${k}" aria-pressed="${c.t === k}"><b class="num">${compacto(n(k))}</b> ${k === 'seguidores' && n(k) === 1 ? 'seguidor' : k}</button>`).join('')}</div>
     <form class="search" data-form="nada">${ICON_SEARCH}<input id="in-seg" placeholder="Buscar" autocomplete="off" value="${esc(c.q || '')}" aria-label="Buscar"></form>
     <div class="seg-l" id="seg-l">${gente.map(u => `<div class="persona"><button class="quien" data-accion="perfil" data-u="${esc(u)}">${avatar(nombreDe(u), u)}<span class="mid"><b>${esc(nombreDe(u))}</b><small>${esc((x => x?.arroba ? '@' + x.arroba : '')(a.gente?.find(g => g.id === u)))}</small></span></button>${botonSeguir(u)}</div>`).join('') || `<p class="note" style="text-align:center;margin:24px 0">${q ? 'Nadie con ese nombre.' : c.t === 'seguidores' ? 'Aún no le sigue nadie.' : 'Aún no sigue a nadie.'}</p>`}</div></div>`;
