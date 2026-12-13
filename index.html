@@ -1747,7 +1747,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 97;
+const VERSION = 98;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1946,7 +1946,7 @@ async function seguir(uid) {
 }
 async function abrirPerfil(uid) {
   const a = state.amigos;
-  a.perfil = uid; a.perfilPosts = null; a.verAvisos = false;
+  a.perfil = uid; a.perfilPosts = null; a.verAvisos = false; delete DIAS_U[uid]; state.calMes = null;
   render(true); scrollTo(0, 0);
   try { const r = await postsDePerfil(uid); if (a.perfil === uid) { a.perfilPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
@@ -3594,6 +3594,7 @@ document.addEventListener('click', ev => {
     case 'feed-tab': state.amigos.filtro = b.dataset.t; recargarFeed(); break;
     case 'rk-filtro': state.amigos.rkFiltro = b.dataset.t; render(true); break;
     case 'perf-tab': state.perfTab = b.dataset.t; render(true); break;
+    case 'cal-mes': { const [y, m] = (state.calMes && state.calMes <= hoy.slice(0, 7) ? state.calMes : hoy.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + +b.dataset.d, 1); state.calMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); break; }
     case 'periodo': state.periodo = b.dataset.t; render(true); break;
     case 'abrir-ajustes': state.amigos.ajustes = true; state.amigos.salir = false; render(true); scrollTo(0, 0); break;
     case 'volver-ajustes': state.amigos.ajustes = false; render(true); scrollTo(0, 0); break;

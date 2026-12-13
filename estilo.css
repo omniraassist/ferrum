@@ -1084,3 +1084,21 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
 .av-pila{width:48px;height:48px}
 .av-pila.dos .ava{width:30px;height:30px;font-size:12px}
 .av-pila.dos .ava:last-child{right:0;bottom:0;left:auto;top:auto}
+
+/* ---------- calendario del perfil ---------- */
+.pcal{padding-top:14px}
+.pcal-h{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:8px}
+.pcal-h b{text-align:center;font-size:19px;font-weight:900;letter-spacing:-.05em}
+.pcal-h .ib{margin:0}.pcal-h .ib:disabled{opacity:.2}
+.pcal-h .der svg{transform:scaleX(-1)}
+.pcal-s,.pcal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.pcal-s span{padding:6px 0;font-size:12px;font-weight:700;color:var(--faint)}
+.pcal-g{row-gap:6px}
+.pcal-d{justify-self:center;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pcal-d.on{background:var(--ink);color:#fff;font-weight:800}
+.pcal-d.hoy{box-shadow:inset 0 0 0 2px var(--ink)}
+.pcal-d.on.hoy{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.pcal-d.fut{color:var(--line-2)}
+.pcal-k{margin-top:18px}
+@media (max-width:360px){.pcal-d{width:34px;height:34px;font-size:13.5px}}
+.ig-tabs{grid-template-columns:repeat(4,1fr)}

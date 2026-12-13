@@ -349,6 +349,33 @@ const ICON_VIDEO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" 
 const ICON_CAM_V = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 9.5h2l1-1.5h4l1 1.5h2v7H7z"/><circle cx="12" cy="12.6" r="2.1"/></svg>';
 const ICON_GALERIA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M21 15.5l-5-5L5 21"/></svg>';
 const ICON_CAM_B = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>';
+const ICON_CAL = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="17.5" r="1" fill="currentColor"/></svg>';
+/* calendario del perfil: los días que ha entrenado cada persona (de los demás llegan solo las fechas) */
+const DIAS_U = {};
+async function cargarDiasU(uid) {
+  const d = DIAS_U[uid] ||= {set: null, cargando: false};
+  if (d.cargando || d.set) return;
+  d.cargando = true;
+  try { const l = await pedir('rpc/dias_entreno', {method: 'POST', body: {u: uid, desde: sumarDias(hoy, -400)}}); d.set = new Set(l.map(x => String(x).slice(0, 10))); }
+  catch (e) { d.set = new Set(); d.falta = /dias_entreno|PGRST202|42883/.test(`${e.code} ${e.message}`); }
+  d.cargando = false; render();
+}
+function calendarioPerfil(uid, propio, racha) {
+  let dias;
+  if (propio) dias = new Set(state.sesiones.filter(conSets).map(s => s.fecha));
+  else { const d = DIAS_U[uid]; if (!d?.set) { cargarDiasU(uid); return '<div class="pcal"><div class="empty esq" style="height:330px"></div></div>'; } if (d.falta) return '<div class="empty"><b>Aún no está activado</b>Falta un paso en Supabase.</div>'; dias = d.set; }
+  const actual = hoy.slice(0, 7), mes = state.calMes && state.calMes <= actual ? state.calMes : actual, [y, m] = mes.split('-').map(Number);
+  const primero = new Date(y, m - 1, 1), hueco = (primero.getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
+  const f = d => `${mes}-${String(d).padStart(2, '0')}`, enMes = [...dias].filter(x => x.startsWith(mes)).length, enAnio = [...dias].filter(x => x.startsWith(String(y))).length;
+  const minimo = sumarDias(hoy, -395).slice(0, 7), nombreMes = MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1);
+  const celdas = Array.from({length: hueco}, () => '<span></span>').join('') + Array.from({length: n}, (_, i) => { const x = f(i + 1); return `<span class="pcal-d${dias.has(x) ? ' on' : ''}${x === hoy ? ' hoy' : ''}${x > hoy ? ' fut' : ''}"${dias.has(x) ? ' aria-label="Entrenó"' : ''}>${i + 1}</span>`; }).join('');
+  return `<div class="pcal">
+    <div class="pcal-h"><button class="ib" data-accion="cal-mes" data-d="-1" aria-label="Mes anterior" ${mes <= minimo ? 'disabled' : ''}>${ICON_ATRAS}</button><b>${nombreMes} ${y}</b><button class="ib der" data-accion="cal-mes" data-d="1" aria-label="Mes siguiente" ${mes >= actual ? 'disabled' : ''}>${ICON_ATRAS}</button></div>
+    <div class="pcal-s">${DIAS.map(d => `<span>${d}</span>`).join('')}</div>
+    <div class="pcal-g">${celdas}</div>
+    <div class="pg-k num pcal-k"><span><b>${enMes}</b><small>${enMes === 1 ? 'día' : 'días'} este mes</small></span><span><b>${enAnio}</b><small>en ${y}</small></span><span><b>${racha || 0}</b><small>${racha === 1 ? 'semana' : 'semanas'} seguidas</small></span></div>
+  </div>`;
+}
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
@@ -380,7 +407,8 @@ function vistaPerfil(uid, propio) {
         : `${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}<button class="suave ig-sq" data-accion="compartir-perfil" data-u="${esc(uid)}" aria-label="Compartir perfil">${ICON_ENVIAR}</button>`}</div>
     </section>
     <div class="ig-dest" role="list" aria-label="Destacados">${destacados.join('')}</div>
-    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas']].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}" aria-label="${t}">${ic}</button>`).join('')}</div>`;
+    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['cal', ICON_CAL, 'Calendario'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas']].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}" aria-label="${t}">${ic}</button>`).join('')}</div>`;
+  if (tab === 'cal') return h + calendarioPerfil(uid, propio, racha);
   if (tab === 'fotos') {
     const den = ls.get('fr_denunciados', []), ps = (posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
     return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-foto" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}</div>`
