@@ -1758,7 +1758,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 114;
+const VERSION = 115;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1791,6 +1791,23 @@ async function pedir(ruta, {method = 'GET', body, prefer} = {}) {
   const j = texto ? JSON.parse(texto) : null;
   if (!r.ok) throw Object.assign(new Error(j?.message || r.status), {code: j?.code});
   return j;
+}
+/* trae todas las filas, de 1.000 en 1.000: Supabase corta cada respuesta en 1.000 y sin esto los datos se quedarían a medias */
+async function pedirTodo(ruta, max = 20000, opts) {
+  const out = [], sep = ruta.includes('?') ? '&' : '?';
+  for (let o = 0; o < max; o += 1000) { const r = await pedir(`${ruta}${sep}limit=1000&offset=${o}`, opts); out.push(...r); if (r.length < 1000) break; }
+  return out;
+}
+/* seguimientos: solo los que te afectan; los de otra persona se traen al abrir su perfil */
+const unirSeg = l => { const a = state.amigos, m = new Map(a.seg.map(x => [x.seguidor + x.seguido, x])); for (const x of l) m.set(x.seguidor + x.seguido, x); a.seg = [...m.values()]; };
+async function segDe(uid) { try { unirSeg(await pedirTodo(`seguimientos?select=seguidor,seguido,aceptado&or=(seguidor.eq.${uid},seguido.eq.${uid})`)); } catch {} }
+async function cargarSeg() {
+  const yo = cuenta.uid, campos = 'seguidor,seguido,aceptado';
+  const mios = await pedirTodo(`seguimientos?select=${campos}&or=(seguidor.eq.${yo},seguido.eq.${yo})`).catch(() => pedirTodo(`seguimientos?select=seguidor,seguido&or=(seguidor.eq.${yo},seguido.eq.${yo})`));
+  const sigo = mios.filter(x => x.seguidor === yo).map(x => x.seguido).slice(0, 150);
+  /* a quién siguen los que sigues: para «Le siguen…» y las sugerencias */
+  const suyos = sigo.length ? await pedirTodo(`seguimientos?select=${campos}&seguidor=in.(${sigo.join(',')})`, 5000).catch(() => []) : [];
+  return [...new Map([...mios, ...suyos].map(x => [x.seguidor + x.seguido, x])).values()];
 }
 /* la clave ignora las palabras vacías: "Press de banca" y "Press banca" compiten juntos */
 const claveRanking = n => (tokens(n).join('-') || claveDe(n)).slice(0, 80);
@@ -1839,8 +1856,8 @@ async function cargarAmigos() {
     /* primero lo que se ve al abrir: el feed y quién es quién, todo a la vez */
     const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
       pedir(consultaFeed()),
-      pedir('seguimientos?select=seguidor,seguido,aceptado&limit=5000').catch(() => pedir('seguimientos?select=seguidor,seguido&limit=5000')),
-      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada&order=nombre&limit=500').catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre&limit=500')).catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
+      cargarSeg(),
+      pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada&order=nombre').catch(() => pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre')).catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
       pedir('bloqueos?select=*').catch(() => []),
       pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
@@ -1850,13 +1867,14 @@ async function cargarAmigos() {
     ocultarBloqueados(); render();
     /* luego todo lo demás, también a la vez; si una parte falla, el resto sigue */
     await Promise.all([
-      pedir('marcas?select=usuario,clave,nombre,peso,reps,rm,fecha,series90,perfiles(nombre)&order=rm.desc&limit=2000').then(r => { a.marcas = r; }).catch(() => { a.marcas ||= []; }),
+      pedirTodo('marcas?select=usuario,clave,nombre,peso,reps,rm,fecha,series90,perfiles(nombre)&order=rm.desc', 10000).then(r => { a.marcas = r; }).catch(() => { a.marcas ||= []; }),
       intenta(async () => { [a.clubes, a.miembros, a.rutinas] = await Promise.all([pedir('clubes?select=*&order=nombre&limit=200'), pedir('club_miembros?select=club,usuario&limit=5000'), pedir('rutinas?select=*,perfiles(nombre)&order=creado.desc&limit=100')]); }, 'clubsOk'),
       intenta(async () => { a.invClub = await pedir(`club_invitaciones?select=*&or=(de.eq.${cuenta.uid},para.eq.${cuenta.uid})`); }, 'invOk').then(() => { a.invClub ||= []; }),
-      intenta(async () => { a.ligas = await pedir('ligas?select=*&limit=2000'); }, 'ligasOk'),
+      intenta(async () => { a.ligas = await pedirTodo('ligas?select=*'); }, 'ligasOk'),
       intenta(async () => { a.parejas = await pedir(`parejas?select=*&or=(a.eq.${cuenta.uid},b.eq.${cuenta.uid})`); }, 'parejasOk'),
       intenta(async () => { a.desafios = await pedir('desafios?select=*,retador_p:perfiles!desafios_retador_fkey(nombre),rival_p:perfiles!desafios_rival_fkey(nombre)&order=creado.desc&limit=100'); }, 'desafiosOk'),
-      intenta(async () => { a.stats = new Map((await pedir('stats?select=*&limit=2000')).map(x => [x.usuario, x])); }, 'statsOk'),
+      intenta(async () => { a.stats = new Map((await pedirTodo('stats?select=*')).map(x => [x.usuario, x])); }, 'statsOk'),
+      intenta(async () => { a.cont = new Map((await pedirTodo('rpc/contadores_seg', 20000, {method: 'POST', body: {}})).map(x => [x.usuario, x])); }, 'contOk'),
       intenta(() => pedir('publicaciones?select=privada&limit=1'), 'privOk'),
       cargarIntentos().catch(() => {}), cargarExtras().catch(() => {}), cargarPanel(), cargarRetos(), cargarAvisos().catch(() => {}),
     ]);
@@ -1961,6 +1979,7 @@ async function abrirPerfil(uid) {
   const a = state.amigos;
   a.perfil = uid; a.perfilPosts = null; a.verAvisos = false; delete DIAS_U[uid]; state.calMes = null;
   render(true); scrollTo(0, 0);
+  if (uid !== cuenta.uid) segDe(uid).then(() => { if (a.perfil === uid) render(); });
   try { const r = await postsDePerfil(uid); if (a.perfil === uid) { a.perfilPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
@@ -2759,7 +2778,7 @@ function listaGente() {
   const lista = (a.gente || []).filter(g => g.id !== cuenta.uid && (!q || norm(`${g.nombre} ${g.arroba || ''} ${nombreGym(g.gimnasio)}`).includes(q)));
   if (!lista.length) return `<div class="empty">${q ? 'No hay nadie con ese nombre.' : 'Aún no hay nadie más. Invita a tus amigos.'}</div>`;
   return `<div class="rows">${lista.map(g => `<div class="persona"><button class="quien" data-accion="perfil" data-u="${esc(g.id)}">${avatar(g.nombre, g.id)}
-    <span class="mid"><b>${esc(g.nombre)}</b><small class="num">${a.seg.filter(x => x.seguido === g.id).length} seguidores</small></span></button>${botonSeguir(g.id)}</div>`).join('')}</div>`;
+    <span class="mid"><b>${esc(g.nombre)}</b><small class="num">${a.cont?.get(g.id)?.seguidores ?? a.seg.filter(x => x.seguido === g.id && x.aceptado !== false).length} seguidores</small></span></button>${botonSeguir(g.id)}</div>`).join('')}</div>`;
 }
 /* ---------- verificación de récords ---------- */
 /* solo puntúan para coronas los pesos libres; máquinas y poleas van aparte, sin verificar */
@@ -3513,7 +3532,7 @@ document.addEventListener('click', ev => {
     case 'publicar-ya': publicarYa(); break;
     case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
     case 'ver-anio': abrirAnio(); break;
-    case 'ver-seg': state.capa = {tipo: 'seg', u: b.dataset.u, t: b.dataset.t, q: ''}; pintarCapa(); break;
+    case 'ver-seg': state.capa = {tipo: 'seg', u: b.dataset.u, t: b.dataset.t, q: ''}; pintarCapa(); if (b.dataset.u !== cuenta.uid) segDe(b.dataset.u).then(() => { if (state.capa?.tipo === 'seg') pintarCapa(); }); break;
     case 'anio-paso': state.capa.paso = Math.max(0, state.capa.paso + +b.dataset.d); pintarCapa(); break;
     case 'anio-story': abrirStory(state.capa.d, 'bloque'); break;
     case 'compartir-post': compartirEnlace('e', b.dataset.id, 'Mira este entreno en gymclub'); break;

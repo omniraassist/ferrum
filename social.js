@@ -502,7 +502,7 @@ function logrosPerfil(uid, propio, n) {
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
-  const seg = k => a.seg.filter(x => x[k] === uid && x.aceptado !== false).length, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
+  const seg = k => { const c = a.cont?.get(uid); return !propio && c ? (k === 'seguido' ? c.seguidores : c.siguiendo) : a.seg.filter(x => x[k] === uid && x.aceptado !== false).length; }, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
   const nses = propio ? state.sesiones.filter(conSets).length : (+g?.resumen?.ses || (posts ? posts.length : "–")), dentro = !!a.perfil, tab = state.perfTab || ((posts || []).some(p => p.medios?.length) ? 'fotos' : 'act');
   const pareja = !propio && a.parejasOk ? a.parejas.find(x => otroDe(x) === uid) : null;
   const arroba = propio ? (g?.arroba || '') : g?.arroba || '', progs = (PG.lista || []).filter(x => x.autor === uid && x.publicado), entr = esEntrenadorUid(uid);
