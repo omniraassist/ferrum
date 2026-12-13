@@ -1,0 +1,11 @@
+const M=require('./simulador.js');
+(async()=>{let {b,p,errs}=await M();
+await p.click('[data-vista="entreno"]');await p.click('[data-accion="replicar-sesion"]');await p.waitForTimeout(2500);
+await p.evaluate(()=>scrollTo(0,200));await p.waitForTimeout(300);
+const prop=await p.$eval('.prop',e=>[e.dataset.p,e.dataset.r]).catch(()=>null);console.log('propuesta',prop);
+await p.click('.prop');await p.waitForTimeout(200);console.log('inputs',await p.evaluate(()=>[$('#in-peso').value,$('#in-reps').value]));
+await p.click('.logger .apuntar');await p.waitForTimeout(400);
+await p.click('[data-accion="repetir-serie"]');await p.waitForTimeout(400);
+console.log('series',await p.evaluate(()=>sesion().ejercicios.find(e=>e.clave===state.activo).sets.map(s=>s.peso+'x'+s.reps)));
+await p.evaluate(()=>scrollTo(0,250));await p.waitForTimeout(300);
+console.log('wakeLock api',await p.evaluate(()=>!!navigator.wakeLock));console.log(errs);await b.close()})();

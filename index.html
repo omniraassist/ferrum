@@ -1038,7 +1038,7 @@ function bloque(e, i, ses) {
   if (!g && ses.grupos.length > 1) h += `<div class="askg"><span class="label">¿Qué grupo trabaja?</span><div class="gchips">${ses.grupos.map(id => `<button class="gchip sm" data-accion="set-grupo" data-g="${id}" aria-pressed="false">${GRUPO[id]?.n || id}</button>`).join('')}</div></div>`;
   if (e.plan) h += `<div class="ref"><span>${ses.programa ? 'Programa' : 'Tu rutina'}</span><b class="num">${e.sets.filter(x => !previa(x)).length} / ${e.plan.series} series × ${e.plan.reps}</b><button class="mini" data-accion="cambiar">Cambiar</button></div>`;
   if (e.ref) h += `<div class="ref"><span>${esc(e.ref.de)} hizo</span><b class="num">${e.ref.sets.map(x => `${fmt(x[0])}×${fmt(x[1])}`).join(' · ')}</b></div>`;
-  h += m ? `<details class="pr-d"${state.abiertas.has('pr') ? ' open' : ''}><summary>${(o => o ? `<span>Objetivo <b class="num">${fmt(o.peso)} × ${fmt(o.reps)}</b></span>` : '')(objetivo(m))}<span>Récord <b class="num">${fmt(m.max.peso)} × ${fmt(m.max.reps)}</b></span></summary>${panelMarcas(m)}</details>` : `<div class="first"><b>Primera vez con este ejercicio</b>Lo que apuntes hoy será tu marca de referencia.</div>`;
+  h += m ? `<details class="pr-d"${state.abiertas.has('pr') ? ' open' : ''}><summary>${(o => o && e.sets.some(x => !previa(x)) ? `<span>Objetivo <b class="num">${fmt(o.peso)} × ${fmt(o.reps)}</b></span>` : '')(objetivo(m))}<span>Récord <b class="num">${fmt(m.max.peso)} × ${fmt(m.max.reps)}</b></span></summary>${panelMarcas(m)}</details>` : `<div class="first"><b>Primera vez con este ejercicio</b>Lo que apuntes hoy será tu marca de referencia.</div>`;
   if (e.sets.length) {
     const tags = etiquetas(e, ses);
     h += `<div class="sets"><span class="label">Series de hoy</span>`;
@@ -1056,6 +1056,8 @@ function bloque(e, i, ses) {
   }
   const inp = state.inputs[e.clave] || prefill(e, m);
   state.inputs[e.clave] = inp;
+  const pr = !e.sets.some(x => !previa(x)) ? propuesta(e, m) : null, ult = e.sets.at(-1);
+  if (pr) h += `<button class="prop" data-accion="usar-prop" data-p="${pr.peso}" data-r="${pr.reps}"><span><span class="label">Hoy prueba</span><b class="num">${fmt(pr.peso)} kg × ${pr.reps}</b><small>${esc(pr.por)}</small></span><i>Usar</i></button>`;
   h += `
     <div class="anterior"><span>${(a => a ? `Anterior: <b class="num">${fmt(a.peso)} × ${fmt(a.reps)}</b>` : 'Sin serie anterior')(m?.ultima.sets[e.sets.length])}</span><span class="anterior-b">${puedeIntentar(e, ses) ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}<button type="button" class="mini" data-accion="discos">Discos</button></span></div>
     <form class="logger" data-form="serie">
@@ -1070,6 +1072,7 @@ function bloque(e, i, ses) {
         <button type="button" data-accion="paso" data-c="reps" data-d="1" aria-label="Más repeticiones">+</button></div>
       </div>
       <button class="apuntar" type="submit">Apuntar serie ${e.sets.length + 1}</button>
+      ${ult ? `<button type="button" class="ghost repetir" data-accion="repetir-serie">Repetir ${fmt(ult.peso)} × ${fmt(ult.reps)}</button>` : ''}
     </form>
       <details class="mas"${state.abiertas.has('log') || inp.tipo || inp.rpe || ajustes().notas[e.clave] ? ' open' : ''}><summary>Más opciones</summary><div>
       <div class="tipos"><span>Tipo</span>${TIPOS_SERIE.map(([k, n]) => `<button type="button" class="mini" data-accion="set-tipo" data-t="${k}" aria-pressed="${(inp.tipo || '') === k}">${n}</button>`).join('')}</div>
@@ -1082,7 +1085,6 @@ function menuEjercicio(e, g, ses) {
   return `<div class="ex-menu" style="margin:0 0 14px;padding:0 0 14px;border-top:0;border-bottom:1px solid var(--line)">
       <div class="row">
         ${fichaDe(e.nombre) ? `<button class="chip" data-accion="ver-ficha" data-n="${esc(e.nombre)}">Cómo se hace</button>` : ''}<button class="chip" data-accion="cambiar">Cambiar ejercicio</button>
-        <button class="chip" data-accion="ver-progreso">Ver progreso</button>
         <button class="chip" data-accion="ver-ej" data-clave="${esc(e.clave)}">Ver progreso</button>
         <button class="chip" data-accion="superserie">${e.ss ? 'Quitar superserie' : 'Superserie con el anterior'}</button>
         <button class="chip danger${state.borrar === e.clave ? ' sure' : ''}" data-accion="quitar">${state.borrar === e.clave ? '¿Seguro? Toca otra vez' : 'Quitar del entreno'}</button>
@@ -1106,6 +1108,15 @@ function panelMarcas(m) {
   return h + `</div>`;
 }
 /* progresión simple: una repetición más con el mismo peso; si ya pasaste de 12, sube 2,5 kg y vuelve a 8 */
+/* la propuesta de hoy: con rango (programa o rutina, p. ej. 6-8) se sube peso al llegar arriba; sin rango, una rep más y +2,5 kg al llegar a 12 */
+function propuesta(e, m) {
+  const sets = (m?.ultima.sets || []).filter(x => !previa(x)); if (!sets.length) return null;
+  const top = sets.reduce((a, x) => (x.peso > a.peso || (x.peso === a.peso && x.reps > a.reps)) ? x : a);
+  const r = String(e.plan?.reps || '').match(/^(\d+)\s*-\s*(\d+)$/), bajo = r ? +r[1] : 0, alto = r ? +r[2] : 12;
+  if (!top.peso) return {peso: 0, reps: top.reps + 1, por: 'una repetición más que la última vez'};
+  if (top.reps >= alto) { const paso = top.peso < 20 ? 1 : 2.5; return {peso: top.peso + paso, reps: bajo || 8, por: `+${fmt(paso)} kg: la última vez llegaste a ${top.reps}`}; }
+  return {peso: top.peso, reps: top.reps + 1, por: `una más que la última vez (${fmt(top.peso)} × ${top.reps})`};
+}
 function objetivo(m) {
   const sets = m?.ultima.sets;
   if (!sets?.length) return null;
@@ -1758,7 +1769,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 115;
+const VERSION = 116;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3819,6 +3830,9 @@ document.addEventListener('click', ev => {
     case 'exportar': exportar(); break;
     case 'ver-progreso': state.vista = 'records'; state.recTab = 'resumen'; state.detalle = clave; state.menu = null; render(true); scrollTo(0, 0); break;
     case 'ver-sesion': state.histSel = b.dataset.id; render(true); scrollTo(0, 0); break;
+    case 'pantalla': ls.set('fr_pantalla', ls.get('fr_pantalla', 1) ? 0 : 1); render(); break;
+    case 'usar-prop': { const inp = state.inputs[clave] ||= {}; inp.peso = b.dataset.p; inp.reps = b.dataset.r; const fp = $('#in-peso'), fr = $('#in-reps'); if (fp) fp.value = String(b.dataset.p).replace('.', ','); if (fr) fr.value = b.dataset.r; b.classList.add('ok'); break; }
+    case 'repetir-serie': { const e = ses?.ejercicios.find(x => x.clave === clave), u = e?.sets.at(-1), f = b.closest('form'); if (!u || !f) break; f.peso.value = String(u.peso).replace('.', ','); f.reps.value = u.reps; const inp = state.inputs[clave] ||= {}; inp.peso = String(u.peso); inp.reps = String(u.reps); if (u.tipo) inp.tipo = u.tipo; apuntar(f); break; }
     case 'volver-hist': state.histSel = null; render(true); break;
     case 'editar-series': {
       const vuelta = state.vista === 'entreno';

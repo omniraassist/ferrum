@@ -133,3 +133,16 @@ const soltarLupa = e => {
   setTimeout(() => { c.remove(); velo.remove(); img.style.visibility = ''; }, 330);
 };
 document.addEventListener('touchend', soltarLupa); document.addEventListener('touchcancel', soltarLupa);
+
+/* pantalla encendida mientras entrenas: el móvil no se bloquea entre series (se suelta al terminar o al salir) */
+let candado = null;
+async function pantallaEncendida() {
+  const ses = typeof sesion === 'function' ? sesion() : null, toca = !document.hidden && state.vista === 'entreno' && ses && !ses.fin && ses.ejercicios?.length && ls.get('fr_pantalla', 1);
+  try {
+    if (toca && !candado && navigator.wakeLock) { candado = await navigator.wakeLock.request('screen'); candado.addEventListener('release', () => { candado = null; }); }
+    else if (!toca && candado) { await candado.release(); candado = null; }
+  } catch { candado = null; }
+}
+document.addEventListener('visibilitychange', pantallaEncendida);
+document.addEventListener('click', () => setTimeout(pantallaEncendida, 300), true);
+setInterval(pantallaEncendida, 15000);
