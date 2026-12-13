@@ -296,8 +296,8 @@ function deshacerImportacion() {
 }
 
 /* ---------- privacidad: se acepta al crear la cuenta; a quien ya la tenía se le pide una vez ---------- */
-const PRIVACIDAD = '2026-12-12';
-const casillaPrivacidad = () => `<label class="acepto"><input type="checkbox" name="acepto"><span>Tengo 14 años o más y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad y las normas</a></span></label>`;
+const PRIVACIDAD = '2026-12-14';
+const casillaPrivacidad = () => `<label class="acepto"><input type="checkbox" name="acepto"><span>Tengo 14 años o más y acepto los <a href="terminos.html" target="_blank" rel="noopener">términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a></span></label>`;
 async function revisarPrivacidad() {
   if (!cuenta?.refresh || ls.get('fr_privacidad', '') === PRIVACIDAD || state.capa) return;
   try {

@@ -1,0 +1,11 @@
+const M=require('./simulador.js');
+(async()=>{let {b,p,errs}=await M();const sh=async n=>{await p.waitForTimeout(600);0};
+await p.evaluate(()=>{guardarAjustes({salud:null});state.vista='records';state.recTab='objetivos';render(true)});await p.waitForTimeout(500);
+await p.evaluate(()=>document.querySelector('.salud-a')?.scrollIntoView({block:'center'}));await sh('600');
+await p.click('.salud-a');await sh('601');
+await p.click('[data-accion="salud-si"]');await p.waitForTimeout(300);console.log('sin casilla',await p.evaluate(()=>consSalud()));
+await p.check('#in-salud');await p.click('[data-accion="salud-si"]');await p.waitForTimeout(300);console.log('con casilla',await p.evaluate(()=>consSalud()));
+await p.evaluate(()=>document.querySelector('[data-form="medida"]')?.scrollIntoView({block:'center'}));await sh('602');
+await p.evaluate(()=>{abrirSalud()});await p.click('[data-accion="salud-retirar"]');await p.click('[data-accion="salud-retirar"]');await p.waitForTimeout(300);console.log('retirado',await p.evaluate(()=>[consSalud(),ajustes().medidas.length]));
+await p.goto(`http://localhost:${process.env.PUERTO||8792}/terminos.html`);await p.waitForTimeout(500);await sh('603');
+console.log(errs);await b.close()})();

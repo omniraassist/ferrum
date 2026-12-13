@@ -1163,14 +1163,14 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
   if (c.tipo === 'menu') { el.innerHTML = capaMenu(c); return; }
   if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'anio') { el.innerHTML = capaAnio(c); return; }
-  if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Tu privacidad, clara</b><span>Hemos escrito cómo guarda gymclub tus datos, quién los ve y cómo borrarlos, y las normas de la comunidad.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política y las normas</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
+  if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Hemos actualizado las normas</b><span>Ahora hay términos de uso, un permiso aparte para tus datos de salud y una medición anónima del uso de la app. Léelos y acepta para seguir.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="terminos.html" target="_blank" rel="noopener">Leer los términos de uso</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
@@ -1179,6 +1179,7 @@ function pintarCapa() {
   if (c.tipo === 'cal-dia') { el.innerHTML = capaCalDia(c); return; }
   if (c.tipo === 'solic') { el.innerHTML = capaSolicitudes(); return; }
   if (c.tipo === 'metricas') { el.innerHTML = capaMetricas(c); return; }
+  if (c.tipo === 'salud') { el.innerHTML = capaSalud(c); return; }
   if (c.tipo === 'hist') { el.innerHTML = capaHist(c); return; }
   if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); return; }
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
@@ -1494,7 +1495,7 @@ function medidasCard() {
   const ms = ajustes().medidas, ult = ms.at(-1);
   return `<div class="card"><div class="card-h"><h2>Medidas</h2>${ult ? `<span class="r">Última<br><b class="num">${fmt(ult.peso)} kg</b></span>` : ''}</div>
     ${ms.filter(m => m.peso).length > 1 ? `<div class="chart">${grafica(ms.filter(m => m.peso).map(m => ({x: m.fecha, y: m.peso})), 'max')}</div>` : ''}
-    <form class="crear" data-form="medida" style="margin:${ms.length > 1 ? '12px' : '0'} 0 0"><input name="peso" inputmode="decimal" placeholder="Peso" aria-label="Peso corporal en kg" style="background:var(--surface-2)"><input name="cintura" inputmode="decimal" placeholder="Cintura" aria-label="Cintura en cm" style="background:var(--surface-2)"><button type="submit">Guardar</button></form></div>`;
+    ${consSalud() ? '' : avisoSalud()}<form class="crear" data-form="medida" style="margin:${ms.length > 1 ? '12px' : '0'} 0 0${consSalud() ? '' : ';display:none'}"><input name="peso" inputmode="decimal" placeholder="Peso" aria-label="Peso corporal en kg" style="background:var(--surface-2)"><input name="cintura" inputmode="decimal" placeholder="Cintura" aria-label="Cintura en cm" style="background:var(--surface-2)"><button type="submit">Guardar</button></form></div>`;
 }
 function vistaSesion(id) {
   const s = state.sesiones.find(x => x.id === id);
@@ -1757,7 +1758,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 113;
+const VERSION = 114;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3761,6 +3762,9 @@ document.addEventListener('click', ev => {
     case 'solic': responderSolicitud(b.dataset.u, b.dataset.r === '1'); break;
     case 'cuenta-privada': cambiarPrivada(); break;
     case 'met-abrir': case 'met-recargar': abrirMetricas(); break;
+    case 'salud-abrir': abrirSalud(); break;
+    case 'salud-si': darSalud(); break;
+    case 'salud-retirar': retirarSalud(); break;
     case 'perfil': if (state.capa?.tipo === 'seg') { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
     case 'volver-perfil': state.amigos.perfil = state.amigos.perfilPosts = null; render(true); break;
     case 'ver-avisos':
@@ -3861,6 +3865,7 @@ document.addEventListener('submit', ev => {
     state.rutEdit.ejercicios.push({nombre, series: Math.max(1, Math.round(num(f.series.value) || 3)), reps: Math.max(1, Math.round(num(f.reps.value) || 10))});
     document.activeElement?.blur(); render(true);
   }
+  if (f.dataset.form === 'medida' && !consSalud()) { abrirSalud(); return; }
   if (f.dataset.form === 'medida') {
     const peso = num(f.peso.value), cintura = num(f.cintura.value);
     if (!peso && !cintura) return;
@@ -3929,7 +3934,7 @@ document.addEventListener('input', ev => {
   }
 });
 document.addEventListener('change', ev => {
-  if (ev.target.id === 'in-progreso' && ev.target.files?.[0]) subirFotoProgreso(ev.target.files[0]);
+  if (ev.target.id === 'in-progreso' && ev.target.files?.[0]) { if (!consSalud()) { ev.target.value = ''; abrirSalud(); return; } subirFotoProgreso(ev.target.files[0]); }
   if (ev.target.id === 'in-fondo') { state.capa.fondo = ev.target.value; pintarStory(); }
   if ((ev.target.id === 'in-hist' || ev.target.id === 'in-hist-cam') && ev.target.files?.[0]) { ponerHist(ev.target.files[0]); return; }
   if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t')?.value ?? state.capa.texto; ponerFotos([...ev.target.files]); }
