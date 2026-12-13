@@ -950,3 +950,44 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
 .ig-res b{font-size:13px;line-height:1.15;font-weight:800;letter-spacing:-.03em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ig-res small{font-size:11px;line-height:1.2;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ig-mi{z-index:1}
+
+/* ---------- publicar: carrusel con la cara de la marca ---------- */
+.cp .bv b{font-weight:800;letter-spacing:-.03em}
+.cp-v{position:relative;margin:4px -18px 0;aspect-ratio:4/5;max-height:62vh;background:var(--ink);overflow:hidden}
+.cp-tira{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.cp-tira::-webkit-scrollbar{display:none}
+.cp-s{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always}
+.cp-s img,.cp-s video{display:block;width:100%;height:100%;object-fit:cover}
+.cp-res{position:absolute;left:0;right:0;bottom:0;padding:96px 18px 16px;color:#fff;background:linear-gradient(0deg,rgba(0,0,0,.84),rgba(0,0,0,.55) 45%,transparent);pointer-events:none}
+.cp-res .post-t{display:block;font-size:24px;line-height:1.05}
+.cp-res .post-n b{display:block;font-size:20px}
+.cp-res .post-n small{font-size:12.5px;color:rgba(255,255,255,.78)}
+.cp-asi,.cp-cuenta{position:absolute;top:12px;z-index:1;padding:6px 10px;border-radius:999px;background:rgba(10,10,10,.55);color:#fff;font-size:12px;font-weight:600;line-height:1;pointer-events:none}
+.cp-asi{left:12px}.cp-cuenta{right:12px}
+.cp-vacio{position:absolute;inset:0;display:grid;color:#fff;background-color:var(--ink);background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
+.cp-marca{position:absolute;top:16px;left:18px;font-size:17px;font-weight:900;letter-spacing:-.06em}
+.cp-cta{align-self:center;display:grid;gap:10px;padding:0 22px 128px}
+.cp-cta > b{font-size:42px;line-height:.92;font-weight:900;letter-spacing:-.06em}
+.cp-cta > span{max-width:30ch;font-size:14.5px;line-height:1.4;color:rgba(255,255,255,.72)}
+.cp-bs{display:flex;gap:8px;margin-top:8px}
+.cp-b{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;transition:transform .18s var(--suave)}
+.cp-b:active{transform:scale(.96)}
+.cp-b.cam{background:rgba(255,255,255,.14);color:#fff}
+.cp-vacio .cp-res{opacity:.5}
+.cp-pts{display:flex;justify-content:center;gap:5px;margin-top:10px}
+.cp-pts i{width:6px;height:6px;border-radius:50%;background:var(--line-2);transition:background-color .2s,transform .2s}
+.cp-pts i.on{background:var(--ink);transform:scale(1.2)}
+.cp-mini{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:5px 18px;scrollbar-width:none;touch-action:pan-x}
+.cp-mini::-webkit-scrollbar{display:none}
+.cp-m{position:relative;flex:0 0 62px;height:62px;border-radius:12px;overflow:hidden;background:var(--surface-2);transition:box-shadow .2s,transform .18s var(--suave)}
+.cp-m:active{transform:scale(.94)}
+.cp-m.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.cp-m img,.cp-m video{display:block;width:100%;height:100%;object-fit:cover}
+.cp-m > span{position:absolute;left:5px;bottom:5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(10,10,10,.72);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.cp-vi{position:absolute;top:5px;right:5px;line-height:0}.cp-vi svg{width:12px;height:12px}
+.cp-mas{display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.cp-acc{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--muted)}
+.cp-acc > span:last-child{display:flex;align-items:center;gap:6px}
+.cp-port{padding:0 8px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.cp-acc .mini{white-space:nowrap}
+.pg-barra.sube{width:100%;max-width:240px;margin-top:6px}

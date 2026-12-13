@@ -159,12 +159,45 @@ function capaMenu(c) {
     ${m0 && m0.usuario === yo ? b('borrar-medio', 'Borrar esta foto', `data-m="${esc(m0.id)}"`) : ''}
     ${m0 && !propia ? b('denunciar', 'Denunciar esta foto', `data-m="${esc(m0.id)}"`, 'rojo') : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`;
 }
-/* publicar: foto, texto y fuera */
+/* publicar: un carrusel de hasta 8 fotos o vídeos, que se ve tal cual va a quedar en el feed */
+const PUB_MAX = 8;
 function capaPublicar(c) {
-  return `<div class="pub"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Publicar</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : c.privada ? 'Guardar' : 'Publicar'}</button></header>
-    <div class="pub-fs${c.fotos?.length ? ' con' : ''}">${(c.fotos || []).map((x, i) => `<div>${x.f.type.startsWith('video') ? `<video src="${x.url}" muted playsinline autoplay loop></video>` : `<img src="${x.url}" alt="Foto ${i + 1}">`}<button data-accion="pub-quitar" data-i="${i}" aria-label="Quitar">${ICON_X}</button></div>`).join('')}${(c.fotos?.length || 0) < 8 ? `<label class="pub-f">${ICON_CAMARA}<span>${c.fotos?.length ? 'Añadir' : 'Sube fotos de la sesión'}</span>${c.fotos?.length ? '' : '<small>Hasta 8. Serán lo primero que se vea</small>'}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
+  const fs = c.fotos || [], n = fs.length, sel = Math.min(c.sel || 0, Math.max(0, n - 1)), ses = state.sesiones.find(x => x.id === c.ses), st = ses ? statsSesion(ses) : {};
+  const elegir = (id, t, extra = '') => `<label class="${id === 'in-pub-cam' ? 'cp-b cam' : 'cp-b'}">${id === 'in-pub-cam' ? ICON_CAM_B : ICON_GALERIA}<span>${t}</span><input id="${id}" class="fileinp" type="file" accept="image/*,video/*" ${extra}></label>`;
+  const resumen = `<div class="cp-res"><b class="post-t">${esc(ses?.titulo || 'Tu entreno')}</b><span class="post-n num"><span><b>${fmt(Math.round(st.vol || 0))}</b><small>Volumen (kg)</small></span><span><b>${st.mins ? minutos(st.mins) : '–'}</b><small>Duración</small></span><span><b>${fmt(st.series || 0)}</b><small>Series</small></span></span></div>`;
+  const vista = n ? `<div class="cp-tira" id="cp-tira">${fs.map((x, i) => `<div class="cp-s">${x.f.type.startsWith('video') ? `<video src="${x.url}" muted playsinline autoplay loop></video>` : `<img src="${x.url}" alt="Foto ${i + 1} de ${n}">`}</div>`).join('')}</div>
+      <span class="cp-asi">Así se verá</span>${n > 1 ? `<span class="cp-cuenta num" id="cp-cuenta">${sel + 1}/${n}</span>` : ''}${resumen}`
+    : `<div class="cp-vacio"><span class="cp-marca">GymClub</span><div class="cp-cta"><b>Tu entreno,<br>en foto.</b><span>Hasta ${PUB_MAX} fotos o vídeos. Se verán en carrusel, con tu resumen encima.</span>
+      <div class="cp-bs">${elegir('in-pub', 'Galería', 'multiple')}${elegir('in-pub-cam', 'Cámara', 'capture="environment"')}</div></div>${resumen}</div>`;
+  return `<div class="pub cp"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Nueva publicación</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : c.privada ? 'Guardar' : 'Publicar'}</button></header>
+    <div class="cp-v">${vista}</div>
+    ${n > 1 ? `<div class="cp-pts" id="cp-pts" aria-hidden="true">${fs.map((_, i) => `<i class="${i === sel ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    ${n ? `<div class="cp-mini" role="list" aria-label="Orden del carrusel">${fs.map((x, i) => `<button class="cp-m${i === sel ? ' on' : ''}" data-accion="pub-sel" data-i="${i}" aria-label="${x.f.type.startsWith('video') ? 'Vídeo' : 'Foto'} ${i + 1}" aria-current="${i === sel}">${x.f.type.startsWith('video') ? `<video src="${x.url}#t=0.1" muted playsinline preload="metadata"></video><i class="cp-vi">${ICON_VIDEO}</i>` : `<img src="${x.url}" alt="">`}<span class="num">${i + 1}</span></button>`).join('')}
+        ${n < PUB_MAX ? `<label class="cp-m cp-mas" aria-label="Añadir más">${ICON_MAS}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
+      <div class="cp-acc"><span class="num">${n} de ${PUB_MAX}</span><span>${sel ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${sel}">Quitar</button></span></div>` : ''}
     <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${desplegable(c.ses, !!c.privada)}</div>`;
 }
+/* repinta el carrusel sin perder la foto en la que estabas */
+function pintarPub() {
+  pintarCapa();
+  const t = $('#cp-tira'), c = state.capa;
+  if (t && c?.sel) t.scrollLeft = c.sel * t.clientWidth;
+}
+function selPub(i, suave) {
+  const c = state.capa, t = $('#cp-tira'); if (!c || c.tipo !== 'publicar') return;
+  c.sel = i;
+  if (t && suave !== false) t.scrollTo({left: i * t.clientWidth, behavior: quieto.matches ? 'auto' : 'smooth'});
+  document.querySelectorAll('.cp-m[data-i]').forEach(b => { const on = +b.dataset.i === i; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
+  document.querySelectorAll('#cp-pts i').forEach((p, k) => p.classList.toggle('on', k === i));
+  const cu = $('#cp-cuenta'); if (cu) cu.textContent = `${i + 1}/${c.fotos.length}`;
+  const acc = $('.cp-acc > span:last-child'), n = c.fotos.length;
+  if (acc) acc.innerHTML = `${i ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${i}">Quitar</button>`;
+}
+document.addEventListener('scroll', ev => {
+  const t = ev.target; if (t.id !== 'cp-tira') return;
+  const i = Math.round(t.scrollLeft / t.clientWidth);
+  if (i !== state.capa?.sel) selPub(i, false);
+}, true);
 async function publicarYa() {
   const c = state.capa, ses = clone(state.sesiones.find(s => s.id === c.ses));
   if (c.enviando) return;
@@ -278,6 +311,8 @@ const ICON_COPA_T = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none"
 const ICON_VARIAS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M4 7v12a2 2 0 0 0 2 2h12" fill="none" stroke="#fff" stroke-width="2"/></svg>';
 const ICON_VIDEO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
 const ICON_CAM_V = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 9.5h2l1-1.5h4l1 1.5h2v7H7z"/><circle cx="12" cy="12.6" r="2.1"/></svg>';
+const ICON_GALERIA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M21 15.5l-5-5L5 21"/></svg>';
+const ICON_CAM_B = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>';
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;

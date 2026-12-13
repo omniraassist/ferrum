@@ -1277,7 +1277,7 @@ function pintarCapa() {
     return;
   }
   if (c.tipo === 'espera') {
-    el.innerHTML = `<div class="capa-in"><div class="giro"></div><div class="capa-txt"><b>${esc(c.texto)}</b><span>Puede tardar lo que dura el vídeo. No bloquees el móvil ni salgas de la app.</span></div></div>`;
+    el.innerHTML = `<div class="capa-in"><div class="giro"></div><div class="capa-txt"><b>${esc(c.texto)}</b><span>Puede tardar lo que dura el vídeo. No bloquees el móvil ni salgas de la app.</span></div>${c.n > 1 ? `<div class="pg-barra sube" role="progressbar" aria-valuenow="${c.i}" aria-valuemax="${c.n}"><i style="width:${(c.i / c.n * 100).toFixed(0)}%"></i></div>` : ''}</div>`;
     return;
   }
   if (c.tipo === 'recorte') {
@@ -1744,7 +1744,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 94;
+const VERSION = 95;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2337,7 +2337,7 @@ async function subirVarios(post, files) {
   let bien = 0, error = '';
   a.subiendo = true;
   for (const [i, f] of lista.entries()) {
-    state.capa = {tipo: 'espera', texto: lista.length > 1 ? `Subiendo ${i + 1} de ${lista.length}` : 'Subiendo tu foto'}; pintarCapa();
+    state.capa = {tipo: 'espera', texto: lista.length > 1 ? `Subiendo ${i + 1} de ${lista.length}` : 'Subiendo tu foto', i, n: lista.length}; pintarCapa();
     try {
       const v = f.type.startsWith('video') ? await leerVideo(f).catch(() => null) : null;
       await subirArchivo(f, {post}, v && v.duration > VIDEO_MAX + 1 ? {desde: 0, hasta: VIDEO_MAX} : null); bien++;
@@ -2355,7 +2355,12 @@ async function fotosDeSesion(id, files) {
   if (!s.publicada) { state.capa = {tipo: 'publicar', ses: id, texto: s.texto || '', fotos: []}; ponerFotos(files); return; }
   try { const p = await idPublicacion(id); if (!p) throw 0; await subirVarios(p, files); } catch { toast('No se ha subido', 'Revisa tu conexión.'); }
 }
-function ponerFotos(files) { const c = state.capa; c.fotos = [...(c.fotos || []), ...[...files].map(f => ({f, url: URL.createObjectURL(f)}))].slice(0, 8); pintarCapa(); }
+function ponerFotos(files) {
+  const c = state.capa, antes = (c.fotos || []).length, nuevos = [...files].filter(f => /^(image|video)\//.test(f.type));
+  c.fotos = [...(c.fotos || []), ...nuevos.map(f => ({f, url: URL.createObjectURL(f)}))].slice(0, PUB_MAX);
+  if (antes + nuevos.length > PUB_MAX) toast(`Máximo ${PUB_MAX}`, 'El resto no se ha añadido');
+  c.sel = Math.min(antes, c.fotos.length - 1); pintarPub();
+}
 async function borrarMedio(post, id) {
   const m = postsDe(post)[0]?.medios?.find(x => x.id === id);
   if (!m) return;
@@ -3449,7 +3454,9 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'publicar': if (!cuenta?.nombre) { publicar(ses); break; } state.capa = {tipo: 'publicar', ses: ses.id, texto: ses.texto || ''}; pintarCapa(); break;
-    case 'pub-quitar': { const c = state.capa; c.texto = $('#in-pub-t').value; URL.revokeObjectURL(c.fotos[+b.dataset.i].url); c.fotos.splice(+b.dataset.i, 1); pintarCapa(); break; }
+    case 'pub-quitar': { const c = state.capa; c.texto = $('#in-pub-t').value; URL.revokeObjectURL(c.fotos[+b.dataset.i].url); c.fotos.splice(+b.dataset.i, 1); c.sel = Math.max(0, Math.min(+b.dataset.i, c.fotos.length - 1)); pintarPub(); break; }
+    case 'pub-sel': selPub(+b.dataset.i); break;
+    case 'pub-portada': { const c = state.capa; c.texto = $('#in-pub-t').value; c.fotos.unshift(...c.fotos.splice(c.sel || 0, 1)); c.sel = 0; pintarPub(); break; }
     case 'publicar-ya': publicarYa(); break;
     case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
     case 'ver-anio': abrirAnio(); break;
@@ -3860,7 +3867,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   if (ev.target.id === 'in-progreso' && ev.target.files?.[0]) subirFotoProgreso(ev.target.files[0]);
   if (ev.target.id === 'in-fondo') { state.capa.fondo = ev.target.value; pintarStory(); }
-  if (ev.target.id === 'in-pub' && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t').value; ponerFotos([...ev.target.files]); }
+  if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t').value; ponerFotos([...ev.target.files]); }
   if (ev.target.id === 'in-medio') { const fs = ev.target.files, sub = state.amigos.subida; if (sub && !sub.ejercicio && fs?.length > 1) subirVarios(sub.post, fs); else subirMedio(fs?.[0]); }
   if (ev.target.dataset.fotos) fotosDeSesion(ev.target.dataset.fotos, [...ev.target.files]);
   if (ev.target.id === 'in-nombre-ses') {
