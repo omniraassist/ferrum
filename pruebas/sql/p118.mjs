@@ -1,0 +1,27 @@
+import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
+const db = new PGlite();
+const A='00000000-0000-4000-8000-000000000001', B='00000000-0000-4000-8000-000000000002';
+await db.exec(`create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('yo.uid', true),'')::uuid $$;
+create role authenticated; create role anon; create schema privado; grant usage on schema auth to authenticated; grant execute on all functions in schema auth to authenticated;
+create table public.perfiles(id uuid primary key, nombre text);
+create table public.publicaciones(id uuid primary key default gen_random_uuid(), usuario uuid, titulo text);
+alter table public.publicaciones enable row level security;
+create policy "ver" on public.publicaciones for select to authenticated using (true);
+create policy "editar" on public.publicaciones for update to authenticated using (usuario = auth.uid()) with check (usuario = auth.uid());
+create table public.comentarios(id uuid primary key default gen_random_uuid(), texto text);
+create table public.enviados(u uuid, t text);
+create function privado.avisar(destino uuid, titulo text, cuerpo text) returns void language plpgsql security definer as $$ begin insert into public.enviados values(destino,titulo); end; $$;
+insert into public.perfiles values('${A}','Xavi'),('${B}','Ana');
+insert into public.publicaciones(usuario,titulo) select '${A}','p'||g from generate_series(1,5) g;
+insert into public.comentarios(texto) values('hola');`);
+const sql=fs.readFileSync(new URL('../../supabase-v118.sql', import.meta.url).pathname,'utf8').replace(/notify pgrst[^;]*;/,'');
+await db.exec(sql); await db.exec(sql); // se puede pegar dos veces
+await db.exec(`grant usage on schema public to authenticated; grant select, insert, update, delete on all tables in schema public to authenticated;`);
+const como = async (u, q) => { try { await db.exec(`set role authenticated; set yo.uid='${u}'`); return (await db.query(q)).rows; } catch(e) { return 'ERROR: '+e.message; } finally { await db.exec('reset role'); } };
+for (let i=1;i<=4;i++) console.log('fijar', i, await como(A, `update public.publicaciones set fijada=now() where titulo='p${i}' returning titulo`));
+console.log('B fija la de A:', await como(B, `update public.publicaciones set fijada=now() where titulo='p5' returning titulo`));
+const c=(await db.query('select id from public.comentarios')).rows[0].id;
+console.log('fuerza com:', await como(B, `insert into public.fuerzas_com(comentario) values('${c}')`), await como(A, `select count(*) from public.fuerzas_com`));
+await db.exec(`update public.perfiles set avisos_no='{fuerza}' where id='${A}'`);
+await db.exec(`select privado.avisar('${A}','Ana te ha dado fuerza','x'); select privado.avisar('${A}','Ana ha comentado','x'); select privado.avisar('${B}','Xavi te ha dado fuerza','x');`);
+console.log('enviados:', (await db.query('select * from public.enviados')).rows.map(r=>r.u.slice(-1)+': '+r.t));

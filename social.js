@@ -147,7 +147,7 @@ function tarjetaPublicacion(p) {
     <div class="post-acts"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}<span class="num">${fz.length || ''}</span></button>
       <button class="pa" data-accion="post" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
       ${propia ? `<button class="pa" data-accion="post-story" data-id="${id}" aria-label="Crear story">${ICON_ENVIAR}</button>` : ''}
-      <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button></div>
+      <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button>${(g => `<button class="pa guarda${g ? ' on' : ''}" data-accion="guardar-post" data-id="${id}" aria-pressed="${g}" aria-label="${g ? 'Quitar de guardados' : 'Guardar'}">${ICON_GUARDA}</button>`)((ajustes().guardados || []).includes(p.id))}</div>
     <div class="post-body"><div class="post-in">
       ${d.programa?.id ? `<button class="post-pg" data-accion="pg-ver" data-id="${esc(d.programa.id)}"><span>Programa</span><b>${esc(String(d.programa.t || ''))}</b>${+d.programa.s ? `<small class="num">semana ${+d.programa.s}</small>` : ''}${ICON_RIGHT}</button>` : ''}
       <div class="post-list">${ejs.map(e => `<div class="post-ex"><span><span class="nm">${esc(e.nombre)}</span><span class="set-chips">${(Array.isArray(e.sets) ? e.sets : []).filter(Array.isArray).map((x, k) => chip(e, x, k)).join('')}</span></span>${e.record ? '<span class="tag">Récord</span>' : ''}</div>`).join('')}</div>
@@ -170,7 +170,7 @@ const porArroba = t => (state.amigos.gente || []).find(g => g.arroba === String(
 const conMenciones = t => esc(t).replace(/@([A-Za-z0-9_]{3,20})/g, (m, a) => { const g = porArroba(a); return g ? `<button class="men" data-accion="perfil" data-u="${esc(g.id)}">@${esc(a)}</button>` : m; });
 function comentariosHtml(cms, id, propia) {
   const yo = cuenta.uid, ids = new Set(cms.map(c => c.id)), raiz = cms.filter(c => !c.respuesta_a || !ids.has(c.respuesta_a));
-  const uno = (c, sub) => `<div class="cm${sub ? ' sub' : ''}"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${conMenciones(c.texto)}<small class="cm-p">${hace(c.creado)}${ls.get('fr_resp', 0) ? ` · <button data-accion="responder" data-id="${id}" data-c="${esc(sub ? c.respuesta_a : c.id)}" data-u="${esc(c.usuario)}" data-n="${esc(c.perfiles?.nombre || '')}">Responder</button>` : ''}</small></span>${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`;
+  const uno = (c, sub) => `<div class="cm${sub ? ' sub' : ''}"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${conMenciones(c.texto)}<small class="cm-p">${hace(c.creado)}${ls.get('fr_resp', 0) ? ` · <button data-accion="responder" data-id="${id}" data-c="${esc(sub ? c.respuesta_a : c.id)}" data-u="${esc(c.usuario)}" data-n="${esc(c.perfiles?.nombre || '')}">Responder</button>` : ''}</small></span>${ls.get('fr_fcom', 0) ? (f => `<button class="cm-f${f.some(x => x.usuario === yo) ? ' on' : ''}" data-accion="fuerza-com" data-id="${id}" data-c="${esc(c.id)}" aria-label="Dar fuerza al comentario" ${c.usuario === yo ? 'disabled' : ''}>${ICON_LIKE}<span class="num">${f.length || ''}</span></button>`)(c.fuerzas_com || []) : ''}${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`;
   return raiz.map(c => uno(c) + cms.filter(x => x.respuesta_a === c.id).map(x => uno(x, true)).join('')).join('');
 }
 /* al escribir @ salen sugerencias: primero la gente a la que sigues */
@@ -185,7 +185,7 @@ function sugerirMenciones(input) {
 function capaMenu(c) {
   const p = postsDe(c.id)[0], yo = cuenta.uid, propia = p?.usuario === yo, id = esc(c.id), m0 = p?.medios?.find(m => m.id === c.m) || p?.medios?.[0], ejs = p?.datos?.ejercicios?.length;
   const b = (acc, t, ex = '', cl = '') => `<button class="op ${cl}" data-accion="${acc}" data-id="${id}" ${ex}>${t}</button>`;
-  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Editar publicación') + (state.amigos.etiqOk ? b('con-abrir', 'Etiquetar compañeros') : '') : conQuien(p || {}).includes(yo) ? b('con-quitar', 'Quitar mi etiqueta') : ''}${p && !p.privada ? b('compartir-post', 'Compartir enlace') : ''}
+  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('fijar-post', p?.fijada ? 'Dejar de fijar en tu perfil' : 'Fijar en tu perfil') : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Editar publicación') + (state.amigos.etiqOk ? b('con-abrir', 'Etiquetar compañeros') : '') : conQuien(p || {}).includes(yo) ? b('con-quitar', 'Quitar mi etiqueta') : ''}${p && !p.privada ? b('compartir-post', 'Compartir enlace') : ''}
     ${!propia && ejs && state.amigos.desafiosOk ? b('desafiar', 'Desafiar este entreno') : ''}${ejs ? b('replicar-post', 'Hacer este entreno') : ''}
     ${m0 && m0.usuario === yo ? b('borrar-medio', 'Borrar esta foto', `data-m="${esc(m0.id)}"`) : ''}
     ${m0 && !propia ? b('denunciar', 'Denunciar esta foto', `data-m="${esc(m0.id)}"`, 'rojo') : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`;
@@ -514,6 +514,64 @@ function logrosPerfil(uid, propio, n) {
     ${ganados.length ? `<div class="lg-g">${ganados.slice(0, 6).map(x => `<button data-accion="ver-emblemas" data-u="${u}">${hexEmblema(x.f, x.grado)}<b>${esc(x.f.n)}</b><small>Grado ${ROMANOS[x.grado]}</small></button>`).join('')}</div>
       ${ganados.length > 6 ? `<button class="ghost lg-mas" data-accion="ver-emblemas" data-u="${u}">Ver las ${todos.length} medallas</button>` : ''}` : `<p class="note">${propio ? 'Entrena y las irás ganando. Aquí no hay suerte: solo entrenos.' : 'Aún no ha ganado ninguna.'}</p>`}</section>`;
 }
+/* ---------- guardados y fijadas ---------- */
+const ICON_GUARDA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>';
+const ICON_PIN_F = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M14.5 2.5l7 7-2.5 1-4 4 .5 4.5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 4.5.5 4-4z"/></svg>';
+const ordenFijadas = l => [...l].sort((a, b) => (b.fijada ? Date.parse(b.fijada) : 0) - (a.fijada ? Date.parse(a.fijada) : 0));
+function guardarPost(id) {
+  const l = ajustes().guardados || [], ya = l.includes(id);
+  guardarAjustes({guardados: ya ? l.filter(x => x !== id) : [id, ...l].slice(0, 300)});
+  document.querySelectorAll(`[data-accion="guardar-post"][data-id="${CSS.escape(id)}"]`).forEach(b => { b.classList.toggle('on', !ya); b.setAttribute('aria-pressed', !ya); });
+  state.amigos.guardadosPosts = null;
+  toast(ya ? 'Quitado de guardados' : 'Guardado', ya ? '' : 'Lo tienes en tu perfil, en Guardados');
+}
+function vistaGuardados() {
+  const a = state.amigos, ids = ajustes().guardados || [];
+  if (!ids.length) return `<div class="empty ig-vacio">${ICON_GUARDA}<b>Nada guardado</b>Toca el marcador de un entreno para hacerlo luego o tenerlo a mano.</div>`;
+  if (!a.guardadosPosts) {
+    a.guardadosPosts = [];
+    pedir(`publicaciones?${colsPost()}&id=in.(${ids.slice(0, 100).join(',')})`).then(r => { const orden = new Map(ids.map((x, i) => [x, i])); a.guardadosPosts = r.sort((x, y) => orden.get(x.id) - orden.get(y.id)); a.postVer = [...(a.postVer || []), ...r]; render(); }).catch(() => {});
+    return '<div class="empty esq"></div>';
+  }
+  return a.guardadosPosts.map(tarjetaPublicacion).join('') || '<div class="empty">Estos entrenos ya no están disponibles.</div>';
+}
+async function fijarPost(id) {
+  const p = postsDe(id)[0]; if (!p) return;
+  const nueva = p.fijada ? null : new Date().toISOString();
+  state.capa = null; pintarCapa();
+  try {
+    await pedir(`publicaciones?id=eq.${id}`, {method: 'PATCH', prefer: 'return=minimal', body: {fijada: nueva}});
+    for (const x of postsDe(id)) x.fijada = nueva; render(true);
+    toast(nueva ? 'Fijada en tu perfil' : 'Ya no está fijada', nueva ? 'Sale la primera en tu perfil' : '');
+  } catch (e) { toast('No se ha podido', /3 publicaciones/.test(e.message) ? 'Como mucho 3 fijadas: quita una antes' : /fijada|PGRST204/.test(`${e.code} ${e.message}`) ? 'Falta un paso en Supabase' : 'Revisa la conexión'); }
+}
+async function fuerzaCom(post, com) {
+  const ps = postsDe(post), c = ps[0]?.comentarios?.find(x => x.id === com); if (!c) return;
+  const yo = cuenta.uid, ya = (c.fuerzas_com || []).some(x => x.usuario === yo);
+  for (const p of ps) { const x = p.comentarios?.find(y => y.id === com); if (x) x.fuerzas_com = ya ? x.fuerzas_com.filter(f => f.usuario !== yo) : [...(x.fuerzas_com || []), {usuario: yo}]; }
+  render();
+  try { if (ya) await pedir(`fuerzas_com?comentario=eq.${com}&usuario=eq.${yo}`, {method: 'DELETE'}); else await pedir('fuerzas_com', {method: 'POST', prefer: 'return=minimal', body: {comentario: com, usuario: yo}}); }
+  catch { toast('Sin conexión', 'Inténtalo otra vez'); }
+}
+/* ---------- qué avisos te llegan ---------- */
+const TIPOS_AVISO = [['fuerza', 'Fuerza', 'Cuando alguien da fuerza a tus entrenos o historias'], ['comentarios', 'Comentarios y menciones', 'Comentarios, respuestas, menciones y etiquetas'], ['seguidores', 'Seguidores', 'Gente nueva que te sigue o te pide seguirte'], ['duelos', 'Duelos y retos', 'Desafíos, retos, rivales y coronas'], ['gimnasio', 'Tu gimnasio', 'Avisos del staff de tu gimnasio'], ['rachas', 'Rachas', 'Rachas en pareja y quién va a entrenar contigo']];
+async function abrirAvisosConf() {
+  state.capa = {tipo: 'avisos-conf', no: null}; pintarCapa();
+  try { state.capa.no = (await pedir(`perfiles?select=avisos_no&id=eq.${cuenta.uid}`))[0]?.avisos_no || []; } catch { state.capa.error = true; state.capa.no = []; }
+  if (state.capa?.tipo === 'avisos-conf') pintarCapa();
+}
+function capaAvisosConf(c) {
+  const cab = `<div class="cd-h"><div><span class="label">Notificaciones</span><b>Qué avisos te llegan</b></div><button class="ib" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button></div>`;
+  if (!c.no) return `<div class="hoja">${cab}<div class="empty esq" style="height:200px"></div></div>`;
+  if (c.error) return `<div class="hoja">${cab}<p class="note">Aún no está activado: falta un paso en Supabase.</p></div>`;
+  return `<div class="hoja">${cab}<div class="av-conf">${TIPOS_AVISO.map(([k, t, d]) => { const on = !c.no.includes(k); return `<button class="fila-l" role="switch" aria-checked="${on}" data-accion="aviso-tipo" data-k="${k}"><span><b>${t}</b><small>${d}</small></span><i class="interr${on ? ' on' : ''}"></i></button>`; }).join('')}</div>
+    <p class="note">Los récords verificados, los avisos de cuenta y los recordatorios se gestionan aparte.</p></div>`;
+}
+async function cambiarAvisoTipo(k) {
+  const c = state.capa; if (!c?.no) return;
+  c.no = c.no.includes(k) ? c.no.filter(x => x !== k) : [...c.no, k]; pintarCapa();
+  try { await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {avisos_no: c.no}}); } catch { toast('No se ha guardado', 'Revisa la conexión'); }
+}
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
@@ -539,20 +597,21 @@ function vistaPerfil(uid, propio) {
         : `${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}<button class="suave ig-sq" data-accion="compartir-perfil" data-u="${esc(uid)}" aria-label="Compartir perfil">${ICON_ENVIAR}</button>`}</div>
     </section>
     ${progs.length ? `<button class="pf-pg" data-accion="${progs.length === 1 ? 'pg-ver' : 'pg-de'}" data-id="${esc(progs[0].id)}" data-u="${esc(uid)}"><span><b>${progs.length === 1 ? esc(progs[0].titulo) : `${progs.length} programas`}</b><small>${progs.length === 1 ? `Programa de ${progs[0].semanas} semanas` : 'Planes para seguir día a día'}</small></span>${ICON_RIGHT}</button>` : ''}
-    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['cal', ICON_CAL, 'Calendario'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas']].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}" aria-label="${t}">${ic}</button>`).join('')}</div>`;
+    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['cal', ICON_CAL, 'Calendario'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas'], ...(propio ? [['guardados', ICON_GUARDA, 'Guardados']] : [])].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}" aria-label="${t}">${ic}</button>`).join('')}</div>`;
   const cerrado = !propio && g?.privada && !a.seg.some(x => x.seguidor === cuenta.uid && x.seguido === uid && x.aceptado !== false);
   if (cerrado) return h.replace(/<div class="ig-tabs"[\s\S]*$/, '') + `<div class="priv">${ICON_CANDADO_G}<b>Esta cuenta es privada</b><span>Síguela para ver sus entrenos, fotos y su calendario.</span></div>`;
+  if (tab === 'guardados' && propio) return h + vistaGuardados();
   if (tab === 'cal') return h + calendarioPerfil(uid, propio, racha);
   if (tab === 'fotos') {
-    const den = ls.get('fr_denunciados', []), ps = (posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
-    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-foto" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}</div>`
+    const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
+    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-foto" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${p.fijada ? `<i class="ig-pin">${ICON_PIN_F}</i>` : ''}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}</div>`
       : posts ? `<div class="empty ig-vacio">${ICON_CAM_V}<b>${propio ? 'Comparte tu primera foto' : 'Sin fotos todavía'}</b>${propio ? 'Añádela al publicar tu próximo entreno.' : 'Cuando suba alguna, la verás aquí.'}</div>` : '<div class="rej ig-rej">' + '<span class="esq"></span>'.repeat(6) + '</div>');
   }
   if (tab === 'marcas') {
     const ms = (a.marcas || []).filter(r => r.usuario === uid), l = lideres();
     return h + logrosPerfil(uid, propio, n) + `<div class="sec-h"><h2>Marcas</h2></div><div class="tres"><div><span class="label">Racha</span><b class="num">${propio ? rachaSemanas() : +g?.resumen?.racha || 0} sem</b></div><div><span class="label">Coronas</span><b class="num">${l.coronas.filter(r => r.usuario === uid).length}</b></div><div><span class="label">Duelos</span><b class="num">${b.v}–${b.l}</b></div></div>` + (ms.length ? `<div class="rows">${ms.slice(0, 12).map(r => `<button class="prow rec" data-accion="ver-ranking" data-clave="${esc(r.clave)}"><span class="nm">${esc(r.nombre)}<span class="sub num">${fmt(r.peso)} kg × ${fmt(r.reps)}</span></span><span class="kg num">${kgRm(r)}<small>kg</small></span></button>`).join('')}</div>` : '<div class="empty">Aún no hay marcas.</div>') + seccionVerifPerfil(uid, propio);
   }
-  return h + (posts?.length ? posts.map(tarjetaPublicacion).join('') : posts ? `<div class="empty"><b>Nada publicado</b>${propio ? 'Cuando publiques un entreno lo verás aquí.' : 'Aún no ha compartido entrenos.'}</div>` : '<div class="empty esq"></div>');
+  return h + (posts?.length ? ordenFijadas(posts).map(tarjetaPublicacion).join('') : posts ? `<div class="empty"><b>Nada publicado</b>${propio ? 'Cuando publiques un entreno lo verás aquí.' : 'Aún no ha compartido entrenos.'}</div>` : '<div class="empty esq"></div>');
 }
 function capaFoto(c) {
   const p = postsDe(c.id)[0], m = p?.medios?.find(x => x.id === c.m);
@@ -563,7 +622,7 @@ function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
   return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${misGymsStaff().map(g => f('ver-panel', `Panel de ${esc(nombreGym(g))}`, 'Socios, avisos y reto del mes', `data-g="${esc(g)}"`)).join('')}${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda gymclub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
-    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${(on => `<button class="fila-l" data-accion="cuenta-privada" role="switch" aria-checked="${on}"><span><b>Cuenta privada</b><small>${on ? 'Solo te ve quien aceptas' : 'Cualquiera puede ver tus entrenos publicados'}</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!state.amigos.gente?.find(g => g.id === cuenta.uid)?.privada)}${(on => `<button class="fila-l" data-accion="pantalla" role="switch" aria-checked="${on}"><span><b>Pantalla encendida al entrenar</b><small>El móvil no se bloquea entre series</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!ls.get('fr_pantalla', 1))}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${`<a class="fila-l" href="terminos.html" target="_blank" rel="noopener"><span><b>Términos de uso</b></span>${ICON_RIGHT}</a>` + f('salud-abrir', 'Datos de salud', consSalud() ? 'Permiso dado · peso, medidas y fotos de progreso' : 'Sin permiso · no se guardan')}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
+    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${f('avisos-conf', 'Qué avisos te llegan', 'Fuerza, comentarios, seguidores, duelos…')}${(on => `<button class="fila-l" data-accion="cuenta-privada" role="switch" aria-checked="${on}"><span><b>Cuenta privada</b><small>${on ? 'Solo te ve quien aceptas' : 'Cualquiera puede ver tus entrenos publicados'}</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!state.amigos.gente?.find(g => g.id === cuenta.uid)?.privada)}${(on => `<button class="fila-l" data-accion="pantalla" role="switch" aria-checked="${on}"><span><b>Pantalla encendida al entrenar</b><small>El móvil no se bloquea entre series</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!ls.get('fr_pantalla', 1))}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${`<a class="fila-l" href="terminos.html" target="_blank" rel="noopener"><span><b>Términos de uso</b></span>${ICON_RIGHT}</a>` + f('salud-abrir', 'Datos de salud', consSalud() ? 'Permiso dado · peso, medidas y fotos de progreso' : 'Sin permiso · no se guardan')}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('met-abrir', 'Métricas', 'Activos, retención y qué se usa') + f('abrir-moderacion', 'Moderación', 'Fotos y personas denunciadas') + f('pg-ent-abrir', 'Entrenadores', 'Quién puede publicar programas') + f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
     <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">gymclub ${VERSION}</div>`;

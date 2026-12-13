@@ -1,0 +1,14 @@
+const M=require('./simulador.js');
+global.RUTA=(t,q)=>{if(t==='fuerzas_com'&&q.method()==='GET')return [];if(t==='perfiles'&&q.url().includes('avisos_no'))return [{avisos_no:['fuerza']}];};
+(async()=>{let {b,p,errs,log}=await M();
+await p.evaluate(()=>{ls.set('fr_fcom',1);const x=state.amigos.feed[0];state.amigos.abiertos.add(x.id);render(true);scrollTo(0,0)});await p.waitForTimeout(500);
+const id=await p.evaluate(()=>state.amigos.feed[0].id);
+await p.click(`[data-accion="guardar-post"][data-id="${id}"]`);await p.waitForTimeout(300);console.log('guardados',await p.evaluate(()=>ajustes().guardados.length));
+await p.click('.cm-f:not([disabled])').catch(()=>console.log('sin comentario ajeno'));await p.waitForTimeout(300);
+await p.evaluate(()=>document.querySelector('.cm')?.scrollIntoView({block:'center'}));
+await p.click('[data-vista="yo"]');await p.waitForTimeout(500);
+const mio=await p.evaluate(()=>state.amigos.yoPosts?.[0]?.id);
+await p.evaluate(id=>{state.capa={tipo:'menu',id};pintarCapa()},mio);await p.waitForTimeout(300);await p.click('text=Fijar en tu perfil');await p.waitForTimeout(500);
+await p.click('.ig-tabs [data-t="guardados"]');await p.waitForTimeout(900);
+await p.evaluate(()=>abrirAvisosConf());await p.waitForTimeout(500);await p.click('[data-accion="aviso-tipo"][data-k="duelos"]');await p.waitForTimeout(300);
+console.log(log.filter(l=>/PATCH (publicaciones|perfiles)|POST fuerzas_com/.test(l)).map(l=>l.slice(0,100)));console.log(errs);await b.close()})();

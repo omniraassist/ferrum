@@ -1174,7 +1174,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1191,6 +1191,7 @@ function pintarCapa() {
   if (c.tipo === 'solic') { el.innerHTML = capaSolicitudes(); return; }
   if (c.tipo === 'metricas') { el.innerHTML = capaMetricas(c); return; }
   if (c.tipo === 'salud') { el.innerHTML = capaSalud(c); return; }
+  if (c.tipo === 'avisos-conf') { el.innerHTML = capaAvisosConf(c); return; }
   if (c.tipo === 'hist') { el.innerHTML = capaHist(c); return; }
   if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); return; }
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
@@ -1769,7 +1770,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 117;
+const VERSION = 118;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3830,6 +3831,11 @@ document.addEventListener('click', ev => {
     case 'exportar': exportar(); break;
     case 'ver-progreso': state.vista = 'records'; state.recTab = 'resumen'; state.detalle = clave; state.menu = null; render(true); scrollTo(0, 0); break;
     case 'ver-sesion': state.histSel = b.dataset.id; render(true); scrollTo(0, 0); break;
+    case 'guardar-post': guardarPost(b.dataset.id); break;
+    case 'fijar-post': fijarPost(b.dataset.id); break;
+    case 'fuerza-com': fuerzaCom(b.dataset.id, b.dataset.c); break;
+    case 'avisos-conf': abrirAvisosConf(); break;
+    case 'aviso-tipo': cambiarAvisoTipo(b.dataset.k); break;
     case 'pantalla': ls.set('fr_pantalla', ls.get('fr_pantalla', 1) ? 0 : 1); render(); break;
     case 'usar-prop': { const inp = state.inputs[clave] ||= {}; inp.peso = b.dataset.p; inp.reps = b.dataset.r; const fp = $('#in-peso'), fr = $('#in-reps'); if (fp) fp.value = String(b.dataset.p).replace('.', ','); if (fr) fr.value = b.dataset.r; b.classList.add('ok'); break; }
     case 'repetir-serie': { const e = ses?.ejercicios.find(x => x.clave === clave), u = e?.sets.at(-1), f = b.closest('form'); if (!u || !f) break; f.peso.value = String(u.peso).replace('.', ','); f.reps.value = u.reps; const inp = state.inputs[clave] ||= {}; inp.peso = String(u.peso); inp.reps = String(u.reps); if (u.tipo) inp.tipo = u.tipo; apuntar(f); break; }
