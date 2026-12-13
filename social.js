@@ -100,7 +100,7 @@ function vistaClasif() {
 /* portada de un entreno sin foto: la figura de quien lo publica (hombre o mujer), de frente y de espaldas,
    con los músculos trabajados en Brasa, y sus mejores series al lado */
 function portada(d, uid) {
-  const ejs = (d.ejercicios || []).filter(Boolean), sx = d.cuerpo === 'm' ? 'm' : sexoDe(uid), m = d.musculos && typeof d.musculos === 'object' ? d.musculos : {};
+  const ejs = (d.ejercicios || []).filter(Boolean), sx = (x => x !== 'n' ? x : ['h', 'm'].includes(d.cuerpo) ? d.cuerpo : 'n')(sexoDe(uid)), m = d.musculos && typeof d.musculos === 'object' ? d.musculos : {};
   const top = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g]) => GRUPO[g]?.n).filter(Boolean);
   return `<div class="portada pt2"><div class="pt-f">${figura(m, 'frente', '', sx)}${figura(m, 'espalda', '', sx)}</div>
     <div class="pt-l"><span class="label">${top.length ? esc(top.join(' · ')) : `${ejs.length} ${ejs.length === 1 ? 'ejercicio' : 'ejercicios'}`}</span>
@@ -136,7 +136,7 @@ function tarjetaPublicacion(p) {
     <div class="post-body"><div class="post-in">
       ${d.programa?.id ? `<button class="post-pg" data-accion="pg-ver" data-id="${esc(d.programa.id)}"><span>Programa</span><b>${esc(String(d.programa.t || ''))}</b>${+d.programa.s ? `<small class="num">semana ${+d.programa.s}</small>` : ''}${ICON_RIGHT}</button>` : ''}
       <div class="post-list">${ejs.map(e => `<div class="post-ex"><span><span class="nm">${esc(e.nombre)}</span><span class="set-chips">${(Array.isArray(e.sets) ? e.sets : []).filter(Array.isArray).map((x, k) => chip(e, x, k)).join('')}</span></span>${e.record ? '<span class="tag">Récord</span>' : ''}</div>`).join('')}</div>
-      ${m0 && d.musculos && typeof d.musculos === 'object' ? mapaMuscular(d.musculos, d.cuerpo === 'm' ? 'm' : sexoDe(p.usuario)) : ''}
+      ${m0 && d.musculos && typeof d.musculos === 'object' ? mapaMuscular(d.musculos, (x => x !== 'n' ? x : ['h', 'm'].includes(d.cuerpo) ? d.cuerpo : 'n')(sexoDe(p.usuario))) : ''}
       ${propia ? `<p class="note">Toca una serie para añadirle un vídeo de hasta ${VIDEO_MAX} segundos. Que no salga otra gente sin su permiso.</p>` : ''}
       ${comentariosHtml(cms, id, propia)}
       ${(r => r ? `<div class="cm-resp"><span>Respondiendo a <b>${esc(r.nombre)}</b></span><button class="ib" data-accion="no-responder" aria-label="No responder">${ICON_X}</button></div>` : '')(state.resp?.post === p.id ? state.resp : null)}

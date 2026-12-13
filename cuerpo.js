@@ -52,9 +52,16 @@ const CUERPO_M = {
   espalda: Object.fromEntries(Object.entries(CUERPO.espalda).map(([g, ds]) => [g, ds.map(d => deformar(d, BRAZO.has(g)))])),
 };
 CUERPO_M.espalda.pelo = {detras: [], delante: ['M98.5 0.5C116 0.5 124.5 11 124 27C123.6 39 120 49 112 55C108 57.5 104 58 98.5 58Z', 'M98.5 50C105 50 108 54 107.5 60C107 68 104 78 98.5 84Z']};
-/* figura de cada persona: la que haya elegido en su perfil */
-const sexoDe = uid => (uid === cuenta?.uid ? ls.get('fr_cuerpo', '') : '') || state.amigos.gente?.find(g => g.id === uid)?.cuerpo || 'h';
-const cuerpoDe = sexo => sexo === 'm' ? CUERPO_M : CUERPO;
+/* figura neutra para quien aún no ha elegido: proporciones a medio camino y sin pelo */
+const deformarN = (d, brazo) => d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${(100 + (x - 100) * (1 + anchoM(+y, brazo)) / 2).toFixed(1)} ${y}`);
+const CUERPO_N = {
+  comun: CUERPO.comun.map((d, i) => i ? deformarN(d, i === 1) : d),
+  frente: Object.fromEntries(Object.entries(CUERPO.frente).map(([g, ds]) => [g, ds.map(d => deformarN(d, BRAZO.has(g)))])),
+  espalda: Object.fromEntries(Object.entries(CUERPO.espalda).map(([g, ds]) => [g, ds.map(d => deformarN(d, BRAZO.has(g)))])),
+};
+/* figura de cada persona: la que haya elegido en su perfil; si no ha elegido, la neutra */
+const sexoDe = uid => (uid === cuenta?.uid ? ls.get('fr_cuerpo', '') : '') || state.amigos.gente?.find(g => g.id === uid)?.cuerpo || 'n';
+const cuerpoDe = sexo => sexo === 'm' ? CUERPO_M : sexo === 'h' ? CUERPO : CUERPO_N;
 const fuerzaMusculo = (m, g, max) => { const n = +m?.[g] || 0; return n ? .4 + .6 * n / max : 0; };
 function figura(m, lado, cls = '', sexo = sexoDe(cuenta?.uid)) {
   const C = cuerpoDe(sexo), max = Math.max(1, ...Object.values(m || {}).map(v => +v || 0));

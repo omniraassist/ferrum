@@ -1748,7 +1748,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 106;
+const VERSION = 107;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1975,7 +1975,7 @@ function datosPublicacion(ses) {
   const st = statsSesion(ses);
   /* frente a la última vez que hiciste los mismos grupos */
   const gr = x => [...x.grupos].sort().join(), ant = state.sesiones.filter(x => x.id !== ses.id && x.fecha < ses.fecha && conSets(x) && gr(x) === gr(ses)).at(-1), va = ant ? statsSesion(ant).vol : 0;
-  return {cuerpo: sexoDe(cuenta?.uid) === 'm' ? 'm' : undefined, programa: ses.programa ? {id: ses.programa.id, t: ses.programa.t, s: ses.programa.s} : undefined, texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
+  return {cuerpo: (x => x === 'n' ? undefined : x)(sexoDe(cuenta?.uid)), programa: ses.programa ? {id: ses.programa.id, t: ses.programa.t, s: ses.programa.s} : undefined, texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
     ejercicios: ses.ejercicios.filter(e => e.sets.length).map(e => ({nombre: e.nombre, grupo: grupoDe(e), record: etiquetas(e, ses).includes('pr'), sets: e.sets.map(x => [x.peso, x.reps])}))};
 }
 let falloRed = false;
