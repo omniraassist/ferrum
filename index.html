@@ -1754,7 +1754,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 108;
+const VERSION = 109;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3011,7 +3011,7 @@ function vistaGym(id) {
       <div><div class="label">Miembros</div><div class="v num">${gente.length}</div></div>
       <div><div class="label">Sesiones</div><div class="v num">${a.gymPosts?.length ?? '–'}</div></div>
       <div><div class="label">Récords</div><div class="v num">${mejores.size}</div></div>
-    </div>${retoGym(id)}<div class="sec-h"><h2>Esta semana</h2></div>`;
+    </div>${seccionLeyenda(id)}${retoGym(id)}<div class="sec-h"><h2>Esta semana</h2></div>`;
   h += tabla.length ? `<div class="rows">${tabla.map((x, i) => `<button class="rk${x.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.id)}"><span class="p num">${i + 1}</span>
     <span class="mid"><b>${esc(x.nombre)}</b><small class="num">${numeros(x.id).activo ? `${fmt(numeros(x.id).series)} series` : 'Sin entrenar esta semana'}</small></span><span class="v num">${fmt(vol(x))}<small>kg</small></span></button>`).join('')}</div>`
     : `<div class="empty"><b>Aún no hay nadie</b>Sé el primero en poner este gimnasio como tuyo.</div>`;
@@ -3491,7 +3491,8 @@ document.addEventListener('click', ev => {
       if (s) replicar([...s.grupos], s.ejercicios.filter(e => e.sets.length).map(e => ejercicioCopiado(e.nombre, grupoDe(e))));
       break;
     }
-    case 'publicar': if (!cuenta?.nombre) { publicar(ses); break; } state.capa = {tipo: 'publicar', ses: ses.id, texto: ses.texto || ''}; pintarCapa(); break;
+    case 'publicar': if (!cuenta?.nombre) { publicar(ses); break; } state.capa = {tipo: 'publicar', ses: ses.id, texto: ses.texto || '', con: new Set((JUNTOS[ses.id]?.l || []).map(x => x.usuario))}; pintarCapa(); break;
+    case 'juntos-etiq': etiquetarJuntos(b.dataset.id); break;
     case 'pub-quitar': quitarPub(+b.dataset.i); break;
     case 'pub-sel': selPub(+b.dataset.i); break;
     case 'ed-cuerpo': $('#in-cuerpo').value = b.dataset.s; document.querySelectorAll('[data-accion="ed-cuerpo"]').forEach(x => x.setAttribute('aria-pressed', x === b)); break;

@@ -299,6 +299,52 @@ function hub(titulo) {
     ${(n => n ? `<section class="racha-b"><div class="racha-h"><span class="label">Racha</span>${ICON_LLAMA}</div><b class="num">${n}</b><span>${n === 1 ? 'semana' : 'semanas'} seguidas entrenando</span></section>` : '')(rachaSemanas())}
     ${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
 }
+/* ---------- entrenasteis juntos: gente que os seguís y estaba a la vez en tu gimnasio ---------- */
+const JUNTOS = {};
+async function cargarJuntos(id) {
+  const j = JUNTOS[id];
+  if (!nubeLista() || !cuenta?.nombre || (j && (j.cargando || j.l?.length || Date.now() - j.t < 20000))) return;
+  JUNTOS[id] = {cargando: true, t: Date.now(), l: j?.l || null};
+  try { JUNTOS[id].l = await pedir('rpc/juntos', {method: 'POST', body: {ses: id}}); } catch { JUNTOS[id].l = []; }
+  JUNTOS[id].cargando = false; JUNTOS[id].t = Date.now(); if (JUNTOS[id].l.length) render();
+}
+function tarjetaJuntos(ses) {
+  const j = JUNTOS[ses.id]; cargarJuntos(ses.id);
+  if (!j?.l?.length) return '';
+  const l = j.l, n = l.map(x => `<b>${esc(x.nombre)}</b>`), nombres = n.length === 1 ? n[0] : n.length === 2 ? `${n[0]} y ${n[1]}` : `${n[0]}, ${n[1]} y ${n.length - 2} más`;
+  return `<section class="jt"><span class="b2-pila">${l.slice(0, 3).map(x => avatar(x.nombre, x.usuario)).join('')}</span><div class="jt-t"><span>Has entrenado con ${nombres}</span><small>Estabais a la vez en el gimnasio</small></div>
+    <button class="mini" data-accion="juntos-etiq" data-id="${esc(ses.id)}">${ses.publicada ? 'Etiquetar' : 'Publicar juntos'}</button></section>`;
+}
+async function etiquetarJuntos(id) {
+  const ses = state.sesiones.find(x => x.id === id), ids = (JUNTOS[id]?.l || []).map(x => x.usuario);
+  if (!ses || !ids.length) return;
+  if (!ses.publicada) { state.capa = {tipo: 'publicar', ses: id, texto: ses.texto || '', con: new Set(ids)}; pintarCapa(); return; }
+  try {
+    const post = await idPublicacion(id); if (!post) throw 0;
+    const antes = (await pedir(`etiquetas?select=usuario&publicacion=eq.${post}`)).map(x => x.usuario);
+    await guardarCon(post, antes, new Set([...antes, ...ids]));
+    toast('Etiquetados', (JUNTOS[id].l.map(x => x.nombre)).join(', '));
+  } catch { toast('No se ha podido', 'Revisa la conexión'); }
+}
+/* ---------- leyenda del gimnasio: quien más días ha entrenado ahí en 90 días ---------- */
+const LEY = {};
+async function cargarLeyenda(g) {
+  if (!g || LEY[g] || !nubeLista() || !cuenta?.nombre) return;
+  LEY[g] = {l: null};
+  try { LEY[g].l = await pedir('rpc/leyenda_gym', {method: 'POST', body: {g}}); } catch { LEY[g].l = []; }
+  render();
+}
+const leyendaDe = g => { if (!g) return null; if (!LEY[g]) { cargarLeyenda(g); return null; } return LEY[g].l?.[0] || null; };
+const ICON_CORONA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 10H5z"/></svg>';
+function seccionLeyenda(id) {
+  const x = LEY[id]; if (!x) cargarLeyenda(id);
+  const l = x?.l || [];
+  if (!l.length) return x?.l ? `<div class="ley-v"><span class="label">Leyenda del gimnasio</span><b>Aún sin leyenda</b><small>Quien más días entrene aquí en 90 días se la lleva.</small></div>` : '';
+  const [p, ...r] = l;
+  return `<div class="sec-h"><h2>Leyenda del gimnasio</h2><span class="r">90 días</span></div>
+    <button class="ley-1" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(p.nombre, p.usuario)}<span><span class="label">${ICON_CORONA} Leyenda</span><b>${esc(p.nombre)}</b><small class="num">${p.dias} días entrenando aquí</small></span><b class="num ley-n">${p.dias}</b></button>
+    ${r.length ? `<div class="rows">${r.slice(0, 4).map((x, i) => `<button class="rk${x.usuario === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.usuario)}"><span class="p num">${i + 2}</span><span class="mid"><b>${esc(x.nombre)}</b></span><span class="v num">${x.dias}<small>días</small></span></button>`).join('')}</div>` : ''}`;
+}
 /* la mejor serie de un ejercicio en una sesión (sin calentamientos) */
 const mejorDe = sets => { const v = sets.filter(x => !previa(x)), l = v.length ? v : sets; return l.reduce((a, x) => (+x.peso > +a.peso || (+x.peso === +a.peso && +x.reps > +a.reps)) ? x : a, l[0]); };
 /* lo de hoy frente a la última vez que hiciste ese ejercicio */
@@ -316,7 +362,7 @@ function resumenFin(ses) {
   let h = (recs.length ? `<section class="fin-pr"><span class="label">${ICON_LLAMA} ${recs.length === 1 ? 'Récord nuevo' : `${recs.length} récords nuevos`}</span>
       ${recs.slice(0, 3).map(e => { const b = mejorDe(e.sets); return `<b>${esc(e.nombre)} <span class="num">${fmt(+b.peso)} kg × ${fmt(+b.reps)}</span></b>`; }).join('')}<small>Hoy has superado tu mejor marca. Que se vea.</small></section>` : '')
     + (dv !== null ? `<p class="fin-c${dv > 0 ? ' sube' : ''}"><b class="num">${dv > 0 ? '+' : dv < 0 ? '−' : ''}${Math.abs(dv)} %</b> de volumen que la última vez que hiciste ${esc(ses.titulo || 'este entreno')} (${fechaCorta(ant.fecha)})</p>` : '')
-    + `<section class="finh"><div class="post-n num"><span><b>${minutos(st.mins)}</b><small>Duración</small></span><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.series}</b><small>Series</small></span><span><b>${pr}</b><small>Récords</small></span></div></section>
+    + tarjetaJuntos(ses) + `<section class="finh"><div class="post-n num"><span><b>${minutos(st.mins)}</b><small>Duración</small></span><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.series}</b><small>Series</small></span><span><b>${pr}</b><small>Récords</small></span></div></section>
     ${botonFotos(ses)}<button class="mstory" data-accion="compartir-sesion" data-id="${esc(ses.id)}"><span class="ms-i">${mini ? `<img src="${mini}" alt="">` : ''}</span><span><b>Súbelo a tu story</b><small>${nubeLista() ? 'Cuatro diseños con tu entreno, listas para Instagram.' : 'Tu entreno, listo para Instagram.'}</small><i>Crear story</i></span></button>`;
   if (nubeLista()) h += botonPublicar(ses);
   h += `<input class="campo" id="in-nombre-ses" style="width:100%;margin-top:18px" maxlength="60" autocomplete="off" placeholder="Ponle nombre al entreno (opcional)" value="${esc(ses.nombre || '')}" aria-label="Nombre del entreno">`;
@@ -470,6 +516,7 @@ function vistaPerfil(uid, propio) {
       <div class="ig-r1">${histDe(uid).length ? `<button class="ig-avb" data-accion="hist-ver" data-u="${esc(uid)}" aria-label="Ver historia">${avatar(nombre, uid)}</button>` : propio && HI.ok ? `<button class="ig-avb" data-accion="hist-nueva" aria-label="Crear historia">${avatar(nombre, uid)}<i class="hc-mas">${ICON_MAS}</i></button>` : avatar(nombre, uid)}<div class="ig-n">${cifra(nses, nses === 1 ? 'entreno' : 'entrenos', `data-accion="perf-tab" data-t="act"`)}${cifra(compacto(seg('seguido')), seg('seguido') === 1 ? 'seguidor' : 'seguidores', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"`)}${cifra(compacto(seg('seguidor')), 'siguiendo', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="siguiendo"`)}</div></div>
       <h1 class="ig-nom">${esc(nombre)}</h1>
       <span class="ig-cat">${[entr ? 'Entrenador' : '', tit].filter(Boolean).map(esc).join(' · ')}</span>
+      ${(l => l && l.usuario === uid && l.dias >= 4 ? `<span class="ley">${ICON_CORONA} Leyenda de ${esc(gymP?.n || g.gimnasio)} · ${l.dias} días en 90</span>` : '')(g?.gimnasio ? leyendaDe(gymP?.id || g.gimnasio) : null)}
       ${g?.bio ? `<p class="ig-bio">${esc(g.bio)}</p>` : ''}
       ${g?.gimnasio ? (gymP ? `<button class="ig-gym" data-accion="ver-gym" data-g="${gymP.id}">${ICON_PIN}<span>${esc(gymP.n)}</span></button>` : `<span class="ig-gym">${ICON_PIN}<span>${esc(g.gimnasio)}</span></span>`) : ''}
       ${mutuos.length ? `<button class="ig-mut" data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"><span class="ig-pila">${mutuos.slice(0, 3).map(x => avatar(nombreDe(x), x)).join('')}</span><span>Le siguen <b>${esc(nombreDe(mutuos[0]))}</b>${mutuos.length > 1 ? `${mutuos.length > 2 ? ', ' : ' y '}<b>${esc(nombreDe(mutuos[1]))}</b>` : ''}${mutuos.length > 2 ? ` y ${mutuos.length - 2} más` : ''}</span></button>` : ''}
