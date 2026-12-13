@@ -83,7 +83,7 @@ function cerrarHist() { state.capa = null; pintarCapa(); render(); }
 function pegatinaHtml(p, cls = '') {
   if (!p?.t) return '';
   const cifras = [[+p.vol ? fmt(Math.round(+p.vol)) : '', 'kg'], [+p.mins ? minutos(+p.mins) : '', 'duración'], [+p.series ? fmt(+p.series) : '', 'series']].filter(x => x[0]);
-  return `<div class="peg ${cls}"><span class="peg-m">gymclub${+p.rec ? ` · ${+p.rec === 1 ? 'récord' : `${+p.rec} récords`}` : ''}</span><b>${esc(String(p.t))}</b><span class="peg-n num">${cifras.map(([v, t]) => `<span><b>${v}</b><small>${t}</small></span>`).join('')}</span></div>`;
+  return `<div class="peg ${cls}"><span class="peg-m">gym club${+p.rec ? ` · ${+p.rec === 1 ? 'récord' : `${+p.rec} récords`}` : ''}</span><b>${esc(String(p.t))}</b><span class="peg-n num">${cifras.map(([v, t]) => `<span><b>${v}</b><small>${t}</small></span>`).join('')}</span></div>`;
 }
 function capaHist(c) {
   const u = c.g[c.gi], l = histDe(u), h = l[c.si]; if (!h) return '';

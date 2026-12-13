@@ -1317,3 +1317,16 @@ body:has(#arranque)::before,#arranque{background:var(--bg)}
 .bien h1{font-size:30px;font-weight:600!important;letter-spacing:-.035em!important;line-height:1.1}
 .bien{background-image:none}
 .bien-w{font-size:min(21.5vw,124px)!important}
+
+/* ---------- logo definitivo: tecla Brasa con «gym club» en blanco ---------- */
+.logo{display:inline-grid;align-content:end;justify-content:start;flex:none;width:var(--t,40px);height:var(--t,40px);padding:calc(var(--t,40px) * .115);border-radius:calc(var(--t,40px) * .22);background:var(--brasa);color:#fff;box-sizing:border-box;vertical-align:middle;text-align:left}
+.logo b{display:block;font-weight:500;font-size:calc(var(--t,40px) * .3);line-height:.86;letter-spacing:-.01em;font-family:"Inter Tight",system-ui,sans-serif}
+.bien-w.logo{--t:min(46vw,210px);margin:auto 0 0}
+.bien-w.logo b{font-size:calc(var(--t) * .3)!important;font-weight:500!important;letter-spacing:-.01em!important}
+.bien-c .logo{--t:34px}
+/* pantalla de carga: el logo a pantalla completa */
+#arranque{background:var(--brasa)!important}
+body:has(#arranque)::before{background:var(--brasa)!important}
+#arranque b{position:absolute;left:11.5vw;bottom:11.5vw;color:#fff;font:500 min(29vw,160px)/.86 "Inter Tight",system-ui,sans-serif!important;letter-spacing:-.01em!important;text-transform:none}
+.logo b{line-height:.96}
+#arranque b{line-height:.96!important}

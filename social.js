@@ -3,7 +3,8 @@ const svg = (d, t = 22, w = 1.9, extra = '') => `<svg width="${t}" height="${t}"
 const ICON_X = svg('<path d="M6 6l12 12M18 6L6 18"/>'), ICON_OK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 18, 2.2), ICON_CANDADO = svg('<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 14, 2);
 const ICON_CAMARA = svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/>', 20), ICON_CAMPANA = svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 19.500a2.200 2.200 0 0 0 4 0"/>'), ICON_ATRAS = svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
 const ICON_AJUSTES = svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), ICON_MAS = svg('<path d="M12 5v14M5 12h14"/>', 20, 2.2), ICON_LIKE = svg('<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>'), ICON_COM = svg('<path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4.500 19.500l1.400-4.200A7.500 7.500 0 1 1 20 11.500z"/>'), ICON_ENVIAR = svg('<path d="M14 5l6 5.500-6 5.500v-3.500C9 12.500 6 14 4 18c0-5.500 3.500-9.500 10-9.800z"/>');
-const marcaSvg = (alto = 26) => `<b class="marca" style="font-size:${alto}px" role="img" aria-label="GymClub">gymclub<i>.</i></b>`;
+/* logo: la tecla Brasa con «gym club» en blanco */
+const marcaSvg = (alto = 26) => `<span class="logo" style="--t:${Math.max(34, Math.round(alto * 2.2))}px" role="img" aria-label="GymClub"><b>gym<br>club</b></span>`;
 const barraVolver = (acc, titulo = '', dcha = '') => `<header class="bv"><button class="bv-b" data-accion="${acc}" aria-label="Volver">${ICON_ATRAS}</button><b>${esc(titulo)}</b><span>${dcha}</span></header>`;
 const pestanas = (acc, lista, on) => `<div class="tabs" role="group">${lista.map(([k, n]) => `<button data-accion="${acc}" data-t="${k}" aria-pressed="${k === on}">${n}</button>`).join('')}</div>`;
 function hace(t) {
@@ -22,7 +23,7 @@ const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
 
 /* ---------- bienvenida ---------- */
 function vistaBienvenida() {
-  return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><b class="bien-w" aria-hidden="true">gymclub<i>.</i></b><h1>Entrena con tu gente.</h1>
+  return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><span class="logo bien-w" aria-hidden="true"><b>gym<br>club</b></span><h1>Entrena con tu gente.</h1>
     <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button><a class="bien-p" href="privacidad.html" target="_blank" rel="noopener">Privacidad y normas</a></div></section>`;
 }
 function vistaAcceder() {

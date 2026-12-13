@@ -67,12 +67,13 @@ function partir(x, s, max, t, w, n, tr = 0) {
   if (out.length > n) { out.length = n; out[n - 1] = out[n - 1].replace(/.{0,2}$/, '…'); }
   return out;
 }
-/* logo nuevo: «gymclub.» con el punto en Brasa */
+/* logo: la tecla Brasa con «gym club» en blanco */
 function marca(x, X, Y, alto, c, centro) {
-  const t = alto * 1.15, ops = {t, w: 600, c, ls: -.045};
-  x.font = `600 ${t}px "Inter Tight", system-ui, sans-serif`; if ('letterSpacing' in x) x.letterSpacing = `${-.045 * t}px`;
-  const ancho = x.measureText('gymclub').width + t * .3, X0 = centro ? X - ancho / 2 : X;
-  txt(x, 'gymclub', X0, Y + alto * .86, ops); txt(x, '.', X0 + ancho - t * .3, Y + alto * .86, {...ops, c: ROJO});
+  const t = alto * 1.55, X0 = centro ? X - t / 2 : X; Y -= alto * .5;
+  x.fillStyle = ROJO; x.beginPath(); if (x.roundRect) x.roundRect(X0, Y, t, t, t * .22); else x.rect(X0, Y, t, t); x.fill();
+  const f = t * .3, p = t * .115;
+  txt(x, 'gym', X0 + p, Y + t - p - f * .96, {t: f, w: 500, c: '#FFFFFF', ls: -.01});
+  txt(x, 'club', X0 + p, Y + t - p, {t: f, w: 500, c: '#FFFFFF', ls: -.01});
 }
 const raya = (x, X, Y, W, c, g = 2) => { x.fillStyle = c; x.fillRect(X, Y, W, g); };
 function cabezaSt(x, d, t) { marca(x, ST.M, 100, 50, t.ink); txt(x, d.cuando, ST.W - ST.M, 139, {t: 34, w: 500, c: t.suave, a: 'right', max: 640}); }
