@@ -1386,3 +1386,30 @@ body:has(#arranque)::before{background:var(--brasa)!important}
 .cd-e span{display:grid;gap:1px}.cd-e b{font-size:15px;font-weight:500}.cd-e small{font-size:13px;color:var(--muted)}
 button.pcal-d{cursor:pointer;transition:transform .15s var(--suave)}
 button.pcal-d:active{transform:scale(.9)}
+
+/* ---------- progreso de cada ejercicio ---------- */
+.chart{--gold:var(--brasa)}
+.ej-t{display:grid;gap:2px;margin:14px 0 12px;padding:16px 18px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line)}
+.ej-t b{font-size:44px;line-height:1;font-weight:500;letter-spacing:-.04em}
+.ej-t small{font-size:13.5px;color:var(--muted)}
+.ej-t.sube{background:var(--brasa);border-color:var(--brasa);color:#fff}
+.ej-t.sube .label,.ej-t.sube small{color:rgba(255,255,255,.88)}
+.ej-g .seg{margin-bottom:8px}
+.ej-r{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.ej-r button{min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.ej-r button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.ej-d{flex:none;font-style:normal;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.ej-d.sube{background:#FBE3DC;color:#C2361C}
+.hrow{display:flex;align-items:center;gap:10px}.hrow .s{flex:1}
+/* fin del entreno: récords celebrados y comparación */
+.fin-pr{display:grid;gap:6px;margin:0 0 14px;padding:18px 20px;border-radius:var(--r-l);background:var(--brasa);color:#fff}
+.fin-pr .label{display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.9)}
+.fin-pr .label svg{width:16px;height:16px}
+.fin-pr > b{font-size:22px;font-weight:600;letter-spacing:-.025em;line-height:1.2}
+.fin-pr > b span{font-weight:500;opacity:.9}
+.fin-pr small{font-size:13px;color:rgba(255,255,255,.85)}
+.fin-c{margin:0 0 14px;font-size:14.5px;line-height:1.4;color:var(--muted)}
+.fin-c b{font-size:18px;color:var(--ink);font-weight:600}
+.fin-c.sube b{color:var(--brasa)}
+button.frow{width:100%;text-align:left}
+.frow .rt{display:flex;align-items:center;gap:6px}

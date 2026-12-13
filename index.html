@@ -1082,6 +1082,7 @@ function menuEjercicio(e, g, ses) {
       <div class="row">
         ${fichaDe(e.nombre) ? `<button class="chip" data-accion="ver-ficha" data-n="${esc(e.nombre)}">Cómo se hace</button>` : ''}<button class="chip" data-accion="cambiar">Cambiar ejercicio</button>
         <button class="chip" data-accion="ver-progreso">Ver progreso</button>
+        <button class="chip" data-accion="ver-ej" data-clave="${esc(e.clave)}">Ver progreso</button>
         <button class="chip" data-accion="superserie">${e.ss ? 'Quitar superserie' : 'Superserie con el anterior'}</button>
         <button class="chip danger${state.borrar === e.clave ? ' sure' : ''}" data-accion="quitar">${state.borrar === e.clave ? '¿Seguro? Toca otra vez' : 'Quitar del entreno'}</button>
       </div>
@@ -1639,24 +1640,29 @@ function sparkline(vals) {
 function vistaDetalle(clave) {
   const c = catalogo().get(clave);
   if (!c) { state.detalle = null; return vistaProgreso(); }
-  const m = marcas(clave);
-  const met = state.metrica;
-  const valor = sets => met === 'rm' ? Math.max(...sets.map(e1rm)) : met === 'vol' ? volDe(sets) : Math.max(...sets.map(s => s.peso));
-  return `<div class="det">
-  <button class="back" data-accion="volver">‹ ${state.vista === 'records' ? 'Récords' : 'Progreso'}</button>
-  <h1>${esc(c.nombre)}</h1>
-  <p>${c.grupo ? GRUPO[c.grupo].n + ' · ' : ''}${m.n} ${m.n === 1 ? 'sesión registrada' : 'sesiones registradas'} desde el ${fechaCorta(c.hist[0].fecha)}</p>
-  ${panelMarcas(m)}
-  <div class="card" style="margin-top:14px">
-    <div class="seg" role="group" aria-label="Qué medir">
-      ${[['max', 'Peso máx.'], ['rm', '1RM est.'], ['vol', 'Volumen']].map(([k, v]) => `<button data-accion="metrica" data-m="${k}" aria-pressed="${met === k}">${v}</button>`).join('')}
-    </div>
-    <div class="chart">${grafica(c.hist.map(x => ({x: x.fecha, y: valor(x.sets)})), met)}</div>
+  const m = marcas(clave), met = state.metrica || 'max', rg = state.rangoEj || '6m';
+  const valor = sets => { const v = sets.filter(x => !previa(x)); const l = v.length ? v : sets; return met === 'rm' ? Math.max(...l.map(e1rm)) : met === 'vol' ? volDe(l) : Math.max(...l.map(s => s.peso)); };
+  const dias = {['3m']: 91, ['6m']: 182, ['1a']: 365}[rg], desde = dias ? sumarDias(hoy, -dias) : '0000';
+  const pts = c.hist.filter(x => x.fecha >= desde).map(x => ({x: x.fecha, y: valor(x.sets)}));
+  /* tendencia: del primer al último entreno del periodo */
+  const d = pts.length > 1 ? pts.at(-1).y - pts[0].y : 0, ud = met === 'vol' ? ' kg' : ' kg', per = {['3m']: 'en 3 meses', ['6m']: 'en 6 meses', ['1a']: 'en un año'}[rg] || 'desde el principio';
+  const tend = pts.length > 1 ? `<section class="ej-t${d > 0 ? ' sube' : ''}"><span class="label">${met === 'rm' ? '1RM estimado' : met === 'vol' ? 'Volumen por sesión' : 'Peso máximo'}</span>
+    <b class="num">${d > 0 ? '+' : d < 0 ? '−' : ''}${fmt(Math.abs(Math.round(d * 10) / 10))}${ud}</b><small>${per}${d > 0 ? '. Vas para arriba.' : d < 0 ? '. Toca apretar.' : '. Estable.'}</small></section>` : '';
+  const ficha = typeof fichaDe === 'function' && fichaDe(c.nombre);
+  return `${barraVolver('volver', '', ficha ? `<button class="mini" data-accion="ver-ficha" data-n="${esc(ficha.n)}">Cómo se hace</button>` : '')}
+  <span class="label">${c.grupo ? GRUPO[c.grupo].n + ' · ' : ''}${m.n} ${m.n === 1 ? 'sesión' : 'sesiones'}</span><h1 class="tit" style="margin-top:4px">${esc(c.nombre)}</h1>
+  ${tend}
+  <div class="card ej-g">
+    <div class="seg" role="group" aria-label="Qué medir">${[['max', 'Peso máx.'], ['rm', '1RM est.'], ['vol', 'Volumen']].map(([k, v]) => `<button data-accion="metrica" data-m="${k}" aria-pressed="${met === k}">${v}</button>`).join('')}</div>
+    <div class="chart">${grafica(pts, met)}</div>
+    <div class="ej-r" role="group" aria-label="Periodo">${[['3m', '3M'], ['6m', '6M'], ['1a', '1A'], ['todo', 'Todo']].map(([k, v]) => `<button data-accion="rango-ej" data-r="${k}" aria-pressed="${rg === k}">${v}</button>`).join('')}</div>
   </div>
+  ${panelMarcas(m)}
   <div class="sec-h"><h2>Historial</h2></div>
-  <div class="rows">${[...c.hist].reverse().map(x => `<div class="hrow"><span class="d">${fechaCorta(x.fecha)}</span><span class="s">${x.sets.map(s => `<b>${fmt(s.peso)}</b>×${fmt(s.reps)}`).join('  ·  ')}</span></div>`).join('')}</div>
-  </div>`;
+  <div class="rows">${[...c.hist].reverse().map((x, i, l) => { const ant = l[i + 1], dv = ant ? valor(x.sets) - valor(ant.sets) : 0;
+    return `<div class="hrow"><span class="d">${fechaCorta(x.fecha)}</span><span class="s">${x.sets.map(s => `<b>${fmt(s.peso)}</b>×${fmt(s.reps)}`).join('  ·  ')}</span>${ant && dv ? `<i class="ej-d${dv > 0 ? ' sube' : ''}">${dv > 0 ? '+' : '−'}${fmt(Math.abs(Math.round(dv * 10) / 10))}</i>` : ''}</div>`; }).join('')}</div>`;
 }
+
 function ticks(mn, mx) {
   const rg = mx - mn || Math.max(1, Math.abs(mx) * 0.1);
   const paso0 = rg / 3, p = Math.pow(10, Math.floor(Math.log10(paso0)));
@@ -1748,7 +1754,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 107;
+const VERSION = 108;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3807,7 +3813,9 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'detalle': state.detalle = b.dataset.clave; render(true); scrollTo(0, 0); break;
-    case 'volver': state.detalle = null; render(true); break;
+    case 'volver': { const v = state.vueltaDet; state.detalle = null; state.vueltaDet = null; if (v) state.vista = v; render(true); break; }
+    case 'rango-ej': state.rangoEj = b.dataset.r; render(); break;
+    case 'ver-ej': state.vueltaDet = state.vista === 'records' ? null : state.vista; state.vista = 'records'; state.detalle = b.dataset.clave; state.capa = null; pintarCapa(); render(true); scrollTo(0, 0); break;
     case 'metrica': state.metrica = b.dataset.m; render(true); break;
     case 'rango': state.rango = +b.dataset.r; render(true); break;
     case 'filtro-rec': state.filtroRec = b.dataset.g || null; render(true); break;

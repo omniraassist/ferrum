@@ -299,9 +299,24 @@ function hub(titulo) {
     ${(n => n ? `<section class="racha-b"><div class="racha-h"><span class="label">Racha</span>${ICON_LLAMA}</div><b class="num">${n}</b><span>${n === 1 ? 'semana' : 'semanas'} seguidas entrenando</span></section>` : '')(rachaSemanas())}
     ${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
 }
+/* la mejor serie de un ejercicio en una sesión (sin calentamientos) */
+const mejorDe = sets => { const v = sets.filter(x => !previa(x)), l = v.length ? v : sets; return l.reduce((a, x) => (+x.peso > +a.peso || (+x.peso === +a.peso && +x.reps > +a.reps)) ? x : a, l[0]); };
+/* lo de hoy frente a la última vez que hiciste ese ejercicio */
+function contraAnterior(e, ses) {
+  const h = catalogo().get(e.clave)?.hist || [], k = h.findIndex(x => x.id === ses.id), ant = k > 0 ? h[k - 1] : null;
+  if (!ant) return null;
+  const a = mejorDe(ant.sets), b = mejorDe(e.sets), dk = (+b.peso || 0) - (+a.peso || 0), dr = (+b.reps || 0) - (+a.reps || 0);
+  return {dk, dr, txt: dk ? `${dk > 0 ? '+' : '−'}${fmt(Math.abs(dk))} kg` : dr ? `${dr > 0 ? '+' : '−'}${Math.abs(dr)} rep${Math.abs(dr) === 1 ? '' : 's'}` : '=', sube: dk > 0 || (!dk && dr > 0)};
+}
 function resumenFin(ses) {
   const st = statsSesion(ses), pr = nRecords(ses), mini = miniStory(ses);
-  let h = `<section class="finh"><div class="post-n num"><span><b>${minutos(st.mins)}</b><small>Duración</small></span><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.series}</b><small>Series</small></span><span><b>${pr}</b><small>Récords</small></span></div></section>
+  const recs = ses.ejercicios.filter(e => e.sets.length && etiquetas(e, ses).includes('pr'));
+  const gr = x => [...x.grupos].sort().join(), ant = state.sesiones.filter(x => x.id !== ses.id && x.fecha <= ses.fecha && conSets(x) && gr(x) === gr(ses) && (x.fecha < ses.fecha || (x.creada || 0) < (ses.creada || 0))).at(-1);
+  const va = ant ? statsSesion(ant).vol : 0, dv = va && st.vol ? Math.round((st.vol - va) / va * 100) : null;
+  let h = (recs.length ? `<section class="fin-pr"><span class="label">${ICON_LLAMA} ${recs.length === 1 ? 'Récord nuevo' : `${recs.length} récords nuevos`}</span>
+      ${recs.slice(0, 3).map(e => { const b = mejorDe(e.sets); return `<b>${esc(e.nombre)} <span class="num">${fmt(+b.peso)} kg × ${fmt(+b.reps)}</span></b>`; }).join('')}<small>Hoy has superado tu mejor marca. Que se vea.</small></section>` : '')
+    + (dv !== null ? `<p class="fin-c${dv > 0 ? ' sube' : ''}"><b class="num">${dv > 0 ? '+' : dv < 0 ? '−' : ''}${Math.abs(dv)} %</b> de volumen que la última vez que hiciste ${esc(ses.titulo || 'este entreno')} (${fechaCorta(ant.fecha)})</p>` : '')
+    + `<section class="finh"><div class="post-n num"><span><b>${minutos(st.mins)}</b><small>Duración</small></span><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.series}</b><small>Series</small></span><span><b>${pr}</b><small>Récords</small></span></div></section>
     ${botonFotos(ses)}<button class="mstory" data-accion="compartir-sesion" data-id="${esc(ses.id)}"><span class="ms-i">${mini ? `<img src="${mini}" alt="">` : ''}</span><span><b>Súbelo a tu story</b><small>${nubeLista() ? 'Cuatro diseños con tu entreno, listas para Instagram.' : 'Tu entreno, listo para Instagram.'}</small><i>Crear story</i></span></button>`;
   if (nubeLista()) h += botonPublicar(ses);
   h += `<input class="campo" id="in-nombre-ses" style="width:100%;margin-top:18px" maxlength="60" autocomplete="off" placeholder="Ponle nombre al entreno (opcional)" value="${esc(ses.nombre || '')}" aria-label="Nombre del entreno">`;
@@ -310,7 +325,7 @@ function resumenFin(ses) {
   const esf = esfuerzo(ses), hechos = ses.ejercicios.filter(e => e.sets.length);
   h += `<div class="sec-h"><h2>Músculos</h2><span class="r">Esfuerzo ${nivelEsfuerzo(esf)}</span></div>${mapaMuscular(musculos(ses))}`;
   if (hechos.length) h += `<div class="sec-h"><h2>Ejercicios</h2></div><div class="rows">${hechos.map(e => { const top = e.sets.reduce((a, x) => (x.peso > a.peso || (x.peso === a.peso && x.reps > a.reps)) ? x : a);
-    return `<div class="frow"><span class="mid"><span class="tt">${esc(e.nombre)}</span><span class="meta num">${e.sets.map(x => `${fmt(x.peso)}×${fmt(x.reps)}`).join(' · ')}</span></span><span class="rt">${etiquetas(e, ses).includes('pr') ? '<span class="tag">Récord</span>' : ''}<b class="num">${fmt(top.peso)} kg × ${fmt(top.reps)}</b></span></div>`; }).join('')}</div>`;
+    const cmp = contraAnterior(e, ses); return `<button class="frow" data-accion="ver-ej" data-clave="${esc(e.clave)}"><span class="mid"><span class="tt">${esc(e.nombre)}</span><span class="meta num">${e.sets.map(x => `${fmt(x.peso)}×${fmt(x.reps)}`).join(' · ')}</span></span><span class="rt">${cmp ? `<i class="ej-d${cmp.sube ? ' sube' : ''}">${cmp.txt}</i>` : ''}${etiquetas(e, ses).includes('pr') ? '<span class="tag">Récord</span>' : ''}<b class="num">${fmt(top.peso)} kg × ${fmt(top.reps)}</b></span></button>`; }).join('')}</div>`;
   return h;
 }
 
