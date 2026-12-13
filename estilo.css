@@ -1309,3 +1309,11 @@ body:has(#arranque)::before,#arranque{background:var(--bg)}
 .pt-l .label{color:var(--muted)}
 .pt-l .label::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--brasa);vertical-align:1px}
 .cp-res .post-t,.post-enc .post-t{color:#fff}
+/* bienvenida con el logo nuevo, fondo hueso y retícula del board */
+.bien{background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px}
+.bien-c{border-bottom:1px solid var(--ink)}
+.bien-w{font-size:min(26vw,132px)!important;font-weight:600!important;line-height:.9;letter-spacing:-.05em!important;margin-left:-.03em;white-space:nowrap}
+.bien-w i{font-style:normal;color:var(--brasa)}
+.bien h1{font-size:30px;font-weight:600!important;letter-spacing:-.035em!important;line-height:1.1}
+.bien{background-image:none}
+.bien-w{font-size:min(21.5vw,124px)!important}

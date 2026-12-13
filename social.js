@@ -22,7 +22,7 @@ const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
 
 /* ---------- bienvenida ---------- */
 function vistaBienvenida() {
-  return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><b class="bien-w" aria-hidden="true">GYM<br>CLUB</b><h1>Entrena con tu gente.</h1>
+  return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><b class="bien-w" aria-hidden="true">gymclub<i>.</i></b><h1>Entrena con tu gente.</h1>
     <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button><a class="bien-p" href="privacidad.html" target="_blank" rel="noopener">Privacidad y normas</a></div></section>`;
 }
 function vistaAcceder() {
