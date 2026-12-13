@@ -269,22 +269,51 @@ function vistaYo() {
   if (!cuenta?.nombre) return vistaAmigos();
   return subvista() || (a.editando ? vistaEditarPerfil() : a.ajustes ? vistaAjustes() : vistaPerfil(cuenta.uid, true));
 }
+const ICON_PROG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M8 2.5v3M16 2.5v3M4 10h16M8.5 14.5l2 2 4-4"/></svg>';
+const ICON_VERIF = '<svg class="ig-v" width="16" height="16" viewBox="0 0 24 24" aria-label="Entrenador"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.2 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.2L12 22.2l-2.6-1.9-3.2.2-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.2z"/><path d="M8 12.2l2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_PIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const ICON_REJ = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>';
+const ICON_LISTA = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8.5h10M7 12h10M7 15.5h6"/></svg>';
+const ICON_COPA_T = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg>';
+const ICON_VARIAS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M4 7v12a2 2 0 0 0 2 2h12" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+const ICON_VIDEO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+const ICON_CAM_V = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 9.5h2l1-1.5h4l1 1.5h2v7H7z"/><circle cx="12" cy="12.6" r="2.1"/></svg>';
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
   const seg = k => a.seg.filter(x => x[k] === uid).length, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
   const nses = propio ? state.sesiones.filter(conSets).length : (+g?.resumen?.ses || (posts ? posts.length : "–")), dentro = !!a.perfil, tab = state.perfTab || ((posts || []).some(p => p.medios?.length) ? 'fotos' : 'act');
   const pareja = !propio && a.parejasOk ? a.parejas.find(x => otroDe(x) === uid) : null;
-  let h = `<header class="bv pf-b">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b></b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>
-    <section class="pfh">${avatar(nombre, uid)}<h1>${esc(nombre)}</h1><p>${[g?.arroba ? `@${g.arroba}` : '', esEntrenadorUid(uid) ? 'Entrenador' : '', tit].filter(Boolean).map(esc).join(' · ')}</p>${g?.gimnasio ? (y => y ? `<button class="pf-g" data-accion="ver-gym" data-g="${y.id}">${esc(y.n)}</button>` : `<p>${esc(g.gimnasio)}</p>`)(gymPor(g.gimnasio)) : ''}${g?.bio ? `<p class="pf-bio">${esc(g.bio)}</p>` : ''}
-      <div class="pf-n num"><span><b>${nses}</b><small>Entrenos</small></span><span><b>${compacto(seg('seguido'))}</b><small>Seguidores</small></span><span><b>${compacto(seg('seguidor'))}</b><small>Siguiendo</small></span></div>
-      ${propio ? (a.perfilOk ? `<button class="suave" data-accion="editar-perfil">Editar perfil</button>` : '') : `<div class="pf-2">${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}</div>`}</section>
-    <button class="pf-e" data-accion="ver-emblemas" data-u="${esc(uid)}"><span><b>Nivel ${n}</b><small>${rangoDe(n)}</small></span><span class="pf-hx">${em.length ? em.map(x => hexEmblema(x.f, x.grado)).join('') : FAMILIAS.slice(0, 4).map(f => hexEmblema(f, 0)).join('')}</span>${ICON_RIGHT}</button>
-    ${(l => l.length ? `<button class="pf-pg" data-accion="${l.length === 1 ? 'pg-ver' : 'pg-de'}" data-id="${esc(l[0].id)}" data-u="${esc(uid)}"><span><b>${l.length === 1 ? esc(l[0].titulo) : `${l.length} programas`}</b><small>${l.length === 1 ? `Programa de ${l[0].semanas} semanas` : 'Planes para seguir día a día'}</small></span>${ICON_RIGHT}</button>` : '')((PG.lista || []).filter(x => x.autor === uid && x.publicado))}
-    ${pestanas('perf-tab', [['fotos', 'Fotos'], ['act', 'Actividad'], ['marcas', 'Marcas']], tab)}`;
+  const arroba = propio ? (g?.arroba || '') : g?.arroba || '', progs = (PG.lista || []).filter(x => x.autor === uid && x.publicado), entr = esEntrenadorUid(uid);
+  const racha = propio ? rachaSemanas() : +g?.resumen?.racha || 0;
+  /* «le siguen»: gente a la que sigues que también sigue a este perfil */
+  const mutuos = propio ? [] : sigoA().filter(x => x !== uid && a.seg.some(s => s.seguidor === x && s.seguido === uid));
+  const gymP = g?.gimnasio ? gymPor(g.gimnasio) : null;
+  const dest = (acc, dentroC, t, ex = '') => `<button class="ig-d" data-accion="${acc}" ${ex}><span class="ig-dc">${dentroC}</span><small>${t}</small></button>`;
+  const destacados = [
+    dest('ver-emblemas', `<b class="num">${n}</b>`, rangoDe(n), `data-u="${esc(uid)}"`),
+    ...(racha ? [dest('perf-tab', `<b class="num">${racha}</b><i>sem</i>`, 'Racha', 'data-t="marcas"')] : []),
+    ...progs.slice(0, 4).map(x => dest('pg-ver', ICON_PROG, esc(x.titulo), `data-id="${esc(x.id)}"`)),
+    ...em.slice(0, 4).map(x => dest('ver-emblemas', hexEmblema(x.f, x.grado), esc(x.f.n), `data-u="${esc(uid)}"`)),
+    ...(propio && state.sesiones.some(conSets) ? [dest('ver-anio', `<b class="num an">${new Date().getFullYear()}</b>`, 'Tu año')] : [])];
+  const cifra = (v, t, acc) => `<button class="ig-c" ${acc}><b class="num">${v}</b><small>${t}</small></button>`;
+  let h = `<header class="bv pf-b ig-top">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b>${esc(arroba || nombre)}${entr ? ICON_VERIF : ''}</b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>
+    <section class="ig-h">
+      <div class="ig-r1">${avatar(nombre, uid)}<div class="ig-n">${cifra(nses, nses === 1 ? 'entreno' : 'entrenos', `data-accion="perf-tab" data-t="act"`)}${cifra(compacto(seg('seguido')), seg('seguido') === 1 ? 'seguidor' : 'seguidores', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"`)}${cifra(compacto(seg('seguidor')), 'siguiendo', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="siguiendo"`)}</div></div>
+      <h1 class="ig-nom">${esc(nombre)}</h1>
+      <span class="ig-cat">${[entr ? 'Entrenador' : '', tit].filter(Boolean).map(esc).join(' · ')}</span>
+      ${g?.bio ? `<p class="ig-bio">${esc(g.bio)}</p>` : ''}
+      ${g?.gimnasio ? (gymP ? `<button class="ig-gym" data-accion="ver-gym" data-g="${gymP.id}">${ICON_PIN}<span>${esc(gymP.n)}</span></button>` : `<span class="ig-gym">${ICON_PIN}<span>${esc(g.gimnasio)}</span></span>`) : ''}
+      ${mutuos.length ? `<button class="ig-mut" data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"><span class="ig-pila">${mutuos.slice(0, 3).map(x => avatar(nombreDe(x), x)).join('')}</span><span>Le siguen <b>${esc(nombreDe(mutuos[0]))}</b>${mutuos.length > 1 ? `${mutuos.length > 2 ? ', ' : ' y '}<b>${esc(nombreDe(mutuos[1]))}</b>` : ''}${mutuos.length > 2 ? ` y ${mutuos.length - 2} más` : ''}</span></button>` : ''}
+      <div class="ig-acc">${propio ? (a.perfilOk ? `<button class="suave" data-accion="editar-perfil">Editar perfil</button>` : '') + `<button class="suave" data-accion="compartir-perfil" data-u="${esc(uid)}">Compartir perfil</button>`
+        : `${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}<button class="suave ig-sq" data-accion="compartir-perfil" data-u="${esc(uid)}" aria-label="Compartir perfil">${ICON_ENVIAR}</button>`}</div>
+    </section>
+    <div class="ig-dest" role="list" aria-label="Destacados">${destacados.join('')}</div>
+    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas']].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}" aria-label="${t}">${ic}</button>`).join('')}</div>`;
   if (tab === 'fotos') {
-    const ms = (posts || []).flatMap(p => (p.medios || []).filter(m => urlMedio(m.ruta) && !ls.get('fr_denunciados', []).includes(m.id)).map(m => ({...m, post: p.id})));
-    return h + (ms.length ? `<div class="rej">${ms.map(m => `<button data-accion="ver-foto" data-id="${esc(m.post)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}</button>`).join('')}</div>` : posts ? `<div class="empty"><b>Sin fotos</b>${propio ? 'Añade una al publicar tu próximo entreno.' : 'Aún no ha subido ninguna.'}</div>` : '<div class="empty esq"></div>');
+    const den = ls.get('fr_denunciados', []), ps = (posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
+    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-foto" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}</button>`; }).join('')}</div>`
+      : posts ? `<div class="empty ig-vacio">${ICON_CAM_V}<b>${propio ? 'Comparte tu primera foto' : 'Sin fotos todavía'}</b>${propio ? 'Añádela al publicar tu próximo entreno.' : 'Cuando suba alguna, la verás aquí.'}</div>` : '<div class="rej ig-rej">' + '<span class="esq"></span>'.repeat(6) + '</div>');
   }
   if (tab === 'marcas') {
     const ms = (a.marcas || []).filter(r => r.usuario === uid), l = lideres();
@@ -305,4 +334,13 @@ function vistaAjustes() {
     ${cuenta.uid === ADMIN ? f('abrir-moderacion', 'Moderación', 'Fotos y personas denunciadas') + f('pg-ent-abrir', 'Entrenadores', 'Quién puede publicar programas') + f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
     <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">GymClub ${VERSION}</div>`;
+}
+/* seguidores y seguidos de un perfil, en una hoja como en Instagram */
+function capaSeguidores(c) {
+  const a = state.amigos, l = c.t === 'seguidores' ? a.seg.filter(x => x.seguido === c.u).map(x => x.seguidor) : a.seg.filter(x => x.seguidor === c.u).map(x => x.seguido);
+  const q = norm(c.q || ''), gente = [...new Set(l)].filter(u => !q || norm(nombreDe(u)).includes(q));
+  const n = k => a.seg.filter(x => (k === 'seguidores' ? x.seguido : x.seguidor) === c.u).length;
+  return `<div class="hoja seg-h"><div class="tabs seg-t" role="group">${['seguidores', 'siguiendo'].map(k => `<button data-accion="ver-seg" data-u="${esc(c.u)}" data-t="${k}" aria-pressed="${c.t === k}"><b class="num">${compacto(n(k))}</b> ${k === 'seguidores' && n(k) === 1 ? 'seguidor' : k}</button>`).join('')}</div>
+    <form class="search" data-form="nada">${ICON_SEARCH}<input id="in-seg" placeholder="Buscar" autocomplete="off" value="${esc(c.q || '')}" aria-label="Buscar"></form>
+    <div class="seg-l" id="seg-l">${gente.map(u => `<div class="persona"><button class="quien" data-accion="perfil" data-u="${esc(u)}">${avatar(nombreDe(u), u)}<span class="mid"><b>${esc(nombreDe(u))}</b><small>${esc((x => x?.arroba ? '@' + x.arroba : '')(a.gente?.find(g => g.id === u)))}</small></span></button>${botonSeguir(u)}</div>`).join('') || `<p class="note" style="text-align:center;margin:24px 0">${q ? 'Nadie con ese nombre.' : c.t === 'seguidores' ? 'Aún no le sigue nadie.' : 'Aún no sigue a nadie.'}</p>`}</div></div>`;
 }

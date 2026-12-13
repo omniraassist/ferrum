@@ -1160,7 +1160,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1172,6 +1172,7 @@ function pintarCapa() {
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
+  if (c.tipo === 'seg') { el.innerHTML = capaSeguidores(c); return; }
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
   if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
@@ -1743,7 +1744,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 92;
+const VERSION = 93;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3452,6 +3453,7 @@ document.addEventListener('click', ev => {
     case 'publicar-ya': publicarYa(); break;
     case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
     case 'ver-anio': abrirAnio(); break;
+    case 'ver-seg': state.capa = {tipo: 'seg', u: b.dataset.u, t: b.dataset.t, q: ''}; pintarCapa(); break;
     case 'anio-paso': state.capa.paso = Math.max(0, state.capa.paso + +b.dataset.d); pintarCapa(); break;
     case 'anio-story': abrirStory(state.capa.d, 'bloque'); break;
     case 'compartir-post': compartirEnlace('e', b.dataset.id, 'Mira este entreno en GymClub'); break;
@@ -3690,7 +3692,7 @@ document.addEventListener('click', ev => {
     case 'denunciar': state.capa = null; pintarCapa(); denunciarMedio(b.dataset.m); break;
     case 'borrar-comentario': borrarComentario(b.dataset.id, b.dataset.c); break;
     case 'seguir': seguir(b.dataset.u); break;
-    case 'perfil': abrirPerfil(b.dataset.u); break;
+    case 'perfil': if (state.capa?.tipo === 'seg') { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
     case 'volver-perfil': state.amigos.perfil = state.amigos.perfilPosts = null; render(true); break;
     case 'ver-avisos':
       state.amigos.verAvisos = true; state.amigos.vistoAntes = ls.get('fr_avisos_visto', 0);
@@ -3821,6 +3823,7 @@ document.addEventListener('submit', ev => {
 document.addEventListener('input', ev => {
   const el = ev.target;
   if (campoPrograma(el)) return;
+  if (el.id === 'in-seg') { state.capa.q = el.value; const t = document.createElement('div'); t.innerHTML = capaSeguidores(state.capa); $('#seg-l').innerHTML = t.querySelector('#seg-l').innerHTML; return; }
   if (el.id === 'in-busca') { state.busca = el.value; $('#res').innerHTML = resultados(); return; }
   if (el.id === 'in-cambiar') { state.buscaCambio = el.value; $('#res-cambiar').innerHTML = resultados(el.value, 'cambiar-a'); return; }
   if (el.id === 'foto-z') { zoomFoto(+el.value); return; }
