@@ -53,6 +53,20 @@ function vistaAmigos() {
   return subvista() || (state.vista === 'explorar' ? vistaComunidad() : vistaFeed());
 }
 const avisoCuenta = () => cuenta.email ? '' : `<section class="next" style="margin:0 0 16px"><h2>Protege tu cuenta</h2><p>Pon un email y una contraseña. Conservas tu nombre y tus entrenos quedan a salvo si cambias de móvil.</p>${camposCuenta('proteger')}</section>`;
+/* lo mejor de la semana: lo que más fuerza ha recibido en 7 días, primero lo de tu gimnasio */
+function mejoresSemana() {
+  const a = state.amigos;
+  if (!a.mejores) {
+    a.mejores = [];
+    const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+    pedir(`publicaciones?${colsPost()}&creado=gte.${desde}&order=creado.desc&limit=80`).then(r => {
+      const gym = idGym(miGym()), vale = r.filter(p => !p.privada && p.usuario !== cuenta.uid && !oculto(p.usuario));
+      a.mejores = vale.sort((x, y) => ((idGym(y.datos?.gym) === gym) - (idGym(x.datos?.gym) === gym)) * 5 + (y.fuerzas?.length || 0) - (x.fuerzas?.length || 0)).slice(0, 6);
+      a.postVer = [...(a.postVer || []), ...a.mejores]; render();
+    }).catch(() => {});
+  }
+  return a.mejores.length ? `<div class="sec-h"><h2>Lo mejor de la semana</h2><span class="r">${idGym(miGym()) ? 'tu gimnasio primero' : '7 días'}</span></div>${a.mejores.map(tarjetaPublicacion).join('')}` : '';
+}
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
   const fechaHoy = (f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/,/g, ''));
@@ -65,6 +79,7 @@ function vistaFeed() {
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
   const feed = a.feed?.filter(p => !p.privada);
   if (feed?.length) return h + feed.map(tarjetaPublicacion).join('') + (a.finFeed ? '<p class="fin-feed">Ya lo has visto todo</p>' : '<div id="mas-feed" class="empty esq" style="height:120px"></div>');
+  if (a.feed && a.filtro === 'sigo') return h + `<div class="vacio-sigo"><b>Aquí verás a tu gente</b><span>Sigue a gente de tu gimnasio y sus entrenos aparecerán en esta pestaña.</span></div>` + tiraSugeridos('Empieza por aquí') + mejoresSemana();
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
   return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
 }
