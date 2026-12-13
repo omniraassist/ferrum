@@ -1330,3 +1330,46 @@ body:has(#arranque)::before{background:var(--brasa)!important}
 #arranque b{position:absolute;left:11.5vw;bottom:11.5vw;color:#fff;font:500 min(29vw,160px)/.86 "Inter Tight",system-ui,sans-serif!important;letter-spacing:-.01em!important;text-transform:none}
 .logo b{line-height:.96}
 #arranque b{line-height:.96!important}
+
+/* ---------- bienvenida: foto a sangre, piezas de la app y titular grande ---------- */
+.bien.b2{display:flex;flex-direction:column;overflow-y:auto;background:var(--bg)}
+.b2-foto{position:relative;flex:1 1 auto;min-height:46vh;overflow:hidden;background:var(--ink)}
+.b2-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;filter:grayscale(1) contrast(1.05)}
+.b2-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,.45) 0%,rgba(17,17,17,0) 26%,rgba(17,17,17,0) 60%,rgba(17,17,17,.35) 100%)}
+.b2-marca{position:absolute;z-index:2;top:calc(18px + env(safe-area-inset-top,0px));left:22px;color:#fff;font-size:17px;font-weight:600;letter-spacing:-.02em}
+.b2-foto > div{position:absolute;z-index:2;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.b2-pr{top:calc(64px + env(safe-area-inset-top,0px));right:18px;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:16px;background:var(--surface);color:var(--ink)}
+.b2-pr .tag{font-style:normal}
+.b2-pr span{display:grid}.b2-pr b{font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.05}.b2-pr small{font-size:12px;color:var(--muted)}
+.b2-racha{left:18px;bottom:76px;display:grid;padding:14px 18px 14px 16px;min-width:132px;border-radius:20px;background:var(--brasa);color:#fff}
+.b2-racha .label{color:rgba(255,255,255,.85)}
+.b2-racha b{font-size:46px;line-height:.95;font-weight:500;letter-spacing:-.04em;margin-top:4px}
+.b2-racha small{font-size:12.5px;color:rgba(255,255,255,.9)}
+.b2-gente{right:18px;bottom:22px;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:rgba(251,250,247,.94);color:var(--ink)}
+.b2-pila{display:flex}
+.b2-pila .ava{width:28px;height:28px;font-size:11px;margin-left:-8px;background:var(--surface-2);color:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+.b2-pila .ava:first-child{margin-left:0}
+.b2-pila .ava:nth-child(3){background:var(--brasa);color:#fff}
+.b2-pila .ava:nth-child(2){background:var(--ink);color:#fff}
+.b2-pila .ava::after{display:none}
+.b2-gente small{font-size:12.5px;font-weight:500}
+.b2-in{position:relative;z-index:3;margin-top:-26px;padding:30px 24px calc(14px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--bg);display:grid;gap:10px}
+.b2-in h1{margin:0 0 2px;font-size:clamp(40px,11.5vw,58px)!important;line-height:.98!important;font-weight:600!important;letter-spacing:-.045em!important}
+.b2-in h1 em{font-style:normal;color:var(--brasa)}
+.b2-in p{margin:0 0 12px;font-size:16px;line-height:1.4;color:var(--muted);max-width:32ch}
+.b2-in .apuntar,.b2-in .ghost{width:100%}
+.b2-pie{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+.b2-pie .bien-l{margin:0;color:var(--ink);font-weight:500}
+.b2-pie .bien-p{margin:0;padding:8px 0}
+/* entrada: las piezas aparecen una detrás de otra */
+@media (prefers-reduced-motion:no-preference){
+  .b2-foto img{animation:b2-zoom 1.4s var(--suave) both}
+  .b2-p1,.b2-p2,.b2-p3{animation:b2-in .7s var(--suave) both}
+  .b2-p1{animation-delay:.25s}.b2-p2{animation-delay:.4s}.b2-p3{animation-delay:.55s}
+  .b2-in h1,.b2-in p{animation:b2-sube .7s var(--suave) both}.b2-in p{animation-delay:.08s}
+}
+@keyframes b2-zoom{from{transform:scale(1.08)}to{transform:none}}
+@keyframes b2-in{from{opacity:0;transform:translate3d(0,14px,0) scale(.96)}to{opacity:1;transform:none}}
+@keyframes b2-sube{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@media (min-width:700px){.bien.b2{max-width:520px;margin:0 auto;left:0;right:0}}
+.b2-gente{bottom:42px}.b2-racha{bottom:100px}

@@ -23,8 +23,16 @@ const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
 
 /* ---------- bienvenida ---------- */
 function vistaBienvenida() {
-  return `<section class="bien"><div class="bien-in"><div class="bien-c"><span>${marcaSvg(15)}</span><span>Entrenos · Comunidad</span></div><span class="logo bien-w" aria-hidden="true"><b>gym<br>club</b></span><h1>Entrena con tu gente.</h1>
-    <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="bien-l" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button><button class="bien-l" data-vista="entreno">Probar sin cuenta</button><a class="bien-p" href="privacidad.html" target="_blank" rel="noopener">Privacidad y normas</a></div></section>`;
+  /* bienvenida: foto a sangre con piezas reales de la app encima y un titular grande; el logo, una sola vez */
+  const pila = ['M', 'P', 'A', 'D'].map((l, i) => `<span class="ava" style="z-index:${4 - i}">${l}</span>`).join('');
+  return `<section class="bien b2"><div class="b2-foto"><img src="fotos/muerto.jpg" alt="" fetchpriority="high">
+      <span class="b2-marca">gym club</span>
+      <div class="b2-pr b2-p1"><i class="tag">PR</i><span><b class="num">100 kg</b><small>Sentadilla</small></span></div>
+      <div class="b2-racha b2-p2"><span class="label">Racha</span><b class="num">12</b><small>semanas seguidas</small></div>
+      <div class="b2-gente b2-p3"><span class="b2-pila">${pila}</span><small>Marta, Pol y 6 más entrenan hoy</small></div></div>
+    <div class="b2-in"><h1>Entrena con<br><em>tu gente.</em></h1><p>Apunta tus series en dos toques, sube tus fotos y pícate con los de tu gimnasio.</p>
+      <button class="apuntar" data-accion="acceso" data-m="crear">Empezar</button><button class="ghost" data-accion="acceso" data-m="entrar">Ya tengo cuenta</button>
+      <div class="b2-pie"><button class="bien-l" data-vista="entreno">Probar sin cuenta</button><a class="bien-p" href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></div></div></section>`;
 }
 function vistaAcceder() {
   const a = state.amigos;
