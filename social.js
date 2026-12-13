@@ -154,28 +154,62 @@ function sugerirMenciones(input) {
 function capaMenu(c) {
   const p = postsDe(c.id)[0], yo = cuenta.uid, propia = p?.usuario === yo, id = esc(c.id), m0 = p?.medios?.find(m => m.id === c.m) || p?.medios?.[0], ejs = p?.datos?.ejercicios?.length;
   const b = (acc, t, ex = '', cl = '') => `<button class="op ${cl}" data-accion="${acc}" data-id="${id}" ${ex}>${t}</button>`;
-  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Añadir fotos o vídeos') + (state.amigos.etiqOk ? b('con-abrir', 'Etiquetar compañeros') : '') : conQuien(p || {}).includes(yo) ? b('con-quitar', 'Quitar mi etiqueta') : ''}${p && !p.privada ? b('compartir-post', 'Compartir enlace') : ''}
+  return `<div class="hoja">${propia && state.sesiones.some(s => s.id === p.sesion) ? desplegable(p.sesion, !!p.privada, {borrar: true, cls: 'arriba'}) : ''}${propia ? b('post-story', 'Crear story de Instagram') + b('elegir-medio', 'Editar publicación') + (state.amigos.etiqOk ? b('con-abrir', 'Etiquetar compañeros') : '') : conQuien(p || {}).includes(yo) ? b('con-quitar', 'Quitar mi etiqueta') : ''}${p && !p.privada ? b('compartir-post', 'Compartir enlace') : ''}
     ${!propia && ejs && state.amigos.desafiosOk ? b('desafiar', 'Desafiar este entreno') : ''}${ejs ? b('replicar-post', 'Hacer este entreno') : ''}
     ${m0 && m0.usuario === yo ? b('borrar-medio', 'Borrar esta foto', `data-m="${esc(m0.id)}"`) : ''}
     ${m0 && !propia ? b('denunciar', 'Denunciar esta foto', `data-m="${esc(m0.id)}"`, 'rojo') : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`;
 }
-/* publicar: un carrusel de hasta 8 fotos o vídeos, que se ve tal cual va a quedar en el feed */
+/* publicar o editar: un carrusel de hasta 8 fotos o vídeos, que se ve tal cual va a quedar en el feed */
 const PUB_MAX = 8;
+/* lo que hay en el carrusel: primero las fotos ya subidas (al editar) y luego las nuevas */
+const itemsPub = c => [...(c.exist || []).filter(m => !m.quitar).map(m => ({ex: m, url: urlMedio(m.ruta), video: m.tipo === 'video'})), ...(c.fotos || []).map(x => ({nuevo: x, url: x.url, video: x.f.type.startsWith('video')}))];
+const libresPub = c => PUB_MAX - (c.exist || []).filter(m => !m.quitar).length;
 function capaPublicar(c) {
-  const fs = c.fotos || [], n = fs.length, sel = Math.min(c.sel || 0, Math.max(0, n - 1)), ses = state.sesiones.find(x => x.id === c.ses), st = ses ? statsSesion(ses) : {};
+  const it = itemsPub(c), n = it.length, sel = Math.min(c.sel || 0, Math.max(0, n - 1)), editar = !!c.post, nEx = (c.exist || []).filter(m => !m.quitar).length;
+  const ses = state.sesiones.find(x => x.id === c.ses), pd = editar ? postsDe(c.post)[0] : null, st = ses ? statsSesion(ses) : {vol: +pd?.datos?.vol || 0, mins: +pd?.datos?.mins || 0, series: +pd?.datos?.series || 0};
   const elegir = (id, t, extra = '') => `<label class="${id === 'in-pub-cam' ? 'cp-b cam' : 'cp-b'}">${id === 'in-pub-cam' ? ICON_CAM_B : ICON_GALERIA}<span>${t}</span><input id="${id}" class="fileinp" type="file" accept="image/*,video/*" ${extra}></label>`;
-  const resumen = `<div class="cp-res"><b class="post-t">${esc(ses?.titulo || 'Tu entreno')}</b><span class="post-n num"><span><b>${fmt(Math.round(st.vol || 0))}</b><small>Volumen (kg)</small></span><span><b>${st.mins ? minutos(st.mins) : '–'}</b><small>Duración</small></span><span><b>${fmt(st.series || 0)}</b><small>Series</small></span></span></div>`;
-  const vista = n ? `<div class="cp-tira" id="cp-tira">${fs.map((x, i) => `<div class="cp-s">${x.f.type.startsWith('video') ? `<video src="${x.url}" muted playsinline autoplay loop></video>` : `<img src="${x.url}" alt="Foto ${i + 1} de ${n}">`}</div>`).join('')}</div>
+  const resumen = `<div class="cp-res"><b class="post-t">${esc(ses?.titulo || pd?.titulo || 'Tu entreno')}</b><span class="post-n num"><span><b>${fmt(Math.round(st.vol || 0))}</b><small>Volumen (kg)</small></span><span><b>${st.mins ? minutos(st.mins) : '–'}</b><small>Duración</small></span><span><b>${fmt(st.series || 0)}</b><small>Series</small></span></span></div>`;
+  const medio = (x, i, peq) => x.video ? `<video src="${x.url}${peq ? '#t=0.1' : ''}" muted playsinline ${peq ? 'preload="metadata"' : 'autoplay loop'}></video>${peq ? `<i class="cp-vi">${ICON_VIDEO}</i>` : ''}` : `<img src="${x.url}" alt="${peq ? '' : `Foto ${i + 1} de ${n}`}">`;
+  const vista = n ? `<div class="cp-tira" id="cp-tira">${it.map((x, i) => `<div class="cp-s">${medio(x, i)}</div>`).join('')}</div>
       <span class="cp-asi">Así se verá</span>${n > 1 ? `<span class="cp-cuenta num" id="cp-cuenta">${sel + 1}/${n}</span>` : ''}${resumen}`
     : `<div class="cp-vacio"><span class="cp-marca">GymClub</span><div class="cp-cta"><b>Tu entreno,<br>en foto.</b><span>Hasta ${PUB_MAX} fotos o vídeos. Se verán en carrusel, con tu resumen encima.</span>
       <div class="cp-bs">${elegir('in-pub', 'Galería', 'multiple')}${elegir('in-pub-cam', 'Cámara', 'capture="environment"')}</div></div>${resumen}</div>`;
-  return `<div class="pub cp"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Nueva publicación</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Subiendo…' : c.privada ? 'Guardar' : 'Publicar'}</button></header>
+  const accSel = i => `${!editar && i ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : !editar && n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${i}">Quitar</button>`;
+  return `<div class="pub cp"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>${editar ? 'Editar publicación' : 'Nueva publicación'}</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Guardando…' : editar || c.privada ? 'Guardar' : 'Publicar'}</button></header>
     <div class="cp-v">${vista}</div>
-    ${n > 1 ? `<div class="cp-pts" id="cp-pts" aria-hidden="true">${fs.map((_, i) => `<i class="${i === sel ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-    ${n ? `<div class="cp-mini" role="list" aria-label="Orden del carrusel">${fs.map((x, i) => `<button class="cp-m${i === sel ? ' on' : ''}" data-accion="pub-sel" data-i="${i}" aria-label="${x.f.type.startsWith('video') ? 'Vídeo' : 'Foto'} ${i + 1}" aria-current="${i === sel}">${x.f.type.startsWith('video') ? `<video src="${x.url}#t=0.1" muted playsinline preload="metadata"></video><i class="cp-vi">${ICON_VIDEO}</i>` : `<img src="${x.url}" alt="">`}<span class="num">${i + 1}</span></button>`).join('')}
+    ${n > 1 ? `<div class="cp-pts" id="cp-pts" aria-hidden="true">${it.map((_, i) => `<i class="${i === sel ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    ${n ? `<div class="cp-mini" role="list" aria-label="Fotos del carrusel">${it.map((x, i) => `<button class="cp-m${i === sel ? ' on' : ''}" data-accion="pub-sel" data-i="${i}" aria-label="${x.video ? 'Vídeo' : 'Foto'} ${i + 1}" aria-current="${i === sel}">${medio(x, i, true)}<span class="num">${i + 1}</span></button>`).join('')}
         ${n < PUB_MAX ? `<label class="cp-m cp-mas" aria-label="Añadir más">${ICON_MAS}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
-      <div class="cp-acc"><span class="num">${n} de ${PUB_MAX}</span><span>${sel ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${sel}">Quitar</button></span></div>` : ''}
-    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${desplegable(c.ses, !!c.privada)}</div>`;
+      <div class="cp-acc"><span class="num">${n} de ${PUB_MAX}${editar && n > nEx ? ` · ${n - nEx} ${n - nEx === 1 ? 'nueva' : 'nuevas'}` : ''}</span><span>${accSel(sel)}</span></div>` : ''}
+    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${!editar && state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${editar ? '' : desplegable(c.ses, !!c.privada)}</div>`;
+}
+/* editar una publicación que ya existe: sus fotos, las nuevas y el texto, en el mismo panel */
+function abrirEditar(post) {
+  if (state.amigos.subiendo) { toast('Espera', 'Ya hay una subida en marcha'); return; }
+  const p = postsDe(post)[0]; if (!p) return;
+  state.capa = {tipo: 'publicar', post, ses: p.sesion, texto: p.datos?.texto || '', fotos: [], exist: (p.medios || []).filter(m => m.usuario === cuenta.uid && urlMedio(m.ruta)).map(m => ({...m}))}; pintarCapa();
+}
+function quitarPub(i) {
+  const c = state.capa, it = itemsPub(c)[i]; if (!it) return;
+  c.texto = $('#in-pub-t')?.value ?? c.texto;
+  if (it.ex) it.ex.quitar = true; else { URL.revokeObjectURL(it.nuevo.url); c.fotos.splice(c.fotos.indexOf(it.nuevo), 1); }
+  c.sel = Math.max(0, Math.min(i, itemsPub(c).length - 1)); pintarPub();
+}
+async function guardarEdicionPost(c) {
+  const p = postsDe(c.post)[0], texto = ($('#in-pub-t')?.value || '').trim(), fs = (c.fotos || []).map(x => x.f), fuera = (c.exist || []).filter(m => m.quitar);
+  c.texto = texto; c.enviando = true; pintarCapa();
+  try {
+    if (p && texto !== (p.datos?.texto || '')) {
+      const datos = {...p.datos, texto: texto || undefined};
+      await pedir(`publicaciones?id=eq.${c.post}`, {method: 'PATCH', body: {datos}, prefer: 'return=minimal'});
+      for (const x of postsDe(c.post)) x.datos = datos;
+      const s = state.sesiones.find(x => x.id === p.sesion); if (s) { if (texto) s.texto = texto; else delete s.texto; guardarSesion(s); }
+    }
+    for (const m of fuera) await borrarMedio(c.post, m.id);
+  } catch { c.enviando = false; pintarCapa(); toast('Sin conexión', 'No se ha guardado'); return; }
+  state.capa = null; pintarCapa();
+  if (fs.length) { await subirVarios(c.post, fs); c.fotos.forEach(x => URL.revokeObjectURL(x.url)); }
+  else { toast('Publicación actualizada', p?.titulo || ''); render(true); }
 }
 /* repinta el carrusel sin perder la foto en la que estabas */
 function pintarPub() {
@@ -189,9 +223,9 @@ function selPub(i, suave) {
   if (t && suave !== false) t.scrollTo({left: i * t.clientWidth, behavior: quieto.matches ? 'auto' : 'smooth'});
   document.querySelectorAll('.cp-m[data-i]').forEach(b => { const on = +b.dataset.i === i; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
   document.querySelectorAll('#cp-pts i').forEach((p, k) => p.classList.toggle('on', k === i));
-  const cu = $('#cp-cuenta'); if (cu) cu.textContent = `${i + 1}/${c.fotos.length}`;
-  const acc = $('.cp-acc > span:last-child'), n = c.fotos.length;
-  if (acc) acc.innerHTML = `${i ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${i}">Quitar</button>`;
+  const n = itemsPub(c).length, cu = $('#cp-cuenta'); if (cu) cu.textContent = `${i + 1}/${n}`;
+  const acc = $('.cp-acc > span:last-child'), editar = !!c.post;
+  if (acc) acc.innerHTML = `${!editar && i ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : !editar && n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${i}">Quitar</button>`;
 }
 document.addEventListener('scroll', ev => {
   const t = ev.target; if (t.id !== 'cp-tira') return;
@@ -199,7 +233,9 @@ document.addEventListener('scroll', ev => {
   if (i !== state.capa?.sel) selPub(i, false);
 }, true);
 async function publicarYa() {
-  const c = state.capa, ses = clone(state.sesiones.find(s => s.id === c.ses));
+  const c = state.capa;
+  if (c.post) { if (!c.enviando) guardarEdicionPost(c); return; }
+  const ses = clone(state.sesiones.find(s => s.id === c.ses));
   if (c.enviando) return;
   c.texto = $('#in-pub-t').value.trim(); c.enviando = true; pintarCapa();
   if (c.texto) ses.texto = c.texto; else delete ses.texto;
@@ -220,7 +256,7 @@ async function publicarYa() {
   if (id && fs.length) await subirVarios(id, fs); else toast(fs.length ? 'Las fotos no se han subido' : c.privada ? 'Guardada en privado' : 'Publicada', ses.titulo);
   render(true);
 }
-const botonFotos = s => nubeLista() && cuenta?.nombre ? `<label class="fotos-s">${ICON_CAMARA}<span><b>${s.publicada ? 'Añadir fotos de la sesión' : 'Sube fotos de la sesión'}</b><small>Serán lo primero que se vea en tu publicación</small></span><input class="fileinp" type="file" accept="image/*,video/*" multiple data-fotos="${esc(s.id)}"></label>` : '';
+const botonFotos = s => nubeLista() && cuenta?.nombre ? `<button class="fotos-s" data-accion="fotos-sesion" data-id="${esc(s.id)}">${ICON_CAMARA}<span><b>${s.publicada ? 'Añadir fotos de la sesión' : 'Sube fotos de la sesión'}</b><small>Serán lo primero que se vea en tu publicación</small></span></button>` : '';
 function contarFotos(t) { const c = t.parentElement.querySelector('.cuenta-f'); if (c) { const s = `${Math.round(t.scrollLeft / t.clientWidth) + 1}/${t.children.length}`; if (c.textContent !== s) c.textContent = s; } }
 
 /* ---------- entrenar ---------- */

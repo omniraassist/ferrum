@@ -1744,7 +1744,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 95;
+const VERSION = 96;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2356,10 +2356,10 @@ async function fotosDeSesion(id, files) {
   try { const p = await idPublicacion(id); if (!p) throw 0; await subirVarios(p, files); } catch { toast('No se ha subido', 'Revisa tu conexión.'); }
 }
 function ponerFotos(files) {
-  const c = state.capa, antes = (c.fotos || []).length, nuevos = [...files].filter(f => /^(image|video)\//.test(f.type));
-  c.fotos = [...(c.fotos || []), ...nuevos.map(f => ({f, url: URL.createObjectURL(f)}))].slice(0, PUB_MAX);
-  if (antes + nuevos.length > PUB_MAX) toast(`Máximo ${PUB_MAX}`, 'El resto no se ha añadido');
-  c.sel = Math.min(antes, c.fotos.length - 1); pintarPub();
+  const c = state.capa, lim = libresPub(c), antes = (c.fotos || []).length, nuevos = [...files].filter(f => /^(image|video)\//.test(f.type));
+  c.fotos = [...(c.fotos || []), ...nuevos.map(f => ({f, url: URL.createObjectURL(f)}))].slice(0, lim);
+  if (antes + nuevos.length > lim) toast(`Máximo ${lim}`, 'El resto no se ha añadido');
+  c.sel = Math.min(PUB_MAX - lim + antes, itemsPub(c).length - 1); pintarPub();
 }
 async function borrarMedio(post, id) {
   const m = postsDe(post)[0]?.medios?.find(x => x.id === id);
@@ -3454,9 +3454,15 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'publicar': if (!cuenta?.nombre) { publicar(ses); break; } state.capa = {tipo: 'publicar', ses: ses.id, texto: ses.texto || ''}; pintarCapa(); break;
-    case 'pub-quitar': { const c = state.capa; c.texto = $('#in-pub-t').value; URL.revokeObjectURL(c.fotos[+b.dataset.i].url); c.fotos.splice(+b.dataset.i, 1); c.sel = Math.max(0, Math.min(+b.dataset.i, c.fotos.length - 1)); pintarPub(); break; }
+    case 'pub-quitar': quitarPub(+b.dataset.i); break;
     case 'pub-sel': selPub(+b.dataset.i); break;
-    case 'pub-portada': { const c = state.capa; c.texto = $('#in-pub-t').value; c.fotos.unshift(...c.fotos.splice(c.sel || 0, 1)); c.sel = 0; pintarPub(); break; }
+    case 'fotos-sesion': {
+      const s = state.sesiones.find(x => x.id === b.dataset.id); if (!s) break;
+      if (!s.publicada) { state.capa = {tipo: 'publicar', ses: s.id, texto: s.texto || '', fotos: []}; pintarCapa(); break; }
+      idPublicacion(s.id).then(p => p ? (postsDe(p)[0] ? abrirEditar(p) : (state.capa = {tipo: 'publicar', post: p, ses: s.id, texto: s.texto || '', fotos: [], exist: []}, pintarCapa())) : toast('No se encuentra', 'Revisa tu conexión')).catch(() => toast('Sin conexión', 'Inténtalo otra vez'));
+      break;
+    }
+    case 'pub-portada': { const c = state.capa; c.texto = $('#in-pub-t')?.value ?? c.texto; c.fotos.unshift(...c.fotos.splice(c.sel || 0, 1)); c.sel = 0; pintarPub(); break; }
     case 'publicar-ya': publicarYa(); break;
     case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
     case 'ver-anio': abrirAnio(); break;
@@ -3574,7 +3580,7 @@ document.addEventListener('click', ev => {
       const priv = v === 'yo';
       cerrar();
       if (priv && !state.amigos.privOk) { toast('Aún no disponible', 'Inténtalo con conexión'); return; }
-      if (c?.tipo === 'publicar') { c.texto = $('#in-pub-t').value; c.privada = priv; pintarCapa(); return; }
+      if (c?.tipo === 'publicar') { c.texto = $('#in-pub-t')?.value ?? c.texto; c.privada = priv; pintarCapa(); return; }
       if (s.publicada) { if (c) { state.capa = null; pintarCapa(); } cambiarVisible(id, priv); }
       else { state.capa = {tipo: 'publicar', ses: id, texto: s.texto || '', privada: priv}; pintarCapa(); }
       break;
@@ -3689,6 +3695,7 @@ document.addEventListener('click', ev => {
     case 'aceptar-desafio': aceptarDesafio(b.dataset.id); break;
     case 'fuerza': darFuerza(b.dataset.id); break;
     case 'elegir-medio':
+      if (!b.dataset.e) { if (state.capa) { state.capa = null; pintarCapa(); } if (!postsDe(b.dataset.id)[0]) break; abrirEditar(b.dataset.id); break; }
       if (state.amigos.subiendo) { toast('Espera', 'Ya hay una subida en marcha'); return; }
       state.amigos.subida = {post: b.dataset.id, ejercicio: b.dataset.e, serie: +b.dataset.k || null, etiqueta: b.dataset.t};
       if (state.capa) { state.capa = null; pintarCapa(); }
@@ -3867,7 +3874,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   if (ev.target.id === 'in-progreso' && ev.target.files?.[0]) subirFotoProgreso(ev.target.files[0]);
   if (ev.target.id === 'in-fondo') { state.capa.fondo = ev.target.value; pintarStory(); }
-  if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t').value; ponerFotos([...ev.target.files]); }
+  if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t')?.value ?? state.capa.texto; ponerFotos([...ev.target.files]); }
   if (ev.target.id === 'in-medio') { const fs = ev.target.files, sub = state.amigos.subida; if (sub && !sub.ejercicio && fs?.length > 1) subirVarios(sub.post, fs); else subirMedio(fs?.[0]); }
   if (ev.target.dataset.fotos) fotosDeSesion(ev.target.dataset.fotos, [...ev.target.files]);
   if (ev.target.id === 'in-nombre-ses') {
