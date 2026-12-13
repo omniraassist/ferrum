@@ -1161,7 +1161,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1174,6 +1174,7 @@ function pintarCapa() {
   if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
   if (c.tipo === 'seg') { el.innerHTML = capaSeguidores(c); return; }
+  if (c.tipo === 'cal-dia') { el.innerHTML = capaCalDia(c); return; }
   if (c.tipo === 'hist') { el.innerHTML = capaHist(c); return; }
   if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); return; }
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
@@ -1747,7 +1748,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 105;
+const VERSION = 106;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3598,6 +3599,8 @@ document.addEventListener('click', ev => {
     case 'feed-tab': state.amigos.filtro = b.dataset.t; recargarFeed(); break;
     case 'rk-filtro': state.amigos.rkFiltro = b.dataset.t; render(true); break;
     case 'perf-tab': state.perfTab = b.dataset.t; render(true); break;
+    case 'cal-dia': abrirDiaCal(b.dataset.u, b.dataset.f); break;
+    case 'cal-sesion': state.capa = null; pintarCapa(); Object.assign(state.amigos, {perfil: null, perfilPosts: null}); state.vista = 'records'; state.recTab = 'historial'; state.histSel = b.dataset.id; state.detalle = null; render(true); scrollTo(0, 0); break;
     case 'cal-mes': { const [y, m] = (state.calMes && state.calMes <= hoy.slice(0, 7) ? state.calMes : hoy.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + +b.dataset.d, 1); state.calMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); break; }
     case 'periodo': state.periodo = b.dataset.t; render(true); break;
     case 'abrir-ajustes': state.amigos.ajustes = true; state.amigos.salir = false; render(true); scrollTo(0, 0); break;

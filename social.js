@@ -392,6 +392,28 @@ async function cargarDiasU(uid) {
   catch (e) { d.set = new Set(); d.falta = /dias_entreno|PGRST202|42883/.test(`${e.code} ${e.message}`); }
   d.cargando = false; render();
 }
+/* tocar un día del calendario: tus sesiones (enteras) o lo que esa persona publicó ese día */
+async function abrirDiaCal(uid, f) {
+  const propio = uid === cuenta.uid, a = state.amigos;
+  state.capa = {tipo: 'cal-dia', u: uid, f, propio, posts: null}; pintarCapa();
+  if (propio) return;
+  try { const r = await pedir(`publicaciones?${colsPost()}&usuario=eq.${uid}&fecha=eq.${f}&order=creado.asc`); a.postVer = r; if (state.capa?.tipo === 'cal-dia' && state.capa.f === f) { state.capa.posts = r; r.forEach(x => a.abiertos.add(x.id)); pintarCapa(); } }
+  catch { if (state.capa?.tipo === 'cal-dia') { state.capa.posts = []; state.capa.error = true; pintarCapa(); } }
+}
+function capaCalDia(c) {
+  const fecha = (t => t[0].toUpperCase() + t.slice(1))(parseISO(c.f).toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(',', ''));
+  const cab = `<div class="cd-h"><div><span class="label">${c.propio ? 'Tu entreno' : esc(nombreDe(c.u))}</span><b>${esc(fecha)}</b></div><button class="ib" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button></div>`;
+  let cuerpo;
+  if (c.propio) {
+    const ss = state.sesiones.filter(s => s.fecha === c.f && conSets(s));
+    cuerpo = ss.map(s => { const st = statsSesion(s); return `<div class="cd-s"><b class="post-t">${esc(s.titulo || 'Entreno')}</b>
+      <span class="post-n num"><span><b>${fmt(Math.round(st.vol))}</b><small>Volumen (kg)</small></span><span><b>${st.mins ? minutos(st.mins) : '–'}</b><small>Duración</small></span><span><b>${fmt(st.series)}</b><small>Series</small></span></span>
+      <div class="cd-e">${s.ejercicios.filter(e => e.sets.length).map(e => `<span><b>${esc(e.nombre)}</b><small class="num">${e.sets.map(x => `${fmt(+x.peso || 0)}×${fmt(+x.reps || 0)}`).join(' · ')}</small></span>`).join('')}</div>
+      <button class="ghost" style="width:100%" data-accion="cal-sesion" data-id="${esc(s.id)}">Abrir el entreno completo</button></div>`; }).join('') || '<p class="note">No hay ninguna sesión guardada ese día.</p>';
+  } else if (!c.posts) cuerpo = '<div class="empty esq" style="height:260px"></div>';
+  else cuerpo = c.posts.length ? c.posts.map(tarjetaPublicacion).join('') : `<div class="empty"><b>${c.error ? 'Sin conexión' : 'Entrenó, pero no lo publicó'}</b>${c.error ? 'Inténtalo otra vez.' : 'Sus entrenos son privados salvo los que comparte.'}</div>`;
+  return `<div class="hoja cd">${cab}<div class="cd-l">${cuerpo}</div></div>`;
+}
 function calendarioPerfil(uid, propio, racha) {
   let dias;
   if (propio) dias = new Set(state.sesiones.filter(conSets).map(s => s.fecha));
@@ -400,7 +422,7 @@ function calendarioPerfil(uid, propio, racha) {
   const primero = new Date(y, m - 1, 1), hueco = (primero.getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
   const f = d => `${mes}-${String(d).padStart(2, '0')}`, enMes = [...dias].filter(x => x.startsWith(mes)).length, enAnio = [...dias].filter(x => x.startsWith(String(y))).length;
   const minimo = sumarDias(hoy, -395).slice(0, 7), nombreMes = MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1);
-  const celdas = Array.from({length: hueco}, () => '<span></span>').join('') + Array.from({length: n}, (_, i) => { const x = f(i + 1); return `<span class="pcal-d${dias.has(x) ? ' on' : ''}${x === hoy ? ' hoy' : ''}${x > hoy ? ' fut' : ''}"${dias.has(x) ? ' aria-label="Entrenó"' : ''}>${i + 1}</span>`; }).join('');
+  const celdas = Array.from({length: hueco}, () => '<span></span>').join('') + Array.from({length: n}, (_, i) => { const x = f(i + 1); return dias.has(x) ? `<button class="pcal-d on${x === hoy ? ' hoy' : ''}" data-accion="cal-dia" data-f="${x}" data-u="${esc(uid)}" aria-label="Ver el entreno del ${i + 1}">${i + 1}</button>` : `<span class="pcal-d${x === hoy ? ' hoy' : ''}${x > hoy ? ' fut' : ''}">${i + 1}</span>`; }).join('');
   return `<div class="pcal">
     <div class="pcal-h"><button class="ib" data-accion="cal-mes" data-d="-1" aria-label="Mes anterior" ${mes <= minimo ? 'disabled' : ''}>${ICON_ATRAS}</button><b>${nombreMes} ${y}</b><button class="ib der" data-accion="cal-mes" data-d="1" aria-label="Mes siguiente" ${mes >= actual ? 'disabled' : ''}>${ICON_ATRAS}</button></div>
     <div class="pcal-s">${DIAS.map(d => `<span>${d}</span>`).join('')}</div>

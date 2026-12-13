@@ -1373,3 +1373,16 @@ body:has(#arranque)::before{background:var(--brasa)!important}
 @keyframes b2-sube{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
 @media (min-width:700px){.bien.b2{max-width:520px;margin:0 auto;left:0;right:0}}
 .b2-gente{bottom:42px}.b2-racha{bottom:100px}
+/* hoja de un día del calendario */
+.hoja.cd{display:flex;flex-direction:column;max-height:86vh}
+.cd-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+.cd-h b{display:block;margin-top:2px;font-size:21px;font-weight:600;letter-spacing:-.03em}
+.cd-h .ib{margin:0;background:var(--surface-2);width:40px;height:40px;border-radius:50%}
+.cd-l{overflow-y:auto;overscroll-behavior:contain;margin:0 -18px;padding:6px 18px 4px}
+.cd-l .post{margin-left:-18px;margin-right:-18px}
+.cd-s{display:grid;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cd-s:last-child{border-bottom:0}
+.cd-e{display:grid;gap:8px}
+.cd-e span{display:grid;gap:1px}.cd-e b{font-size:15px;font-weight:500}.cd-e small{font-size:13px;color:var(--muted)}
+button.pcal-d{cursor:pointer;transition:transform .15s var(--suave)}
+button.pcal-d:active{transform:scale(.9)}
