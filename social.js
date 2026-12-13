@@ -15,7 +15,7 @@ function hace(t) {
   return fechaCorta(iso(new Date(t)));
 }
 const avatar = (n, uid) => {
-  const u = urlMedio(state.amigos.gente?.find(g => g.id === uid)?.avatar || ''), c = uid ? ` mc${marcoDe(nivelDe(uid))}` : '';
+  const u = urlMedio(state.amigos.gente?.find(g => g.id === uid)?.avatar || ''), c = uid ? ` mc${marcoDe(nivelDe(uid))}${claseHist(uid)}` : '';
   return u ? `<span class="ava${c}" style="background-image:url(${u})"></span>` : `<span class="ava${c}">${esc(String(n || '?')[0].toUpperCase())}</span>`;
 };
 const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
@@ -370,7 +370,7 @@ function vistaPerfil(uid, propio) {
   const cifra = (v, t, acc) => `<button class="ig-c" ${acc}><b class="num">${v}</b><small>${t}</small></button>`;
   let h = `<header class="bv pf-b ig-top">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b>${esc(arroba || nombre)}${entr ? ICON_VERIF : ''}</b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>
     <section class="ig-h">
-      <div class="ig-r1">${avatar(nombre, uid)}<div class="ig-n">${cifra(nses, nses === 1 ? 'entreno' : 'entrenos', `data-accion="perf-tab" data-t="act"`)}${cifra(compacto(seg('seguido')), seg('seguido') === 1 ? 'seguidor' : 'seguidores', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"`)}${cifra(compacto(seg('seguidor')), 'siguiendo', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="siguiendo"`)}</div></div>
+      <div class="ig-r1">${histDe(uid).length ? `<button class="ig-avb" data-accion="hist-ver" data-u="${esc(uid)}" aria-label="Ver historia">${avatar(nombre, uid)}</button>` : propio && HI.ok ? `<button class="ig-avb" data-accion="hist-nueva" aria-label="Crear historia">${avatar(nombre, uid)}<i class="hc-mas">${ICON_MAS}</i></button>` : avatar(nombre, uid)}<div class="ig-n">${cifra(nses, nses === 1 ? 'entreno' : 'entrenos', `data-accion="perf-tab" data-t="act"`)}${cifra(compacto(seg('seguido')), seg('seguido') === 1 ? 'seguidor' : 'seguidores', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"`)}${cifra(compacto(seg('seguidor')), 'siguiendo', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="siguiendo"`)}</div></div>
       <h1 class="ig-nom">${esc(nombre)}</h1>
       <span class="ig-cat">${[entr ? 'Entrenador' : '', tit].filter(Boolean).map(esc).join(' · ')}</span>
       ${g?.bio ? `<p class="ig-bio">${esc(g.bio)}</p>` : ''}

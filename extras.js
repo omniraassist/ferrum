@@ -123,9 +123,10 @@ const apuntados = id => (state.amigos.quedGente || []).filter(x => x.quedada ===
 function tiraHoy() {
   const a = state.amigos, qs = a.quedadas || [], mia = qs.find(q => q.usuario === cuenta.uid), yaEsta = new Set(a.ahora.map(x => x.usuario)), sigo = new Set(sigoA());
   const van = qs.filter(q => q.usuario !== cuenta.uid && !yaEsta.has(q.usuario)), l = [...a.ahora].sort((x, y) => sigo.has(y.usuario) - sigo.has(x.usuario)).slice(0, 8);
-  if (!a.quedOk && !l.length) return '';
-  return `<div class="ahora"><span class="label">Hoy</span><div>${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${mia.hora}` : 'Voy hoy'}</small></button>` : ''}
-    ${van.map(q => { const n = nombreDe(q.usuario); return `<button class="ido" data-accion="ver-quedada" data-id="${esc(q.id)}">${avatar(n, q.usuario)}<small class="num">${esc(q.hora)}</small></button>`; }).join('')}${l.map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="perfil" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
+  const hc = circulosHist();
+  if (!a.quedOk && !l.length && !hc.mio) return '';
+  return `<div class="ahora"><span class="label">Hoy</span><div>${hc.mio}${hc.otros}${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${mia.hora}` : 'Voy hoy'}</small></button>` : ''}
+    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido" data-accion="ver-quedada" data-id="${esc(q.id)}">${avatar(n, q.usuario)}<small class="num">${esc(q.hora)}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="perfil" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
 }
 function capaQuedar() {
   const mia = (state.amigos.quedadas || []).find(q => q.usuario === cuenta.uid), d = new Date(Date.now() + 36e5), gente = mia ? apuntados(mia.id) : [];
