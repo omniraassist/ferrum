@@ -1,4 +1,4 @@
-/* GymClub · panel para gimnasios: el staff ve cómo usan la app sus socios, publica avisos y pone el reto del mes con premio. */
+/* gymclub · panel para gimnasios: el staff ve cómo usan la app sus socios, publica avisos y pone el reto del mes con premio. */
 async function cargarPanel() {
   const a = state.amigos;
   try { [a.avisosGym, a.retosGym] = await Promise.all([pedir(`avisos_gym?select=*&hasta=gte.${hoy}&order=creado.desc&limit=200`), pedir(`retos_gym?select=*&mes=eq.${hoy.slice(0, 7)}`)]); a.panelOk = true; }
@@ -27,21 +27,21 @@ function vistaPanel(id) {
   const reto = retoDeGym(id), avs = avisosDeGym(id), top = [...nums].sort((p, q) => q.n.vol - p.n.vol).filter(y => y.n.vol > 0).slice(0, 5);
   const kpi = (t, v, s = '') => `<div><span class="label">${t}</span><b class="num">${v}</b>${s ? `<em class="baja">${s}</em>` : ''}</div>`;
   return `${barraVolver('volver-panel', 'Panel del staff')}
-    <section class="panel-h">${g ? logoGym(g) : ''}<div><b>${esc(nombre)}</b><small>Datos de los socios que usan GymClub</small></div></section>
+    <section class="panel-h">${g ? logoGym(g) : ''}<div><b>${esc(nombre)}</b><small>Datos de los socios que usan gymclub</small></div></section>
     ${!a.panelOk ? '<div class="aviso">Falta un paso en Supabase para publicar avisos y retos. Lo demás ya funciona.</div>' : ''}
-    <div class="kpis">${kpi('Socios en GymClub', gente.length, nuevos ? `+${nuevos} este mes` : '')}${kpi('Activos esta semana', activos.length, gente.length ? `${Math.round(activos.length / gente.length * 100)} %` : '')}${kpi('Entrenos esta semana', ses)}${kpi('Kilos esta semana', fmt(Math.round(kg)))}</div>
+    <div class="kpis">${kpi('Socios en gymclub', gente.length, nuevos ? `+${nuevos} este mes` : '')}${kpi('Activos esta semana', activos.length, gente.length ? `${Math.round(activos.length / gente.length * 100)} %` : '')}${kpi('Entrenos esta semana', ses)}${kpi('Kilos esta semana', fmt(Math.round(kg)))}</div>
     <div class="sec-h"><h2>Socios activos por semana</h2></div>
     <div class="semana-n">${porSem.map((n, i) => `<span><i style="height:${Math.max(3, n / mx * 100).toFixed(0)}%" class="${i === 7 ? 'ok' : ''}"></i><small class="num">${i === 7 ? 'esta' : fechaCorta(semanas[i]).replace(/ .*/, '')}</small></span>`).join('')}</div>
     <div class="sec-h"><h2>Reto de ${MESES[+mes.slice(5) - 1]}</h2></div>
     ${retoGym(id)}
     ${a.panelOk ? `<form class="campos" data-form="reto-gym" data-g="${esc(id)}"><div class="row2"><input class="campo" name="meta" inputmode="numeric" placeholder="Meta en kg" value="${reto ? reto.meta : ''}" aria-label="Meta en kilos"><input class="campo" name="premio" maxlength="120" placeholder="Premio (opcional)" value="${esc(reto?.premio || '')}" aria-label="Premio"></div><button class="apuntar" type="submit">${reto ? 'Cambiar el reto' : 'Poner reto oficial'}</button>${reto ? `<button type="button" class="ghost" data-accion="quitar-reto-gym" data-g="${esc(id)}">Quitar y volver a las metas automáticas</button>` : ''}</form>` : ''}
     <div class="sec-h"><h2>Avisos a los socios</h2></div>
-    ${a.panelOk ? `<form class="campos" data-form="aviso-gym" data-g="${esc(id)}"><textarea class="nota-ej" name="texto" maxlength="280" rows="3" placeholder="Ej. El sábado abrimos de 9 a 14 h" aria-label="Texto del aviso"></textarea><div class="seg" style="--n:3;margin:0">${[[3, '3 días'], [7, '1 semana'], [14, '2 semanas']].map(([d, t]) => `<button type="button" data-accion="dias-aviso" data-d="${d}" aria-pressed="${(state.diasAviso || 7) === d}">${t}</button>`).join('')}</div><button class="apuntar" type="submit">Publicar y avisar</button><p class="note" style="margin:0">Les llega una notificación a los ${gente.length} socios con GymClub y lo ven arriba del inicio.</p></form>
+    ${a.panelOk ? `<form class="campos" data-form="aviso-gym" data-g="${esc(id)}"><textarea class="nota-ej" name="texto" maxlength="280" rows="3" placeholder="Ej. El sábado abrimos de 9 a 14 h" aria-label="Texto del aviso"></textarea><div class="seg" style="--n:3;margin:0">${[[3, '3 días'], [7, '1 semana'], [14, '2 semanas']].map(([d, t]) => `<button type="button" data-accion="dias-aviso" data-d="${d}" aria-pressed="${(state.diasAviso || 7) === d}">${t}</button>`).join('')}</div><button class="apuntar" type="submit">Publicar y avisar</button><p class="note" style="margin:0">Les llega una notificación a los ${gente.length} socios con gymclub y lo ven arriba del inicio.</p></form>
       ${avs.length ? `<div class="rows">${avs.map(x => `<div class="frow"><span class="mid"><span class="tt" style="font-weight:500">${esc(x.texto)}</span><span class="meta">Hasta el ${fechaCorta(x.hasta)}</span></span><span class="rt"><button class="del" data-accion="borrar-aviso-gym" data-id="${esc(x.id)}">Quitar</button></span></div>`).join('')}</div>` : ''}` : ''}
     ${perdidos.length ? `<div class="sec-h"><h2>Han dejado de venir</h2><span class="r">${perdidos.length}</span></div><p class="note" style="margin:0 0 8px">Entrenaban hace unas semanas y llevan dos sin apuntar nada.</p><div class="rows">${perdidos.map(x => `<button class="rk ava-rk" data-accion="perfil" data-u="${esc(x.id)}"><span class="p"></span>${avatar(x.nombre, x.id)}<span class="mid"><b>${esc(x.nombre)}</b><small>Último: semana del ${fechaCorta([...semanasDe(x.id)].sort().at(-1))}</small></span><span></span></button>`).join('')}</div>` : ''}
     ${top.length ? `<div class="sec-h"><h2>Los que más mueven</h2></div><div class="rows">${top.map((y, i) => `<button class="rk ava-rk" data-accion="perfil" data-u="${esc(y.x.id)}"><span class="p num">${i + 1}</span>${avatar(y.x.nombre, y.x.id)}<span class="mid"><b>${esc(y.x.nombre)}</b></span><span class="v num">${fmt(y.n.vol)}<small>kg</small></span></button>`).join('')}</div>` : ''}
     ${seccionVerifGym(id)}
-    <p class="note">Solo cuentan los socios que han elegido ${esc(nombre)} como su gimnasio en GymClub.</p>`;
+    <p class="note">Solo cuentan los socios que han elegido ${esc(nombre)} como su gimnasio en gymclub.</p>`;
 }
 async function publicarAvisoGym(f) {
   const texto = f.texto.value.trim(); if (!texto) return;

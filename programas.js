@@ -1,4 +1,4 @@
-/* GymClub · programas de entrenadores: planes de varias semanas que un entrenador publica y la gente sigue día a día.
+/* gymclub · programas de entrenadores: planes de varias semanas que un entrenador publica y la gente sigue día a día.
    Se avanza por días, no por fechas: si un día no vas, el programa te espera. */
 const NIVELES = [['todos', 'Para todos'], ['empieza', 'Para empezar'], ['medio', 'Intermedio'], ['avanzado', 'Avanzado']];
 const nivelTxt = n => (NIVELES.find(x => x[0] === n) || NIVELES[0])[1];
@@ -113,7 +113,7 @@ function listaProgramas(autor) {
   if (!autor && soyEntrenador()) h += `<section class="pg-mios"><div class="sec-h" style="margin-top:0"><h2>Tus programas</h2><button class="mini" data-accion="pg-nuevo">+ Crear</button></div>
     ${mios.length ? `<div class="rows">${mios.map(filaPrograma).join('')}</div>` : '<p class="note" style="margin:0">Crea tu primer programa: días con sus ejercicios y cuántas semanas dura.</p>'}</section>`;
   if (!autor) h += `<div class="filters pg-fil">${[['', 'Todos'], ...NIVELES.slice(1)].map(([k, t]) => `<button class="gchip sm" data-accion="pg-nivel" data-n="${k}" aria-pressed="${f === k}">${t}</button>`).join('')}</div>`;
-  return h + (l.length ? `<div class="rows">${l.map(filaPrograma).join('')}</div>` : `<div class="empty"><b>Aún no hay programas${f ? ' de este nivel' : ''}</b>Los entrenadores de GymClub los irán publicando aquí.</div>`);
+  return h + (l.length ? `<div class="rows">${l.map(filaPrograma).join('')}</div>` : `<div class="empty"><b>Aún no hay programas${f ? ' de este nivel' : ''}</b>Los entrenadores de gymclub los irán publicando aquí.</div>`);
 }
 function detallePrograma(id) {
   const p = programaDe(id), s = seguido();

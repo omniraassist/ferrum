@@ -1,6 +1,6 @@
 {
-  "name": "GymClub",
-  "short_name": "GymClub",
+  "name": "gymclub",
+  "short_name": "gymclub",
   "description": "Entrena con tu gente.",
   "lang": "es",
   "start_url": "./",

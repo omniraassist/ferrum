@@ -1,4 +1,4 @@
-/* GymClub · mérito: nivel, emblemas y obsequios. Todo se calcula de lo entrenado; nada depende de la suerte. */
+/* gymclub · mérito: nivel, emblemas y obsequios. Todo se calcula de lo entrenado; nada depende de la suerte. */
 const hash = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 2 ** 32; };
 
 function rachaSemanas(ss = state.sesiones) {
@@ -141,7 +141,7 @@ function vistaEmblemas(uid) {
   let h = `${barraVolver('volver-emblemas', propio ? 'Emblemas' : `Emblemas de ${nombre}`)}
     <section class="nivel-g"><div class="nivel-n"><b class="num">${n}</b><span>Nivel</span></div><div><b>${rangoDe(n)}</b>
       ${p ? `<div class="barra"><i style="width:${p.pct.toFixed(1)}%"></i></div><small class="num">${fmt(p.falta)} XP para el nivel ${n + 1}</small>` : `<small class="num">${total} de ${max} grados</small>`}</div></section>`;
-  if (sinDatos) h += `<p class="note">Sus emblemas aparecerán cuando abra esta versión de GymClub.</p>`;
+  if (sinDatos) h += `<p class="note">Sus emblemas aparecerán cuando abra esta versión de gymclub.</p>`;
   h += `<div class="hexes">${lista.map(x => `<button class="hexb" ${propio ? `data-accion="ver-emblema" data-f="${x.f.id}"` : 'disabled'}>${hexEmblema(x.f, x.grado)}<b>${x.f.n}</b><small>${x.grado ? (x.f.niveles.length > 1 ? `Grado ${ROMANOS[x.grado]}` : 'Conseguido') : 'Sin conseguir'}</small></button>`).join('')}</div>`;
   if (!propio) return h;
   const tit = titulosDe(n), puesto = tituloDe(uid);
