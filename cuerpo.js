@@ -29,22 +29,52 @@ const CUERPO = {
     gemelo: ['M116.5 310C120 313 124 314 125 314L125 346C121 346 117 342 116 336C113.5 326 114.5 317 116.5 310Z', 'M128.5 314C131 314 134 313 136 310C140 318 140 330 138 338C135.5 344 131.5 346 128.5 345Z', 'M119.5 349L135 348L131.5 369L123 369Z'],
   },
 };
+/* figura femenina: la misma anatomía con hombros y brazos más estrechos, cintura marcada, cadera más ancha,
+   pecho y pelo recogido. Se deforma en horizontal según la altura de cada punto, así cuadran todos los grupos. */
+const anchoM = (y, brazo) => {
+  if (brazo) return .87;
+  const t = [[0, .94], [56, .94], [80, .88], [112, .88], [150, .82], [172, .84], [194, 1.04], [222, 1.1], [262, 1.05], [300, 1.01], [400, 1]];
+  for (let k = 1; k < t.length; k++) if (y <= t[k][0]) { const [y0, a] = t[k - 1], [y1, b] = t[k]; return a + (b - a) * (y - y0) / (y1 - y0); }
+  return 1;
+};
+const deformar = (d, brazo) => d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${(100 + (x - 100) * anchoM(+y, brazo)).toFixed(1)} ${y}`);
+const BRAZO = new Set(['hombros', 'biceps', 'triceps', 'antebrazo']);
+const CUERPO_M = {
+  comun: [
+    'M100 6C113 6 120 16 119.5 30C119 44 111 54 100 55Z',
+    ...CUERPO.comun.slice(1).map((d, i) => deformar(d, i === 1)),
+  ],
+  pelo: {detras: ['M98.5 1C117 1 125.5 12 125 29C124.6 41 122.5 52 119 62C116.5 66 113 67 110.5 64C116 55 118.5 44 118.5 33C118.5 22 112.5 14.5 98.5 14Z'],
+    delante: ['M98.5 0.5C114 0.5 123.5 9 124.5 24C121.5 19 116.5 15.5 110 14C106 13.3 103 13.2 98.5 13.5Z']},
+  frente: Object.fromEntries(Object.entries(CUERPO.frente).map(([g, ds]) => [g, g === 'pecho'
+    ? ['M101.5 84C108 81 117 80.5 124 82.5C129 88 132 96 131 104C129.5 113 122 119 113.5 119C107 119 102.5 115.5 101.5 110Z']
+    : ds.map(d => deformar(d, BRAZO.has(g)))])),
+  espalda: Object.fromEntries(Object.entries(CUERPO.espalda).map(([g, ds]) => [g, ds.map(d => deformar(d, BRAZO.has(g)))])),
+};
+CUERPO_M.espalda.pelo = {detras: [], delante: ['M98.5 0.5C116 0.5 124.5 11 124 27C123.6 39 120 49 112 55C108 57.5 104 58 98.5 58Z', 'M98.5 50C105 50 108 54 107.5 60C107 68 104 78 98.5 84Z']};
+/* figura de cada persona: la que haya elegido en su perfil */
+const sexoDe = uid => (uid === cuenta?.uid ? ls.get('fr_cuerpo', '') : '') || state.amigos.gente?.find(g => g.id === uid)?.cuerpo || 'h';
+const cuerpoDe = sexo => sexo === 'm' ? CUERPO_M : CUERPO;
 const fuerzaMusculo = (m, g, max) => { const n = +m?.[g] || 0; return n ? .4 + .6 * n / max : 0; };
-function figura(m, lado, cls = '') {
-  const max = Math.max(1, ...Object.values(m || {}).map(v => +v || 0));
-  const media = CUERPO.comun.map(d => `<path class="cu-b" d="${d}"/>`).join('') + Object.entries(CUERPO[lado]).map(([g, ds]) => { const f = fuerzaMusculo(m, g, max); return ds.map(d => `<path class="cu-m" d="${d}"${f ? ` style="fill:var(--rojo);fill-opacity:${f.toFixed(2)}"` : ''}/>`).join(''); }).join('');
+function figura(m, lado, cls = '', sexo = sexoDe(cuenta?.uid)) {
+  const C = cuerpoDe(sexo), max = Math.max(1, ...Object.values(m || {}).map(v => +v || 0));
+  const P = sexo === 'm' ? (lado === 'espalda' ? C.espalda.pelo : C.pelo) : {detras: [], delante: []}, pelo = l => l.map(d => `<path class="cu-p" d="${d}"/>`).join('');
+  const media = pelo(P.detras) + C.comun.map(d => `<path class="cu-b" d="${d}"/>`).join('') + pelo(P.delante) + Object.entries(C[lado]).filter(([g]) => g !== 'pelo').map(([g, ds]) => { const f = fuerzaMusculo(m, g, max); return ds.map(d => `<path class="cu-m" d="${d}"${f ? ` style="fill:var(--rojo);fill-opacity:${f.toFixed(2)}"` : ''}/>`).join(''); }).join('');
   return `<svg class="figura ${cls}" viewBox="18 0 164 396" aria-hidden="true"><g>${media}</g><g transform="translate(200 0) scale(-1 1)">${media}</g></svg>`;
 }
-const mapaMuscular = m => `<div class="mapa" role="img" aria-label="Músculos trabajados">${figura(m, 'frente')}${figura(m, 'espalda')}</div>`;
+const mapaMuscular = (m, sexo) => `<div class="mapa" role="img" aria-label="Músculos trabajados">${figura(m, 'frente', '', sexo)}${figura(m, 'espalda', '', sexo)}</div>`;
 /* de qué lado se ve mejor un grupo */
 const ladoDe = g => CUERPO.frente[g] ? 'frente' : 'espalda';
-function pintarFigura(x, m, lado, X, Y, alto, tonos) {
-  const k = alto / 396, max = Math.max(1, ...Object.values(m || {}).map(v => +v || 0));
+function pintarFigura(x, m, lado, X, Y, alto, tonos, sexo = sexoDe(cuenta?.uid)) {
+  const C = cuerpoDe(sexo), k = alto / 396, max = Math.max(1, ...Object.values(m || {}).map(v => +v || 0));
   for (const espejo of [1, -1]) {
     x.save(); x.translate(X, Y); x.scale(k, k); x.translate(-18, 0);
     if (espejo < 0) { x.translate(200, 0); x.scale(-1, 1); }
-    x.fillStyle = tonos.cuerpo; for (const d of CUERPO.comun) x.fill(new Path2D(d));
-    for (const [g, ds] of Object.entries(CUERPO[lado])) for (const d of ds) {
+    const P = sexo === 'm' ? (lado === 'espalda' ? C.espalda.pelo : C.pelo) : {detras: [], delante: []};
+    x.fillStyle = tonos.pelo || tonos.musculo; for (const d of P.detras) x.fill(new Path2D(d));
+    x.fillStyle = tonos.cuerpo; for (const d of C.comun) x.fill(new Path2D(d));
+    x.fillStyle = tonos.pelo || tonos.musculo; for (const d of P.delante) x.fill(new Path2D(d));
+    for (const [g, ds] of Object.entries(C[lado])) if (g !== 'pelo') for (const d of ds) {
       const P = new Path2D(d), f = fuerzaMusculo(m, g, max);
       x.fillStyle = tonos.musculo; x.fill(P);
       if (f) { x.globalAlpha = f; x.fillStyle = tonos.activo; x.fill(P); x.globalAlpha = 1; }

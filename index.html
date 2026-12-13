@@ -1747,7 +1747,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 99;
+const VERSION = 100;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1829,7 +1829,7 @@ async function cargarAmigos() {
     const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
       pedir(consultaFeed()),
       pedir('seguimientos?select=seguidor,seguido&limit=5000'),
-      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500').then(r => { a.perfilOk = true; return r; })
+      pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre&limit=500').catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
       pedir('bloqueos?select=*').catch(() => []),
       pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
@@ -1974,7 +1974,7 @@ function datosPublicacion(ses) {
   const st = statsSesion(ses);
   /* frente a la última vez que hiciste los mismos grupos */
   const gr = x => [...x.grupos].sort().join(), ant = state.sesiones.filter(x => x.id !== ses.id && x.fecha < ses.fecha && conSets(x) && gr(x) === gr(ses)).at(-1), va = ant ? statsSesion(ant).vol : 0;
-  return {programa: ses.programa ? {id: ses.programa.id, t: ses.programa.t, s: ses.programa.s} : undefined, texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
+  return {cuerpo: sexoDe(cuenta?.uid) === 'm' ? 'm' : undefined, programa: ses.programa ? {id: ses.programa.id, t: ses.programa.t, s: ses.programa.s} : undefined, texto: ses.texto || undefined, dif: va && st.vol ? Math.round((st.vol - va) / va * 100) : undefined, gym: gymSesion(ses) || undefined, editada: ses.editada || undefined, mins: st.mins, series: st.series, vol: Math.round(st.vol), records: nRecords(ses), grupos: ses.grupos, esfuerzo: esfuerzo(ses), musculos: musculos(ses),
     ejercicios: ses.ejercicios.filter(e => e.sets.length).map(e => ({nombre: e.nombre, grupo: grupoDe(e), record: etiquetas(e, ses).includes('pr'), sets: e.sets.map(x => [x.peso, x.reps])}))};
 }
 let falloRed = false;
@@ -2419,6 +2419,7 @@ function vistaEditarPerfil() {
       <input type="hidden" id="gym-campo" name="gimnasio" value="${esc(e.gimnasio || '')}">
       <button type="button" class="gym-fila" id="gym-e" data-accion="elegir-gym" data-para="perfil">${interiorGym(e.gimnasio, 'Tu gimnasio')}</button>
       <input class="campo" name="objetivo" maxlength="60" placeholder="Tu objetivo" value="${esc(e.objetivo || '')}" aria-label="Objetivo">
+      <div class="fila-c"><span><b>Figura de tus entrenos</b><small>La que sale en tus publicaciones sin foto</small></span><input type="hidden" name="cuerpo" id="in-cuerpo" value="${esc(ls.get('fr_cuerpo', '') || e.cuerpo || '')}"><span class="seg">${[['h', 'Hombre'], ['m', 'Mujer']].map(([k, t]) => `<button type="button" data-accion="ed-cuerpo" data-s="${k}" aria-pressed="${(ls.get('fr_cuerpo', '') || e.cuerpo) === k}">${t}</button>`).join('')}</span></div>
       <label class="fila" style="cursor:pointer"><span class="fila-a"><b>Mostrar cuando entreno</b><small>Apareces en "En el gym ahora"</small></span><input type="checkbox" name="visible" ${ls.get('fr_oculto', 0) ? '' : 'checked'}></label>
       <button class="apuntar" type="submit">Guardar</button></form></section>`;
 }
@@ -2426,11 +2427,12 @@ async function guardarPerfil(f) {
   const a = state.amigos, arroba = f.arroba.value.trim().replace(/^@/, '').toLowerCase();
   if (arroba && !/^[a-z0-9_]{3,20}$/.test(arroba)) { toast('@usuario no válido', 'Letras, números y _ (3 a 20)'); return; }
   const cambios = {arroba: arroba || null, bio: f.bio.value.trim() || null, gimnasio: f.gimnasio.value.trim() || null, objetivo: f.objetivo.value.trim() || null};
+  if (f.cuerpo?.value) { cambios.cuerpo = f.cuerpo.value; ls.set('fr_cuerpo', f.cuerpo.value); }
   document.activeElement?.blur();
   ls.set('fr_oculto', f.visible.checked ? 0 : 1);
   if (!f.visible.checked) dejarEntrenando();
   try {
-    await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: cambios});
+    await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: cambios}).catch(e => { if (cambios.cuerpo && /cuerpo|PGRST204/.test(`${e.code} ${e.message}`)) { delete cambios.cuerpo; return pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: cambios}); } throw e; });
     a.gente = a.gente.map(g => g.id === cuenta.uid ? {...g, ...cambios} : g);
     ls.set('fr_gym', cambios.gimnasio || '');
     a.editando = null; render(true); toast('Perfil guardado', cuenta.nombre);
@@ -3485,6 +3487,8 @@ document.addEventListener('click', ev => {
     case 'publicar': if (!cuenta?.nombre) { publicar(ses); break; } state.capa = {tipo: 'publicar', ses: ses.id, texto: ses.texto || ''}; pintarCapa(); break;
     case 'pub-quitar': quitarPub(+b.dataset.i); break;
     case 'pub-sel': selPub(+b.dataset.i); break;
+    case 'ed-cuerpo': $('#in-cuerpo').value = b.dataset.s; document.querySelectorAll('[data-accion="ed-cuerpo"]').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
+    case 'cuerpo': elegirCuerpo(b.dataset.s); break;
     case 'fotos-sesion': {
       const s = state.sesiones.find(x => x.id === b.dataset.id); if (!s) break;
       if (!s.publicada) { state.capa = {tipo: 'publicar', ses: s.id, texto: s.texto || '', fotos: []}; pintarCapa(); break; }
