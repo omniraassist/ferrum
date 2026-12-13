@@ -1,0 +1,11 @@
+const M=require('./simulador.js');
+(async()=>{let {b,p,errs}=await M();
+await p.evaluate(()=>{const s=state.sesiones.filter(conSets).at(-1);s.publicada=false;state.capa={tipo:'publicar',ses:s.id,texto:''};pintarCapa()});await p.waitForTimeout(500);await Promise.resolve();
+const F=require('path').join(__dirname,'..','..','fotos')+'/';
+await p.setInputFiles('#in-pub',[F+'espalda.jpg',F+'muerto.jpg',F+'sala.jpg']);await p.waitForTimeout(700);await Promise.resolve();
+await p.click('.cp-m[data-i="2"]');await p.waitForTimeout(700);console.log('sel',await p.evaluate(()=>[state.capa.sel,document.querySelector('#cp-cuenta').textContent,Math.round(document.querySelector('#cp-tira').scrollLeft)]));
+await p.click('[data-accion="pub-portada"]');await p.waitForTimeout(500);console.log('orden',await p.evaluate(()=>state.capa.fotos.map(x=>x.f.name)));
+await p.evaluate(()=>{const t=document.querySelector('#cp-tira');t.scrollLeft=t.clientWidth});await p.waitForTimeout(400);console.log('tras deslizar',await p.evaluate(()=>[state.capa.sel,document.querySelector('#cp-cuenta').textContent]));
+await Promise.resolve();
+await p.click('[data-accion="pub-quitar"]');await p.waitForTimeout(300);console.log('quedan',await p.evaluate(()=>state.capa.fotos.length));
+console.log(errs);await b.close()})();

@@ -1,0 +1,13 @@
+const M=require('./simulador.js');
+(async()=>{let {b,p,errs,log}=await M();
+await p.click('[data-vista="yo"]');await p.waitForTimeout(700);
+const id=await p.evaluate(()=>{const x=state.amigos.yoPosts.find(p=>p.medios?.length);return x.id});
+await p.evaluate(id=>{state.capa={tipo:'menu',id};pintarCapa()},id);await p.waitForTimeout(300);
+await p.click('text=Editar publicación');await p.waitForTimeout(600);await Promise.resolve();
+console.log('items',await p.evaluate(()=>itemsPub(state.capa).length));
+await p.click('[data-accion="pub-quitar"]');await p.waitForTimeout(200);
+await p.setInputFiles('#in-pub',[require('path').join(__dirname,'..','..','fotos')+'/sala.jpg']);await p.waitForTimeout(400);
+await p.fill('#in-pub-t','Hoy tocaba espalda y ha salido redonda');await Promise.resolve();
+await p.click('[data-accion="publicar-ya"]');await p.waitForTimeout(2500);
+console.log(log.filter(l=>/^(PATCH|DELETE|POST) (publicaciones|medios)/.test(l)||l.includes('storage')&&!l.startsWith('GET')).map(l=>(l.includes('texto')?'[con texto] ':'')+l.slice(0,60)).join('\n'));
+console.log('texto',await p.evaluate(id=>postsDe(id)[0].datos.texto,id));console.log(errs);await b.close()})();

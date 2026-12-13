@@ -1,0 +1,11 @@
+const M=require('./simulador.js');
+const u=i=>`00000000-0000-4000-8000-00000000000${i}`;
+const f=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
+global.RUTA=(t,q)=>{if(t==='dias_entreno')return [1,2,4,6,9].map(f);};
+(async()=>{let {b,p,errs,log}=await M();
+await p.click('[data-vista="yo"]');await p.waitForTimeout(500);await p.click('.ig-tabs [data-t="cal"]');await p.waitForTimeout(400);
+await p.click('button.pcal-d.on');await p.waitForTimeout(600);await Promise.resolve();
+await p.click('[data-accion="cal-sesion"]');await p.waitForTimeout(600);console.log('abre',await p.evaluate(()=>[state.vista,state.histSel]));
+await p.click(`[data-vista="amigos"]`);await p.waitForTimeout(400);await p.evaluate(u=>abrirPerfil(u),u(2));await p.waitForTimeout(700);await p.click('.ig-tabs [data-t="cal"]');await p.waitForTimeout(700);
+await p.click('button.pcal-d.on');await p.waitForTimeout(900);await Promise.resolve();
+console.log(log.filter(l=>l.includes('fecha=eq')).map(l=>l.slice(0,60)));console.log(errs);await b.close()})();

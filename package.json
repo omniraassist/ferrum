@@ -1,0 +1,7 @@
+{
+  "name": "gymclub",
+  "private": true,
+  "description": "gymclub: la red social de los que entrenan",
+  "scripts": {"test": "node pruebas/correr.js"},
+  "devDependencies": {"playwright": "1.62.0", "@electric-sql/pglite": "0.2.17"}
+}

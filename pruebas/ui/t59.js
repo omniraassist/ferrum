@@ -1,0 +1,7 @@
+const M=require('./simulador.js');
+const sem=[...Array(12)].map((_,k)=>({desde:'2026-10-0'+1,activos:[2,3,5,4,8,11,14,13,18,22,25,31][k],altas:[1,1,2,1,3,4,4,2,5,6,4,7][k]}));
+global.RUTA=(t,q)=>{if(t==='admin_metricas')return {usuarios:46,nuevos7:7,nuevos30:21,dau:12,wau:31,mau:38,entrenos7:84,publicaciones7:37,con_foto7:22,fuerzas7:162,comentarios7:41,semanas:sem,cohortes:[{semana:'2026-12-07',altas:7,s1:0,s2:0,s4:0},{semana:'2026-11-30',altas:4,s1:3,s2:0,s4:0},{semana:'2026-11-23',altas:6,s1:4,s2:3,s4:0},{semana:'2026-11-09',altas:5,s1:4,s2:3,s4:2}],funciones:[{nombre:'app_abierta',veces:420,personas:38},{nombre:'entreno_terminado',veces:160,personas:33},{nombre:'fuerza',veces:300,personas:29},{nombre:'publicar',veces:80,personas:24},{nombre:'story_ig',veces:20,personas:11},{nombre:'programa',veces:3,personas:2}]};if(t==='eventos')return null;};
+(async()=>{let {b,p,errs,log}=await M();
+await p.evaluate(()=>abrirMetricas());await p.waitForTimeout(800);await Promise.resolve();await p.evaluate(()=>document.querySelector('#capa').scrollTo(0,700));await p.waitForTimeout(300);await Promise.resolve();
+await p.evaluate(()=>{state.capa=null;pintarCapa()});await p.click('[data-vista="entreno"]');await p.evaluate(()=>{ev('app_abierta');return mandarEv()});await p.waitForTimeout(300);
+console.log(log.filter(l=>l.startsWith('POST eventos')).map(l=>l.slice(0,150)));console.log(errs);await b.close()})();

@@ -1,0 +1,12 @@
+const M=require('./simulador.js');
+const u=i=>`00000000-0000-4000-8000-00000000000${i}`;
+global.RUTA=(t,q)=>{const url=q.url();if(t==='seguimientos'&&url.includes('aceptado=eq.false'))return [{seguidor:u(4),creado:new Date(Date.now()-36e5).toISOString(),perfiles:{nombre:'Marta Ruiz'}},{seguidor:u(5),creado:new Date().toISOString(),perfiles:{nombre:'Dani'}}];};
+(async()=>{let {b,p,errs,log}=await M();const sh=async n=>{await p.waitForTimeout(700);await Promise.resolve()};
+await p.evaluate(u=>{const g=state.amigos.gente.find(x=>x.id===u);g.privada=true;state.amigos.seg=state.amigos.seg.filter(x=>!(x.seguidor===cuenta.uid&&x.seguido===u));render(true)},u(4));
+await p.evaluate(u=>abrirPerfil(u),u(4));await p.waitForTimeout(800);await sh('570');
+await p.click('.ig-acc [data-accion="seguir"]');await p.waitForTimeout(300);console.log('boton',await p.$eval('.ig-acc .seguir',e=>e.textContent));await sh('571');
+await p.evaluate(()=>cargarAvisos());await p.evaluate(()=>{state.amigos.perfil=null;state.amigos.verAvisos=true;render(true)});await sh('572');
+await p.click('[data-accion="ver-solic"]');await p.waitForTimeout(400);await sh('573');await p.click('[data-accion="solic"][data-r="1"]');await p.waitForTimeout(400);
+console.log(log.filter(l=>l.startsWith('PATCH seguimientos')).map(l=>l.slice(0,90)));
+await p.evaluate(()=>{state.capa=null;pintarCapa();state.amigos.verAvisos=false;state.vista='yo';state.amigos.ajustes=true;render(true)});await sh('574');
+console.log(errs);await b.close()})();

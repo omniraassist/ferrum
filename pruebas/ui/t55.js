@@ -1,0 +1,10 @@
+const M=require('./simulador.js');
+(async()=>{let {b,p,errs}=await M();const sh=async n=>{await p.waitForTimeout(600);await Promise.resolve()};
+await p.click('[data-vista="entreno"]');await p.waitForTimeout(300);
+await p.click('[data-accion="replicar-sesion"]');await p.waitForTimeout(500);
+await p.evaluate(()=>{const s=sesion();s.ejercicios.forEach((e,i)=>{e.sets.push({peso:i?60:120,reps:8,t:Date.now()-6e5},{peso:i?62.5:125,reps:6,t:Date.now()-3e5})});guardarSesion(s);render(true)});
+await p.click('[data-accion="finalizar"]');await p.waitForTimeout(800);await p.evaluate(()=>{state.capa=null;pintarCapa();scrollTo(0,0)});await sh('550');
+await p.evaluate(()=>scrollTo(0,99999));await sh('551');
+await p.click('button.frow[data-accion="ver-ej"]');await sh('552');
+await p.click('[data-accion="volver"]');await p.waitForTimeout(400);console.log('vuelve a',await p.evaluate(()=>state.vista));
+console.log(errs);await b.close()})();

@@ -1,0 +1,10 @@
+const M=require('./simulador.js');
+const u=i=>`00000000-0000-4000-8000-00000000000${i}`;
+(async()=>{let {b,p,errs}=await M();const sh=async n=>{await p.waitForTimeout(700);await Promise.resolve()};
+await p.evaluate(()=>{state.amigos.perfilOk=true;ls.set('fr_cuerpo','');render(true);scrollTo(0,0)});await sh('480');
+await p.evaluate(u=>{const g=state.amigos.gente.find(x=>x.id===u);g.cuerpo='m';const ps=state.amigos.feed.filter(x=>!x.medios?.length);const x=ps[0]||state.amigos.feed[1];x.usuario=u;x.medios=[];x.perfiles={nombre:'Laia'};render(true);document.querySelector(`.post[data-id="${x.id}"]`)?.scrollIntoView({block:'start'});scrollBy(0,-60)},u(6));await sh('481');
+await p.click('[data-accion="cuerpo"][data-s="m"]').catch(()=>{});
+await p.click('[data-vista="entreno"]');await sh('482');
+await p.click('[data-vista="yo"]');await p.waitForTimeout(400);await p.click('.ig-tabs [data-t="marcas"]');await p.waitForTimeout(300);await p.evaluate(()=>scrollTo(0,330));await sh('483');
+await p.evaluate(()=>scrollTo(0,0));await sh('484');
+console.log(errs);await b.close()})();

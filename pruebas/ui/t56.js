@@ -1,0 +1,11 @@
+const M=require('./simulador.js');
+const u=i=>`00000000-0000-4000-8000-00000000000${i}`;
+global.RUTA=(t,q)=>{if(t==='juntos')return [{usuario:u(2),nombre:'Gaba'},{usuario:u(3),nombre:'Sergi Mora'}];if(t==='leyenda_gym')return [{usuario:u(1),nombre:'Xavi',dias:38},{usuario:u(3),nombre:'Sergi Mora',dias:31},{usuario:u(2),nombre:'Gaba',dias:27}];};
+(async()=>{let {b,p,errs,log}=await M();const sh=async n=>{await p.waitForTimeout(700);await Promise.resolve()};
+await p.click('[data-vista="entreno"]');await p.click('[data-accion="replicar-sesion"]');await p.waitForTimeout(400);
+await p.evaluate(()=>{const s=sesion();s.ejercicios[0].sets.push({peso:60,reps:8,t:Date.now()});guardarSesion(s);render(true)});
+await p.click('[data-accion="finalizar"]');await p.waitForTimeout(1200);await p.evaluate(()=>{state.capa=null;pintarCapa();render(true);scrollTo(0,0)});await sh('560');
+await p.click('[data-accion="juntos-etiq"]');await p.waitForTimeout(500);console.log('con:',await p.evaluate(()=>[...(state.capa?.con||[])].length));await sh('561');
+await p.evaluate(()=>{state.capa=null;pintarCapa()});await p.click('[data-vista="yo"]');await p.waitForTimeout(900);await sh('562');
+await p.evaluate(()=>abrirGym('the-club'));await p.waitForTimeout(900);await p.evaluate(()=>scrollTo(0,250));await sh('563');
+console.log(errs);await b.close()})();
