@@ -650,6 +650,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="programas.js"></script>
 <script src="historias.js"></script>
 <script src="metricas.js"></script>
+<script src="mudanza.js"></script>
 <script>
 const GRUPOS = [
   {id:'pecho', n:'Pecho', ideas:['Press banca','Press inclinado con mancuernas','Aperturas en polea','Fondos','Press declinado','Pec deck']},
@@ -1770,7 +1771,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 121;
+const VERSION = 122;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

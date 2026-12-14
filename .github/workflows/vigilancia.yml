@@ -20,7 +20,7 @@ jobs:
           mal=0
           for f in $(grep -o "'\./[^']*'" sw.js | tr -d "'" | sed 's|^\./||'); do
             [ -f "$f" ] || continue
-            r=$(curl -s "https://omniraassist.github.io/ferrum/$f?v=$RANDOM" | wc -c)
+            r=$(curl -s "https://gymclub-bez.pages.dev/$f?v=$RANDOM" | wc -c)
             l=$(wc -c < "$f")
             if [ "$r" != "$l" ]; then echo "DISTINTO $f publicado=$r repositorio=$l"; mal=1; fi
           done
