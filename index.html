@@ -650,6 +650,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="fotosprogreso.js"></script>
 <script src="bienvenida.js"></script>
 <script src="moderacion.js"></script>
+<script src="animacion.js"></script>
 <script src="biblioteca.js"></script>
 <script src="programas.js"></script>
 <script src="historias.js"></script>
@@ -1195,7 +1196,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1205,7 +1206,9 @@ function pintarCapa() {
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Hemos actualizado las normas</b><span>Ahora hay términos de uso, un permiso aparte para tus datos de salud y una medición anónima del uso de la app. Léelos y acepta para seguir.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="terminos.html" target="_blank" rel="noopener">Leer los términos de uso</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
-  if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
+  if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); animarEj($('#fi-anim'), fichaDe(c.n)); return; }
+  if (c.tipo === 'fuerzas') { el.innerHTML = capaFuerzas(c); return; }
+  if (c.tipo === 'elegir') { el.innerHTML = capaElegir(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
   if (c.tipo === 'seg') { el.innerHTML = capaSeguidores(c); return; }
   if (c.tipo === 'cal-dia') { el.innerHTML = capaCalDia(c); return; }
@@ -1339,12 +1342,13 @@ function buscador(ses) {
   const solo = !ses.ejercicios.length;
   return `<section class="next">
     <h2>${solo ? 'Primer ejercicio' : 'Siguiente ejercicio'}</h2>
-    <p>Escribe el nombre y te enseño tus mejores marcas.</p>
+    <p>Escribe el nombre como lo llames (contractora, jalón, prensa…) o elígelo viéndolo.</p>
     <form class="search" data-form="buscar">
       ${ICON_SEARCH}
       <input id="in-busca" name="q" placeholder="Ej. Jalón al pecho" autocomplete="off" autocapitalize="sentences" enterkeyhint="go" value="${esc(state.busca)}" aria-label="Nombre del ejercicio">
       <button class="go" type="submit">Empezar</button>
     </form>
+    <button class="explorar-ej" data-accion="abrir-elegir"><span class="ex-ic">${typeof figuraEj === 'function' ? figuraEj({pat: 'pressSentado', mat: 'maquina'}) : ''}</span><span><b>¿No sabes cómo se llama?</b><small>Búscalo por músculo y por máquina, viéndolo en movimiento</small></span>${ICON_RIGHT}</button>
     <div class="res" id="res">${resultados()}</div>
   </section>`;
 }
@@ -1449,18 +1453,19 @@ function resultados(texto = state.busca, accion = 'empezar') {
   const mios = [...catalogo().values()].map(c => ({c, p: parecido(c.nombre, q)})).filter(x => x.p).sort((a, b) => b.p - a.p || recientes(a, b));
   const vistos = new Set(mios.map(x => x.c.clave));
   const ideas = [];
-  for (const g of GRUPOS) for (const n of g.ideas) {
-    const c = claveDe(n);
+  const fuente = typeof BIBLIO !== 'undefined' && BIBLIO.length ? BIBLIO : GRUPOS.flatMap(g => g.ideas.map(n => ({n, alias: []})));
+  for (const x of fuente) {
+    const c = claveDe(x.n);
     if (vistos.has(c)) continue;
-    const p = parecido(n, q);
-    if (p) { ideas.push({n, c, p}); vistos.add(c); }
+    const p = Math.max(parecido(x.n, q) || 0, ...x.alias.map(a => (parecido(a, q) || 0) * .95));
+    if (p) { ideas.push({n: x.n, c, p, mat: x.mat}); vistos.add(c); }
   }
   ideas.sort((a, b) => b.p - a.p || a.n.localeCompare(b.n));
-  const exacto = catalogo().has(claveDe(texto)) || ideas.some(x => x.c === claveDe(texto));
+  const exacto = catalogo().has(claveDe(texto)) || ideas.some(x => x.c === claveDe(texto) || x.p >= 90);
   let h = '';
   if (mios.length) h += `<div class="label res-h">Ya lo has hecho</div>` + mios.slice(0, 6).map(x => fila(x.c.nombre, x.c.clave, 'hecho')).join('');
   if (!exacto) h += (mios.length ? `<div class="label res-h">¿Es otro?</div>` : '') + fila(texto.trim(), claveDe(texto), 'nuevo');
-  if (ideas.length) h += `<div class="label res-h">Otros ejercicios</div>` + ideas.slice(0, 4).map(x => fila(x.n, x.c, 'idea')).join('');
+  if (ideas.length) h += `<div class="label res-h">Del catálogo</div>` + ideas.slice(0, 6).map(x => fila(x.n, x.c, 'idea', MAT?.[x.mat] || '')).join('');
   return h;
 }
 function marcar(nombre, q) {
@@ -1803,7 +1808,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 129;
+const VERSION = 130;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3476,7 +3481,7 @@ document.addEventListener('click', ev => {
     const antes = state.vista, misma = antes === b.dataset.vista;
     scrolls[antes] = scrollY;
     if (misma && antes === 'entreno') { state.biblio = false; state.prog = null; }
-    state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false;
+    state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false; state.perfLista = null;
     Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null, reto: null});
     render(true);
     if (misma) scrollTo({top: 0, behavior: 'smooth'}); else scrollTo(0, scrolls[state.vista] || 0);
@@ -3681,11 +3686,21 @@ document.addEventListener('click', ev => {
     case 'abrir-moderacion': abrirModeracion(); break;
     case 'ver-biblio': state.biblio = true; state.biblioBusca = ''; state.vista = 'entreno'; render(true); scrollTo(0, 0); break;
     case 'volver-biblio': state.biblio = false; render(true); scrollTo(0, 0); break;
-    case 'biblio-grupo': state.biblioGrupo = b.dataset.g; render(true); break;
-    case 'ver-ficha': state.capa = {tipo: 'ficha', n: b.dataset.n}; pintarCapa(); break;
+    case 'biblio-grupo': if (b.dataset.t !== undefined) state.biblioTipo = b.dataset.t; else state.biblioGrupo = b.dataset.g; render(true); break;
+    case 'elegir-f': { const c = state.capa; if (b.dataset.t !== undefined) c.t = b.dataset.t; else c.g = b.dataset.g; c.q = $('#in-elegir')?.value || ''; const y = $('#capa .elegir')?.scrollTop; pintarCapa(); const el2 = $('#capa .elegir'); if (el2) el2.scrollTop = y || 0; break; }
+    case 'abrir-elegir': abrirElegir(); break;
+    case 'ficha-volver': state.capa = state.capa.volver; pintarCapa(); break;
+    case 'ver-ficha': state.capa = {tipo: 'ficha', n: b.dataset.n, volver: state.capa?.tipo === 'elegir' ? {...state.capa, q: $('#in-elegir')?.value || state.capa.q} : null}; pintarCapa(); break;
     case 'ficha-anadir': state.capa = null; pintarCapa(); state.biblio = false; empezar(b.dataset.n); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
+    case 'ver-fuerzas': state.capa = {tipo: 'fuerzas', id: b.dataset.id}; pintarCapa(); break;
+    case 'ver-pubs': {
+      const id = b.dataset.id; state.perfLista = {uid: b.dataset.u, id, y: scrollY}; state.amigos.abiertos.add(id); render(true);
+      requestAnimationFrame(() => { const el = $(`.post[data-id="${CSS.escape(id)}"]`); if (el) scrollTo(0, el.getBoundingClientRect().top + scrollY - 64); });
+      break;
+    }
+    case 'pubs-volver': { const y = state.perfLista?.y || 0; state.perfLista = null; render(true); scrollTo(0, y); break; }
     case 'ver-foto': state.capa = {tipo: 'ver', id: b.dataset.id, m: b.dataset.m}; pintarCapa(); break;
     case 'st-tpl': state.capa.tpl = b.dataset.t; pintarStory(); break;
     case 'st-fondo': state.capa.fondo = b.dataset.c; pintarStory(); break;
@@ -3859,8 +3874,8 @@ document.addEventListener('click', ev => {
     case 'salud-si': darSalud(); break;
     case 'salud-retirar': retirarSalud(); break;
     case 'cm-emoji': { const inp = $('.coms .cm-form input'); if (!inp) break; const i = inp.selectionStart ?? inp.value.length; inp.value = (inp.value.slice(0, i) + b.dataset.e + inp.value.slice(i)).slice(0, 300); inp.focus(); inp.setSelectionRange(i + b.dataset.e.length, i + b.dataset.e.length); break; }
-    case 'perfil': if (state.capa?.tipo === 'seg' || state.capa?.tipo === 'coms') { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
-    case 'volver-perfil': state.amigos.perfil = state.amigos.perfilPosts = null; render(true); break;
+    case 'perfil': if (['seg', 'coms', 'fuerzas'].includes(state.capa?.tipo)) { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
+    case 'volver-perfil': state.perfLista = null; state.amigos.perfil = state.amigos.perfilPosts = null; render(true); break;
     case 'ver-avisos':
       state.amigos.verAvisos = true; state.amigos.vistoAntes = ls.get('fr_avisos_visto', 0);
       ls.set('fr_avisos_visto', Date.now()); render(true); scrollTo(0, 0); break;
@@ -4025,7 +4040,8 @@ document.addEventListener('input', ev => {
   if (el.closest?.('.cm-form') && el.name === 'texto') { sugerirMenciones(el); return; }
   if (el.id === 'cmp-r') { $('#cmp-v').style.setProperty('--x', el.value + '%'); return; }
   if (el.id === 'in-onb-gym') { state.capa.busca = el.value; const t = document.createElement('div'); t.innerHTML = capaBienvenida(state.capa); $('.onb-l').innerHTML = t.querySelector('.onb-l').innerHTML; return; }
-  if (el.id === 'in-biblio') { state.biblioBusca = el.value; const t = document.createElement('div'); t.innerHTML = vistaBiblio(); $('#biblio-l').innerHTML = t.querySelector('#biblio-l').innerHTML; return; }
+  if (el.id === 'in-biblio') { state.biblioBusca = el.value; $('#biblio-l').innerHTML = listaBiblio(filtrarBiblio(el.value, state.biblioGrupo || '', state.biblioTipo || '')); return; }
+  if (el.id === 'in-elegir' && state.capa?.tipo === 'elegir') { state.capa.q = el.value; $('#elegir-l').innerHTML = listaBiblio(filtrarBiblio(el.value, state.capa.g, state.capa.t)); return; }
   if (el.id === 'in-nutri') { state.nutriBusca = el.value; const t = document.createElement('div'); t.innerHTML = vistaNutri(); $('#rapidos').innerHTML = t.querySelector('#rapidos').innerHTML; const o = $('[data-form=comida] [name=nombre]'); if (o) o.value = el.value; return; }
   if (el.id === 'in-busca-prog') { state.buscaProg = el.value; $('#prog-list').innerHTML = listaProgreso(); return; }
   if (el.id === 'in-peso' || el.id === 'in-reps') {

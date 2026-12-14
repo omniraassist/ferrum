@@ -1678,3 +1678,58 @@ button.frow{width:100%;text-align:left}
 .hn-disp:active i{transform:scale(.9)}
 .hn-cam.rec .hn-disp i{transform:scale(.62);background:var(--brasa)}
 .hn-cam.rec .hn-gal,.hn-cam.rec .hn-gira,.hn-cam.rec .hn-ch{opacity:0;pointer-events:none;transition:opacity .2s}
+/* figuras animadas de los ejercicios */
+.an{display:block;width:100%;height:auto;overflow:visible}
+.an line{stroke:var(--ink);stroke-width:4.4;stroke-linecap:round;fill:none}
+.an .an-f{stroke:var(--brasa)}
+.an .an-atras line{stroke:var(--faint);opacity:.55}
+.an .an-s{stroke:var(--line);stroke-width:1.6}
+.an .an-p{stroke:var(--faint);stroke-linecap:round}
+.an .an-e{fill:var(--surface-3);stroke:none}
+.an .an-d{fill:var(--surface-3);stroke:var(--faint);stroke-width:1.4}
+.an .an-c{fill:var(--faint);stroke:none}
+.an .an-m{fill:var(--ink);stroke:none}
+.an .an-k{fill:none;stroke:var(--ink);stroke-width:1.4}
+.an .an-h{fill:var(--ink)}
+.an .an-cb{stroke:var(--faint);stroke-width:1.1;stroke-dasharray:none}
+.an .an-b{stroke:var(--brasa);stroke-width:1.4;stroke-dasharray:2 1.6}
+/* catálogo de ejercicios con figura */
+.ej-ch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -18px 0;padding:0 18px}
+.ej-ch::-webkit-scrollbar{display:none}
+.ej-ch button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;color:var(--ink)}
+.ej-ch button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-acento)}
+.ej-mat{margin-top:8px}.ej-mat button[aria-pressed="true"]{background:var(--brasa);border-color:var(--brasa);color:#fff}
+.ej-n{margin:14px 0 2px;font-size:12px;color:var(--muted)}
+.ej-f{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:6px 0;border-bottom:1px solid var(--line);text-align:left}
+.ej-i{flex:none;width:60px;height:60px;padding:4px;border-radius:14px;background:var(--surface)}
+.ejf-t{flex:1;min-width:0}
+.ejf-t b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.ejf-t small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.ejf-t em{font-style:normal;color:var(--brasa);font-weight:600}
+.ej-f > svg:last-child{flex:none;color:var(--faint)}
+.el-t{margin:8px 0 0;font-size:22px;font-weight:600;letter-spacing:-.03em}
+.elegir .ej-ch{margin-left:0;margin-right:0;padding:0}
+.explorar-ej{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 4px;padding:10px 14px 10px 10px;border-radius:16px;border:1px solid var(--line);background:var(--surface);text-align:left}
+.explorar-ej .ex-ic{flex:none;width:48px;height:48px;padding:3px;border-radius:12px;background:var(--bg)}
+.explorar-ej span:not(.ex-ic){flex:1;min-width:0}
+.explorar-ej b{display:block;font-size:15px;font-weight:600}
+.explorar-ej small{display:block;margin-top:1px;font-size:12.5px;color:var(--muted)}
+.fi-anim{margin:0 0 12px;padding:10px 20px 4px;border-radius:20px;background:var(--bg)}
+.fi-anim .an{max-height:min(34vh,280px);margin:0 auto}
+.fi-v{display:flex;align-items:center;gap:6px;min-height:40px;margin:-4px 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.fi-v svg{width:18px;height:18px}
+.fi-al{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.fi-mk{display:flex;justify-content:space-between;align-items:center;margin:10px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,77,46,.1);font-size:13px;color:var(--muted)}
+.fi-mk b{color:var(--ink);font-size:15px}
+.hoja.ficha{max-height:92vh;overflow-y:auto}
+.ficha .fi-f{height:84px}
+.pubs-de{margin:-6px 0 12px;font-size:13px;color:var(--muted);text-align:center}
+/* quién ha dado fuerza */
+.pa-g{display:inline-flex;align-items:center}
+.pa-n{min-width:28px;min-height:44px;padding:0 6px 0 2px;font-size:15px;font-weight:600;color:var(--ink);text-align:left}
+.hoja.fz-h{height:auto;max-height:min(70vh,600px)}
+.fz-h .coms-l{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.fz-f{display:flex;align-items:center;gap:12px;min-height:60px}
+.fz-q{flex:1;display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+.fz-q .ava{width:42px;height:42px;font-size:15px}.fz-q .ava::after{display:none}
+.fz-q b{display:block;font-size:15px;font-weight:600}.fz-q small{display:block;font-size:13px;color:var(--muted)}

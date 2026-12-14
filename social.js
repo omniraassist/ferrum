@@ -158,7 +158,7 @@ function tarjetaPublicacion(p) {
     <div class="post-c">${cab}<div class="post-m${m0 ? ' sangre' : ''}">${m0 ? tira : portada(d, p.usuario)}</div>${encima ? `<div class="post-enc"><b class="post-t">${esc(p.titulo)}</b>${cifrasP}</div>` : ''}</div>
     <button class="post-top" data-accion="post" data-id="${id}" aria-expanded="${abierta}">${encima ? '' : `<span class="post-t">${esc(p.titulo)}</span>`}${d.texto ? `<span class="post-x">${esc(d.texto)}</span>` : ''}${encima ? '' : cifrasP}
       ${recs ? `<span class="post-rec">${ICON_COPA}<span>${r ? `Récord en ${esc(r.nombre)}, <b class="num">${fmt(+r.s[0])} kg × ${fmt(+r.s[1])}</b>${recs > 1 ? ` y ${recs - 1} más` : ''}` : `${recs} récords`}</span></span>` : ''}</button>
-    <div class="post-acts"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}<span class="num">${fz.length || ''}</span></button>
+    <div class="post-acts"><span class="pa-g"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}</button>${fz.length ? `<button class="pa-n num" data-accion="ver-fuerzas" data-id="${id}" aria-label="Ver quién ha dado fuerza">${fz.length}</button>` : ''}</span>
       <button class="pa" data-accion="ver-coms" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
       ${propia ? `<button class="pa" data-accion="post-story" data-id="${id}" aria-label="Crear story">${ICON_ENVIAR}</button>` : ''}
       <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button>${(g => `<button class="pa guarda${g ? ' on' : ''}" data-accion="guardar-post" data-id="${id}" aria-pressed="${g}" aria-label="${g ? 'Quitar de guardados' : 'Guardar'}">${ICON_GUARDA}</button>`)((ajustes().guardados || []).includes(p.id))}</div>
@@ -189,6 +189,14 @@ function conLista(l, yo) {
 const porArroba = t => (state.amigos.gente || []).find(g => g.arroba === String(t).toLowerCase());
 const conMenciones = t => esc(t).replace(/@([A-Za-z0-9_]{3,20})/g, (m, a) => { const g = porArroba(a); return g ? `<button class="men" data-accion="perfil" data-u="${esc(g.id)}">@${esc(a)}</button>` : m; });
 /* hoja de comentarios: primero los comentarios y el campo para escribir, sin el detalle del entreno */
+/* quién ha dado fuerza a un entreno */
+function capaFuerzas(c) {
+  const p = postsDe(c.id)[0]; if (!p) return '';
+  const fz = (p.fuerzas || []).filter(x => !oculto(x.usuario)), yo = cuenta.uid;
+  return `<div class="hoja coms fz-h"><header class="coms-h"><span></span><div><b>Fuerza</b><small>${fz.length} ${fz.length === 1 ? 'persona' : 'personas'} · ${esc(p.titulo || 'Entreno')}</small></div><button class="ib" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button></header>
+    <div class="coms-l">${fz.map(x => { const g = state.amigos.gente?.find(y => y.id === x.usuario), n = x.usuario === yo ? cuenta.nombre : g?.nombre || nombreDe(x.usuario);
+      return `<div class="fz-f"><button class="fz-q" data-accion="perfil" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<span><b>${esc(n)}</b>${g?.arroba ? `<small>@${esc(g.arroba)}</small>` : ''}</span></button>${x.usuario !== yo ? botonSeguir(x.usuario) : ''}</div>`; }).join('') || '<div class="coms-v"><b>Aún nadie</b></div>'}</div></div>`;
+}
 function capaComentarios(c) {
   const p = postsDe(c.id)[0]; if (!p) return '';
   const cms = p.comentarios || [], propia = p.usuario === cuenta.uid, id = esc(p.id), r = state.resp?.post === p.id ? state.resp : null;
@@ -619,8 +627,14 @@ async function cambiarAvisoTipo(k) {
   c.no = c.no.includes(k) ? c.no.filter(x => x !== k) : [...c.no, k]; pintarCapa();
   try { await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {avisos_no: c.no}}); } catch { toast('No se ha guardado', 'Revisa la conexión'); }
 }
+/* al tocar una foto de la cuadrícula: sus publicaciones una debajo de otra, empezando por esa y con el entreno desplegado (como en Instagram) */
+function vistaPubsPerfil(uid, posts, nombre) {
+  const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).filter(p => (p.medios || []).some(m => urlMedio(m.ruta) && !den.includes(m.id)));
+  return `${barraVolver('pubs-volver', 'Publicaciones')}<p class="pubs-de">${esc(nombre)}</p>` + (ps.length ? ps.map(tarjetaPublicacion).join('') : '<div class="empty esq"></div>');
+}
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
+  if (state.perfLista?.uid === uid) { const a = state.amigos; return vistaPubsPerfil(uid, propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts, propio ? cuenta.nombre : nombreDe(uid)); }
   const a = state.amigos, g = a.gente?.find(x => x.id === uid), nombre = propio ? cuenta.nombre : g?.nombre || 'Alguien', posts = propio && a.yoPosts ? a.yoPosts : a.perfil ? a.perfilPosts : a.yoPosts;
   const seg = k => { const c = a.cont?.get(uid); return !propio && c ? (k === 'seguido' ? c.seguidores : c.siguiendo) : a.seg.filter(x => x[k] === uid && x.aceptado !== false).length; }, n = nivelDe(uid), tit = tituloDe(uid), em = emblemasDeUid(uid).filter(x => x.grado).sort((x, y) => y.grado - x.grado).slice(0, 4), b = balance(uid);
   const nses = propio ? state.sesiones.filter(conSets).length : (+g?.resumen?.ses || (posts ? posts.length : "–")), dentro = !!a.perfil, tab = state.perfTab || ((posts || []).some(p => p.medios?.length) ? 'fotos' : 'act');
@@ -651,7 +665,7 @@ function vistaPerfil(uid, propio) {
   if (tab === 'cal') return h + calendarioPerfil(uid, propio, racha);
   if (tab === 'fotos') {
     const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
-    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-foto" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${p.fijada ? `<i class="ig-pin">${ICON_PIN_F}</i>` : ''}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}</div>`
+    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-pubs" data-u="${esc(uid)}" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${p.fijada ? `<i class="ig-pin">${ICON_PIN_F}</i>` : ''}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}</div>`
       : posts ? `<div class="empty ig-vacio">${ICON_CAM_V}<b>${propio ? 'Comparte tu primera foto' : 'Sin fotos todavía'}</b>${propio ? 'Añádela al publicar tu próximo entreno.' : 'Cuando suba alguna, la verás aquí.'}</div>` : '<div class="rej ig-rej">' + '<span class="esq"></span>'.repeat(6) + '</div>');
   }
   if (tab === 'marcas') {
