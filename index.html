@@ -1770,7 +1770,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 119;
+const VERSION = 120;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -4078,5 +4078,20 @@ async function iniciar() {
 iniciar();
 </script>
 
+<script>
+/* autoarreglo: si algún archivo de la app llegó vacío (fallo del servidor de la web), se borra la copia guardada y se recarga una vez */
+(function () {
+  var falta = typeof marcoDe !== 'function' || typeof vistaPerfil !== 'function' || typeof capaHist !== 'function' || typeof ev !== 'function' || !getComputedStyle(document.documentElement).getPropertyValue('--brasa');
+  if (!falta) return;
+  var ult = +sessionStorage.getItem('gc_arreglo') || 0;
+  if (Date.now() - ult < 5 * 60000) return;
+  sessionStorage.setItem('gc_arreglo', Date.now());
+  var fin = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  try {
+    Promise.all([window.caches ? caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }) : 0,
+      navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }) : 0]).then(fin, fin);
+  } catch (e) { fin(); }
+})();
+</script>
 </body>
 </html>

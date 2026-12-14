@@ -1,0 +1,34 @@
+# Cada 30 minutos comprueba que la web publicada es igual que el repositorio.
+# Si GitHub Pages sirve algún archivo vacío o distinto, pide una nueva publicación (y el fallo te llega por correo).
+name: Vigilancia de la web
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comparar archivos publicados
+        id: comparar
+        run: |
+          mal=0
+          for f in $(grep -o "'\./[^']*'" sw.js | tr -d "'" | sed 's|^\./||'); do
+            [ -f "$f" ] || continue
+            r=$(curl -s "https://omniraassist.github.io/ferrum/$f?v=$RANDOM" | wc -c)
+            l=$(wc -c < "$f")
+            if [ "$r" != "$l" ]; then echo "DISTINTO $f publicado=$r repositorio=$l"; mal=1; fi
+          done
+          echo "mal=$mal" >> "$GITHUB_OUTPUT"
+      - name: Volver a publicar si hace falta
+        if: steps.comparar.outputs.mal == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true
+          exit 1
