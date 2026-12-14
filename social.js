@@ -145,7 +145,7 @@ function tarjetaPublicacion(p) {
     <button class="post-top" data-accion="post" data-id="${id}" aria-expanded="${abierta}">${encima ? '' : `<span class="post-t">${esc(p.titulo)}</span>`}${d.texto ? `<span class="post-x">${esc(d.texto)}</span>` : ''}${encima ? '' : cifrasP}
       ${recs ? `<span class="post-rec">${ICON_COPA}<span>${r ? `Récord en ${esc(r.nombre)}, <b class="num">${fmt(+r.s[0])} kg × ${fmt(+r.s[1])}</b>${recs > 1 ? ` y ${recs - 1} más` : ''}` : `${recs} récords`}</span></span>` : ''}</button>
     <div class="post-acts"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}<span class="num">${fz.length || ''}</span></button>
-      <button class="pa" data-accion="post" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
+      <button class="pa" data-accion="ver-coms" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
       ${propia ? `<button class="pa" data-accion="post-story" data-id="${id}" aria-label="Crear story">${ICON_ENVIAR}</button>` : ''}
       <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button>${(g => `<button class="pa guarda${g ? ' on' : ''}" data-accion="guardar-post" data-id="${id}" aria-pressed="${g}" aria-label="${g ? 'Quitar de guardados' : 'Guardar'}">${ICON_GUARDA}</button>`)((ajustes().guardados || []).includes(p.id))}</div>
     <div class="post-body"><div class="post-in">
@@ -168,6 +168,21 @@ const botonPublicar = s => state.enCola?.has(s.id) ? '<div class="en-cola"><i></
 /* comentarios con respuestas debajo y @menciones que llevan al perfil */
 const porArroba = t => (state.amigos.gente || []).find(g => g.arroba === String(t).toLowerCase());
 const conMenciones = t => esc(t).replace(/@([A-Za-z0-9_]{3,20})/g, (m, a) => { const g = porArroba(a); return g ? `<button class="men" data-accion="perfil" data-u="${esc(g.id)}">@${esc(a)}</button>` : m; });
+/* hoja de comentarios: primero los comentarios y el campo para escribir, sin el detalle del entreno */
+function capaComentarios(c) {
+  const p = postsDe(c.id)[0]; if (!p) return '';
+  const cms = p.comentarios || [], propia = p.usuario === cuenta.uid, id = esc(p.id), r = state.resp?.post === p.id ? state.resp : null;
+  return `<div class="hoja coms"><div class="cd-h"><div><span class="label">${esc(p.perfiles?.nombre || 'Alguien')} · ${esc(p.titulo || 'Entreno')}</span><b>${cms.length ? `${cms.length} ${cms.length === 1 ? 'comentario' : 'comentarios'}` : 'Comentarios'}</b></div><button class="ib" data-accion="cerrar-capa" aria-label="Cerrar">${ICON_X}</button></div>
+    <div class="coms-l">${cms.length ? comentariosHtml(cms, id, propia) : '<p class="coms-v">Aún no hay comentarios.<br>Sé el primero en decir algo.</p>'}</div>
+    <div class="coms-p">${r ? `<div class="cm-resp"><span>Respondiendo a <b>${esc(r.nombre)}</b></span><button class="ib" data-accion="no-responder" aria-label="No responder">${ICON_X}</button></div>` : ''}
+      <div class="menciones"></div><form class="cm-form" data-form="comentar" data-id="${id}"><input name="texto" maxlength="300" placeholder="${r ? 'Escribe tu respuesta' : 'Escribe un comentario'}" autocomplete="off" aria-label="Comentario"><button type="submit">Enviar</button></form></div></div>`;
+}
+function abrirComentarios(id) {
+  state.resp = null; state.capa = {tipo: 'coms', id}; pintarCapa();
+  const l = $('.coms-l'); if (l) l.scrollTop = l.scrollHeight;
+  if (!(postsDe(id)[0]?.comentarios || []).length) setTimeout(() => $('.coms .cm-form input')?.focus(), 350);
+}
+const repintarComs = () => { if (state.capa?.tipo === 'coms') { const v = $('.coms .cm-form input')?.value || ''; pintarCapa(); const i = $('.coms .cm-form input'); if (i) i.value = v; } };
 function comentariosHtml(cms, id, propia) {
   const yo = cuenta.uid, ids = new Set(cms.map(c => c.id)), raiz = cms.filter(c => !c.respuesta_a || !ids.has(c.respuesta_a));
   const uno = (c, sub) => `<div class="cm${sub ? ' sub' : ''}"><span><b>${esc(c.perfiles?.nombre || 'Alguien')}</b> ${conMenciones(c.texto)}<small class="cm-p">${hace(c.creado)}${ls.get('fr_resp', 0) ? ` · <button data-accion="responder" data-id="${id}" data-c="${esc(sub ? c.respuesta_a : c.id)}" data-u="${esc(c.usuario)}" data-n="${esc(c.perfiles?.nombre || '')}">Responder</button>` : ''}</small></span>${ls.get('fr_fcom', 0) ? (f => `<button class="cm-f${f.some(x => x.usuario === yo) ? ' on' : ''}" data-accion="fuerza-com" data-id="${id}" data-c="${esc(c.id)}" aria-label="Dar fuerza al comentario" ${c.usuario === yo ? 'disabled' : ''}>${ICON_LIKE}<span class="num">${f.length || ''}</span></button>`)(c.fuerzas_com || []) : ''}${c.usuario === yo || propia ? `<button class="del" data-accion="borrar-comentario" data-id="${id}" data-c="${esc(c.id)}">Borrar</button>` : ''}</div>`;
@@ -175,7 +190,7 @@ function comentariosHtml(cms, id, propia) {
 }
 /* al escribir @ salen sugerencias: primero la gente a la que sigues */
 function sugerirMenciones(input) {
-  const caja = $(`#men-${input.form.dataset.id}`); if (!caja) return;
+  const caja = input.form.parentElement?.querySelector('.menciones'); if (!caja) return;
   const m = /(^|\s)@([A-Za-z0-9_]{0,20})$/.exec(input.value.slice(0, input.selectionStart));
   if (!m) { caja.innerHTML = ''; return; }
   const q = m[2].toLowerCase(), sigo = new Set(sigoA());
@@ -549,7 +564,7 @@ async function fuerzaCom(post, com) {
   const ps = postsDe(post), c = ps[0]?.comentarios?.find(x => x.id === com); if (!c) return;
   const yo = cuenta.uid, ya = (c.fuerzas_com || []).some(x => x.usuario === yo);
   for (const p of ps) { const x = p.comentarios?.find(y => y.id === com); if (x) x.fuerzas_com = ya ? x.fuerzas_com.filter(f => f.usuario !== yo) : [...(x.fuerzas_com || []), {usuario: yo}]; }
-  render();
+  render(); repintarComs();
   try { if (ya) await pedir(`fuerzas_com?comentario=eq.${com}&usuario=eq.${yo}`, {method: 'DELETE'}); else await pedir('fuerzas_com', {method: 'POST', prefer: 'return=minimal', body: {comentario: com, usuario: yo}}); }
   catch { toast('Sin conexión', 'Inténtalo otra vez'); }
 }

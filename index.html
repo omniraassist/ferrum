@@ -1175,7 +1175,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1192,6 +1192,7 @@ function pintarCapa() {
   if (c.tipo === 'solic') { el.innerHTML = capaSolicitudes(); return; }
   if (c.tipo === 'metricas') { el.innerHTML = capaMetricas(c); return; }
   if (c.tipo === 'salud') { el.innerHTML = capaSalud(c); return; }
+  if (c.tipo === 'coms') { el.innerHTML = capaComentarios(c); return; }
   if (c.tipo === 'avisos-conf') { el.innerHTML = capaAvisosConf(c); return; }
   if (c.tipo === 'hist') { el.innerHTML = capaHist(c); return; }
   if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); return; }
@@ -1771,7 +1772,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 123;
+const VERSION = 124;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1964,16 +1965,16 @@ async function comentar(f) {
   try {
     const r = state.resp?.post === id ? state.resp : null, extra = r ? {respuesta_a: r.c, para: r.u} : {};
     const [c] = await pedir(`comentarios?select=id,usuario,texto,creado${r ? ',respuesta_a,para' : ''}`, {method: 'POST', body: {publicacion: id, usuario: cuenta.uid, texto, ...extra}, prefer: 'return=representation'});
-    state.resp = null; const caja = $(`#men-${id}`); if (caja) caja.innerHTML = '';
+    state.resp = null; const caja = f.parentElement?.querySelector('.menciones'); if (caja) caja.innerHTML = '';
     for (const p of postsDe(id)) p.comentarios = [...(p.comentarios || []), {...c, perfiles: {nombre: cuenta.nombre}}];
-    render(true);
+    render(true); repintarComs(); const l = $('.coms-l'); if (l) l.scrollTop = l.scrollHeight;
   } catch { f.texto.value = texto; toast('Sin conexión', 'No se ha enviado'); }
 }
 async function borrarComentario(id, cid) {
   try {
     await pedir(`comentarios?id=eq.${cid}`, {method: 'DELETE'});
     for (const p of postsDe(id)) p.comentarios = (p.comentarios || []).filter(x => x.id !== cid);
-    render(true);
+    render(true); repintarComs();
   } catch { toast('Sin conexión', 'No se ha borrado'); }
 }
 async function seguir(uid) {
@@ -3584,14 +3585,15 @@ document.addEventListener('click', ev => {
     case 'quitar-reto-gym': pedir(`retos_gym?gym=eq.${encodeURIComponent(b.dataset.g)}&mes=eq.${hoy.slice(0, 7)}`, {method: 'DELETE'}).then(cargarPanel).then(() => render(true), () => toast('Sin conexión', 'No se ha quitado')); break;
     case 'cerrar-aviso-gym': ls.set('fr_avisos_gym', [...ls.get('fr_avisos_gym', []), b.dataset.id].slice(-100)); render(true); break;
     case 'responder': {
-      const f = b.closest('.post').querySelector('.cm-form'), g = state.amigos.gente?.find(x => x.id === b.dataset.u);
+      const g = state.amigos.gente?.find(x => x.id === b.dataset.u), enHoja = !!b.closest('.coms');
       state.resp = {post: b.dataset.id, c: b.dataset.c, u: b.dataset.u, nombre: b.dataset.n};
-      render(true);
-      const inp = $(`.post[data-id="${b.dataset.id}"] .cm-form input`);
+      render(true); if (enHoja) pintarCapa();
+      const inp = enHoja ? $('.coms .cm-form input') : $(`.post[data-id="${b.dataset.id}"] .cm-form input`);
       if (inp) { if (g?.arroba && b.dataset.u !== cuenta.uid) inp.value = `@${g.arroba} `; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
       break;
     }
-    case 'no-responder': state.resp = null; render(true); break;
+    case 'no-responder': state.resp = null; render(true); repintarComs(); break;
+    case 'ver-coms': abrirComentarios(b.dataset.id); break;
     case 'mencionar': {
       const inp = $(`.post[data-id="${b.dataset.f}"] .cm-form input`); if (!inp) break;
       const antes = inp.value.slice(0, inp.selectionStart ?? inp.value.length).replace(/@[A-Za-z0-9_]*$/, `@${b.dataset.a} `);
