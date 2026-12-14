@@ -10,7 +10,7 @@ function cabecera() {
   c.classList.toggle('on', !!ver);
   /* con la banda naranja del perfil a la vista, la barra de la hora del iPhone también en naranja */
   const banda = $('#main .pf3-banda'), naranja = banda && banda.getBoundingClientRect().bottom > 20 && !state.capa, m = document.querySelector('meta[name="theme-color"]');
-  if (m) { const v = naranja ? '#FF4D2E' : document.documentElement.dataset.tema === 'oscuro' ? '#0F0F0E' : '#F2F1EC'; if (m.content !== v) m.content = v; }
+  if (m) { const v = naranja ? '#111111' : document.documentElement.dataset.tema === 'oscuro' ? '#0F0F0E' : '#F2F1EC'; if (m.content !== v) m.content = v; }
   if (ver && c.textContent !== t.textContent.trim()) c.textContent = t.textContent.trim();
 }
 addEventListener('scroll', () => { if (!cabT) cabT = requestAnimationFrame(() => { cabT = 0; cabecera(); masFeed(); }); }, {passive: true});

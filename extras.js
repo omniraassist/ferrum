@@ -123,7 +123,7 @@ function vistaPublica() {
 async function cargarExtras() {
   const a = state.amigos;
   try {
-    const [q, g] = await Promise.all([pedir(`quedadas?select=*&fecha=eq.${hoy}&order=hora`), pedir('quedada_gente?select=quedada,usuario&limit=1000')]);
+    const [q, g] = await Promise.all([pedir(`quedadas?select=*&fecha=gte.${hoy}&fecha=lte.${sumarDias(hoy, 7)}&order=fecha,hora`), pedir('quedada_gente?select=quedada,usuario&limit=1000')]);
     a.quedadas = q.filter(x => !oculto(x.usuario)); a.quedGente = g; a.quedOk = true;
   } catch { a.quedOk = false; a.quedadas = []; a.quedGente = []; }
   try { await pedir('etiquetas?select=id&limit=1'); a.etiqOk = true; } catch { a.etiqOk = false; }
@@ -135,40 +135,58 @@ const colsPost = () => (ls.get('fr_resp', 1) ? COLS_POST.replace('comentarios(id
 const apuntados = id => (state.amigos.quedGente || []).filter(x => x.quedada === id).map(x => x.usuario);
 /* un «voy hoy a las 17:30» deja de salir dos horas después de esa hora */
 function quedadaVigente(q) {
+  if (q.fecha && q.fecha > hoy) return true;
   const [h, m] = String(q.hora || '').split(':').map(Number); if (!Number.isFinite(h)) return true;
   const d = new Date(); d.setHours(h, m || 0, 0, 0); return Date.now() < d.getTime() + 2 * 36e5;
 }
 /* tira de arriba: quién va hoy y quién está ya */
 function tiraHoy() {
-  const a = state.amigos, qs = (a.quedadas || []).filter(quedadaVigente), mia = qs.find(q => q.usuario === cuenta.uid), yaEsta = new Set(a.ahora.map(x => x.usuario)), sigo = new Set(sigoA());
-  const van = qs.filter(q => q.usuario !== cuenta.uid && !yaEsta.has(q.usuario)), l = [...a.ahora].sort((x, y) => sigo.has(y.usuario) - sigo.has(x.usuario)).slice(0, 8);
+  const a = state.amigos, qs = (a.quedadas || []).filter(quedadaVigente), mia = qs.find(q => q.usuario === cuenta.uid && q.fecha === hoy) || qs.find(q => q.usuario === cuenta.uid), yaEsta = new Set(a.ahora.map(x => x.usuario)), sigo = new Set(sigoA());
+  const vistos = new Set(), van = qs.filter(q => q.usuario !== cuenta.uid && !(q.fecha === hoy && yaEsta.has(q.usuario))).sort((x, y) => x.fecha.localeCompare(y.fecha) || x.hora.localeCompare(y.hora)).filter(q => !vistos.has(q.usuario) && vistos.add(q.usuario)), l = [...a.ahora].sort((x, y) => sigo.has(y.usuario) - sigo.has(x.usuario)).slice(0, 8);
   const hc = circulosHist();
   if (!a.quedOk && !l.length && !hc.mio) return '';
-  return `<div class="ahora"><span class="label">Hoy</span><div>${hc.mio}${hc.otros}${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${mia.hora}` : 'Voy hoy'}</small></button>` : ''}
-    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido" data-accion="ver-quedada" data-id="${esc(q.id)}">${avatar(n, q.usuario)}<small class="num">${esc(q.hora)}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="perfil" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
+  return `<div class="ahora"><span class="label">Hoy</span><div>${hc.mio}${hc.otros}${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${diaQuedada(mia.fecha, true)}${mia.hora}` : 'Voy hoy'}</small></button>` : ''}
+    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido${q.fecha > hoy ? ' luego' : ''}" data-accion="ver-quedada" data-id="${esc(q.id)}">${avatar(n, q.usuario)}<small class="num">${esc(diaQuedada(q.fecha, true) + q.hora)}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="ver-entrena" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
 }
-function capaQuedar() {
-  const mia = (state.amigos.quedadas || []).filter(quedadaVigente).find(q => q.usuario === cuenta.uid), d = new Date(Date.now() + 36e5), gente = mia ? apuntados(mia.id) : [];
-  return `<form class="hoja campos" data-form="quedar"><div class="capa-txt"><b>${mia ? 'Hoy entrenas' : '¿A qué hora entrenas hoy?'}</b><span>Lo verá solo la gente a la que sigues.</span></div>
+/* «Hoy», «Mañana», «Jue 18»… para los avisos de entrenar */
+const DSEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+function diaQuedada(f, corto) {
+  if (!f || f === hoy) return corto ? '' : 'Hoy';
+  if (f === sumarDias(hoy, 1)) return corto ? 'Mañ. ' : 'Mañana';
+  const d = parseISO(f); return corto ? `${DSEM[d.getDay()]} ` : `${DSEM[d.getDay()]} ${d.getDate()}`;
+}
+/* lo que te toca ese día: tu rutina de ese día de la semana o, si no, la sesión que más tiempo llevas sin hacer */
+function tocaEl(f) {
+  const r = ajustes().rutinas.find(x => x.dias?.includes((parseISO(f).getDay() + 6) % 7));
+  return r?.nombre || sesionQueToca()?.titulo || '';
+}
+function capaQuedar(c = {}) {
+  const mias = (state.amigos.quedadas || []).filter(q => q.usuario === cuenta.uid && quedadaVigente(q));
+  const f = c.f || mias.find(q => q.fecha === hoy)?.fecha || mias[0]?.fecha || hoy, mia = mias.find(q => q.fecha === f), d = new Date(Date.now() + 36e5), gente = mia ? apuntados(mia.id) : [];
+  const dias = [...Array(7)].map((_, i) => sumarDias(hoy, i));
+  const hora = mia ? mia.hora : f === hoy ? (d.getDate() === new Date().getDate() ? `${String(d.getHours()).padStart(2, '0')}:00` : '23:30') : (mias[0]?.hora || '18:00');
+  return `<form class="hoja campos" data-form="quedar"><div class="capa-txt"><b>${mia ? `${diaQuedada(f)} entrenas` : '¿Cuándo entrenas?'}</b><span>Lo verá solo la gente a la que sigues.</span></div>
+    <div class="q-dias" role="group" aria-label="Día">${dias.map(x => `<button type="button" data-accion="quedar-dia" data-f="${x}" aria-pressed="${x === f}"${mias.some(q => q.fecha === x) ? ' class="hay"' : ''}>${esc(diaQuedada(x))}</button>`).join('')}</div>
     ${gente.length ? `<p class="note" style="margin:0">Se ${gente.length === 1 ? 'apunta' : 'apuntan'}: <b>${gente.map(u => esc(nombreDe(u))).join(', ')}</b></p>` : ''}
-    <input class="campo" type="time" name="hora" required value="${mia ? esc(mia.hora) : d.getDate() === new Date().getDate() ? `${String(d.getHours()).padStart(2, '0')}:00` : '23:30'}" aria-label="Hora"><input class="campo" name="nota" maxlength="80" autocomplete="off" placeholder="Qué te toca (opcional)" value="${esc(mia?.nota || '')}" aria-label="Qué te toca">
+    <label class="q-c"><span>Hora</span><input class="campo" type="time" name="hora" required value="${esc(hora)}" aria-label="Hora"></label>
+    <label class="q-c"><span>Te toca</span><input class="campo" name="nota" maxlength="80" autocomplete="off" placeholder="Pecho y tríceps, pierna…" value="${esc(mia ? mia.nota || '' : tocaEl(f))}" aria-label="Qué te toca"></label>
     <button class="apuntar" type="submit">${mia ? 'Guardar' : 'Avisar'}</button>${mia ? '<button type="button" class="ghost" data-accion="quedada-borrar">Al final no voy</button>' : ''}<button type="button" class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></form>`;
 }
 function capaQuedada(c) {
   const q = (state.amigos.quedadas || []).find(x => x.id === c.id); if (!q) return '';
   const n = nombreDe(q.usuario), g = apuntados(q.id), ya = g.includes(cuenta.uid);
-  return `<div class="hoja campos"><div class="capa-txt"><b>${esc(n)}, a las ${esc(q.hora)}</b><span>${[nombreGym(q.gym), q.nota].filter(Boolean).map(esc).join(' · ') || 'Entrena hoy'}</span></div>${g.length ? `<p class="note" style="margin:0">También ${g.length === 1 ? 'va' : 'van'}: <b>${g.map(u => esc(u === cuenta.uid ? 'tú' : nombreDe(u))).join(', ')}</b></p>` : ''}
+  return `<div class="hoja campos"><div class="capa-txt"><b>${esc(n)}, ${esc(diaQuedada(q.fecha).toLowerCase())} a las ${esc(q.hora)}</b><span>${[q.nota ? `Le toca ${q.nota}` : '', nombreGym(q.gym)].filter(Boolean).map(esc).join(' · ') || 'Va a entrenar'}</span></div>${g.length ? `<p class="note" style="margin:0">También ${g.length === 1 ? 'va' : 'van'}: <b>${g.map(u => esc(u === cuenta.uid ? 'tú' : nombreDe(u))).join(', ')}</b></p>` : ''}
     <button class="${ya ? 'ghost' : 'apuntar'}" data-accion="quedada-ir" data-id="${esc(q.id)}">${ya ? 'Ya no voy' : 'Me apunto'}</button><button class="ghost" data-accion="quedada-perfil" data-u="${esc(q.usuario)}">Ver perfil</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cerrar</button></div>`;
 }
 async function guardarQuedada(f) {
-  const hora = f.hora.value.slice(0, 5), nota = f.nota.value.trim() || null;
+  const hora = f.hora.value.slice(0, 5), nota = f.nota.value.trim() || null, fecha = state.capa?.f || hoy;
   if (!/^\d\d:\d\d$/.test(hora)) return;
   document.activeElement?.blur();
-  try { await pedir('quedadas?on_conflict=usuario,fecha', {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: {usuario: cuenta.uid, fecha: hoy, hora, nota, gym: String(miGym() || '').slice(0, 60) || null}}); await cargarExtras(); state.capa = null; pintarCapa(); render(true); toast('Avisado', `Entrenas a las ${hora}`); }
+  try { await pedir('quedadas?on_conflict=usuario,fecha', {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: {usuario: cuenta.uid, fecha, hora, nota, gym: String(miGym() || '').slice(0, 60) || null}}); await cargarExtras(); state.capa = null; pintarCapa(); render(true); toast('Avisado', `${diaQuedada(fecha)} a las ${hora}${nota ? `, ${nota}` : ''}`); }
   catch { toast('Sin conexión', 'No se ha guardado'); }
 }
 async function borrarQuedada() {
-  try { await pedir(`quedadas?usuario=eq.${cuenta.uid}&fecha=eq.${hoy}`, {method: 'DELETE'}); await cargarExtras(); state.capa = null; pintarCapa(); render(true); } catch { toast('Sin conexión', 'Inténtalo otra vez'); }
+  try { await pedir(`quedadas?usuario=eq.${cuenta.uid}&fecha=eq.${state.capa?.f || hoy}`, {method: 'DELETE'}); await cargarExtras(); state.capa = null; pintarCapa(); render(true); } catch { toast('Sin conexión', 'Inténtalo otra vez'); }
 }
 async function irQuedada(id) {
   const ya = apuntados(id).includes(cuenta.uid);
@@ -325,4 +343,14 @@ async function pedirClave(f) {
   if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Revisa el email', 'Escríbelo arriba'); return; }
   try { await pedirAuth(`recover?redirect_to=${encodeURIComponent(location.origin + location.pathname)}`, {body: {email}}); toast('Mira tu correo', 'Te llega un enlace para cambiarla'); }
   catch { toast('No se ha enviado', 'Inténtalo dentro de un rato'); }
+}
+
+/* tocar a alguien que está entrenando: qué sesión hace y por dónde va */
+function capaEntrena(c) {
+  const x = (state.amigos.ahora || []).find(y => y.usuario === c.u); if (!x) return '';
+  const n = nombreDe(x.usuario), min = Math.max(1, Math.round((Date.now() - Date.parse(x.inicio)) / 6e4)), ejs = Array.isArray(x.detalle?.ejs) ? x.detalle.ejs : [];
+  return `<div class="hoja campos ent-h"><div class="ent-q">${avatar(n, x.usuario)}<div><b>${esc(n)}</b><small><i></i>Entrenando · hace ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}</small></div></div>
+    <div class="ent-t"><span class="label">Le toca</span><b>${esc(x.titulo || 'Entreno')}</b></div>
+    ${ejs.length ? `<div class="ent-l">${ejs.map((e, i) => `<div class="${i === ejs.length - 1 ? 'ya' : ''}"><span>${esc(e.n)}</span><small class="num">${e.s ? `${e.s} ${e.s === 1 ? 'serie' : 'series'}${e.u ? ` · ${esc(e.u)}` : ''}` : 'empezando'}</small></div>`).join('')}</div>` : '<p class="note" style="margin:0">Aún no ha apuntado ningún ejercicio.</p>'}
+    <button class="ghost" data-accion="quedada-perfil" data-u="${esc(x.usuario)}">Ver perfil</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cerrar</button></div>`;
 }

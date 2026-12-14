@@ -1195,7 +1195,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1222,7 +1222,8 @@ function pintarCapa() {
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
   if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
-  if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(); return; }
+  if (c.tipo === 'quedar') { el.innerHTML = capaQuedar(c); return; }
+  if (c.tipo === 'entrena') { el.innerHTML = capaEntrena(c); return; }
   if (c.tipo === 'quedada') { el.innerHTML = capaQuedada(c); return; }
   if (c.tipo === 'con') { el.innerHTML = capaCon(c); return; }
   if (c.tipo === 'importar') { el.innerHTML = capaImportar(c); return; }
@@ -1807,7 +1808,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 136;
+const VERSION = 137;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2482,9 +2483,13 @@ function rachaPareja(p) {
 let avisoGym = 0;
 function marcarEntrenando(ses) {
   const a = state.amigos;
-  if (!a.perfilOk || !cuenta?.nombre || ls.get('fr_oculto', 0) || Date.now() - avisoGym < 3e5) return;
+  if (!a.perfilOk || !cuenta?.nombre || ls.get('fr_oculto', 0) || Date.now() - avisoGym < 9e4) return;
   avisoGym = Date.now();
-  pedir('entrenando?on_conflict=usuario', {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: {usuario: cuenta.uid, titulo: ses.titulo.slice(0, 120), visto: new Date().toISOString()}}).catch(() => {});
+  const cuerpo = {usuario: cuenta.uid, titulo: ses.titulo.slice(0, 120), visto: new Date().toISOString()};
+  /* qué está haciendo: ejercicios, series y la última serie (si el servidor aún no tiene la columna, va sin ello) */
+  const detalle = {ejs: ses.ejercicios.slice(0, 15).map(e => { const u = e.sets.at(-1); return {n: e.nombre.slice(0, 60), s: e.sets.length, u: u ? `${fmt(u.peso)} kg × ${u.reps}` : ''}; })};
+  const enviar = b => pedir('entrenando?on_conflict=usuario', {method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: b});
+  enviar(ls.get('fr_entr_det', 1) ? {...cuerpo, detalle} : cuerpo).catch(e => { if (/detalle|PGRST204/.test(`${e.code} ${e.message}`)) { ls.set('fr_entr_det', 0); enviar(cuerpo).catch(() => {}); } });
 }
 function dejarEntrenando() {
   avisoGym = 0;
@@ -3614,6 +3619,8 @@ document.addEventListener('click', ev => {
     case 'ver-post': state.amigos.verAvisos = false; abrirPost(b.dataset.id); break;
     case 'volver-post': state.amigos.post = state.amigos.postVer = null; render(true); scrollTo(0, 0); break;
     case 'quedar': state.capa = {tipo: 'quedar'}; pintarCapa(); break;
+    case 'quedar-dia': state.capa.f = b.dataset.f; pintarCapa(); break;
+    case 'ver-entrena': state.capa = {tipo: 'entrena', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-quedada': state.capa = {tipo: 'quedada', id: b.dataset.id}; pintarCapa(); break;
     case 'quedada-ir': irQuedada(b.dataset.id); break;
     case 'quedada-borrar': borrarQuedada(); break;
