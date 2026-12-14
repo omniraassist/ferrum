@@ -60,6 +60,7 @@ function tarjetaMes() {
 
 /* ---------- reto del gimnasio: los kilos del mes de todos sus miembros ---------- */
 const METAS_GYM = [1e5, 25e4, 5e5, 1e6, 2e6, 3e6, 5e6, 1e7, 2e7, 5e7];
+const volAnio = () => Math.round(state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha.startsWith(hoy.slice(0, 4))).reduce((a, s) => a + statsSesion(s).vol, 0));
 const volMes = () => Math.round(state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha.startsWith(hoy.slice(0, 7))).reduce((a, s) => a + statsSesion(s).vol, 0));
 function retoGym(id) {
   const g = GYMS.find(x => x.id === id); if (!g) return '';

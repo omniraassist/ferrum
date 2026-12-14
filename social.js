@@ -109,13 +109,14 @@ function vistaComunidad() {
 /* kilos de esta semana */
 function vistaClasif() {
   const a = state.amigos, sem = lunesDe(hoy), f = a.rkFiltro || '', sigo = new Set([cuenta.uid, ...sigoA()]), gym = gymPor(miGym())?.id;
-  const vol = g => numeros(g.id).vol;
+  const conAnio = a.statsOk && [...a.stats.values()].some(x => 'vol_anio' in x), per = a.rkPeriodo === 'anio' && !conAnio ? 'sem' : a.rkPeriodo || 'sem';
+  const vol = g => { const n = numeros(g.id); return per === 'mes' ? n.mes : per === 'anio' ? n.anio || 0 : n.vol; };
   const filas = a.gente.filter(g => f === 'sigo' ? sigo.has(g.id) : f === 'gym' ? g.id === cuenta.uid || (gym && gymPor(g.gimnasio)?.id === gym) : true).map(g => ({g, v: vol(g)})).filter(x => x.v > 0 || x.g.id === cuenta.uid).sort((x, y) => y.v - x.v);
   const filasV = filas.filter(x => x.v > 0);
   const yo = filas.findIndex(x => x.g.id === cuenta.uid), mio = filas[yo], delante = filas[yo - 1];
-  return `<div class="chips3">${[['', 'Global'], ['sigo', 'Amigos'], ['gym', 'Gimnasio']].map(([k, n]) => `<button data-accion="rk-filtro" data-t="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}<small>Esta semana</small></div>
+  return `<div class="chips3">${[['', 'Global'], ['sigo', 'Amigos'], ['gym', 'Gimnasio']].map(([k, n]) => `<button data-accion="rk-filtro" data-t="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}</div><div class="rk-per"><span>Kilos levantados</span><span class="rk-seg" role="group">${[['sem', 'Semana'], ['mes', 'Mes'], ...(conAnio ? [['anio', 'Año']] : [])].map(([k, n]) => `<button data-accion="rk-periodo" data-p="${k}" aria-pressed="${per === k}">${n}</button>`).join('')}</span></div>
     <div class="rows">${filasV.slice(0, 50).map((x, i) => `<button class="rk ava-rk${x.g.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.g.id)}"><span class="p num">${x.v ? i + 1 : '–'}</span>${avatar(x.g.nombre, x.g.id)}<span class="mid"><b>${esc(x.g.nombre)}</b></span><span class="v num">${fmt(x.v)}<small>kg</small></span></button>`).join('')}</div>
-    ${mio ? (mio.v ? `<section class="pos"><span><small>Tu posición</small><b class="num">#${yo + 1}</b></span><span><b class="num">${fmt(mio.v)} kg</b><small>${delante ? `A ${fmt(delante.v - mio.v)} kg de ${esc(delante.g.nombre)}` : 'Vas primero'}</small></span></section>` : posSinEntrenar(filas.filter(x => x.v > 0))) : ''}`;
+    ${mio ? (mio.v ? `<section class="pos"><span><small>Tu posición</small><b class="num">#${yo + 1}</b></span><span><b class="num">${fmt(mio.v)} kg</b><small>${delante ? `A ${fmt(delante.v - mio.v)} kg de ${esc(delante.g.nombre)}` : 'Vas primero'}</small></span></section>` : (per === 'sem' ? posSinEntrenar(filas.filter(x => x.v > 0)) : `<section class="pos sin"><span><small>${per === 'mes' ? 'Este mes' : 'Este año'}</small><b>Aún sin kilos</b></span><span><small>Tu primer entreno te mete en la tabla</small></span></section>`)) : ''}`;
 }
 /* sin entrenos esta semana: en vez de «0 kg» y el último puesto, dónde entrarías con un entreno normal tuyo */
 function posSinEntrenar(otros) {

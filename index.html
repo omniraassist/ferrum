@@ -1807,7 +1807,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 133;
+const VERSION = 134;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2651,8 +2651,8 @@ const filaLiga = uid => state.amigos.ligas.find(l => l.usuario === uid);
 /* lo que compite sale del servidor, calculado de los entrenos; lo mío, del móvil, que va por delante */
 function numeros(uid) {
   const a = state.amigos, sem = lunesDe(hoy), mes = hoy.slice(0, 7);
-  if (uid === cuenta?.uid) { const s = semanaActual(); return {vol: s.vol, series: s.series, xps: s.xps, mes: volMes(), activo: s.series > 0}; }
-  if (a.statsOk) { const s = a.stats.get(uid), ok = s && String(s.semana) === sem; return {vol: ok ? +s.vol_sem : 0, series: ok ? s.series_sem : 0, xps: ok ? s.xps_sem : 0, mes: s && s.mes === mes ? +s.vol_mes : 0, activo: ok && s.series_sem > 0}; }
+  if (uid === cuenta?.uid) { const s = semanaActual(); return {vol: s.vol, series: s.series, xps: s.xps, mes: volMes(), anio: volAnio(), activo: s.series > 0}; }
+  if (a.statsOk) { const s = a.stats.get(uid), ok = s && String(s.semana) === sem; return {vol: ok ? +s.vol_sem : 0, series: ok ? s.series_sem : 0, xps: ok ? s.xps_sem : 0, mes: s && s.mes === mes ? +s.vol_mes : 0, anio: s && s.anio === hoy.slice(0, 4) ? +s.vol_anio : 0, activo: ok && s.series_sem > 0}; }
   const r = state.amigos.gente?.find(g => g.id === uid)?.resumen, ok = r?.semana === sem;
   return {vol: ok ? +r.vol || 0 : 0, series: ok ? +r.series || 0 : 0, xps: ok ? +r.xps || 0 : 0, mes: r?.mes === mes ? Math.max(0, +r.mvol || 0) : 0, activo: ok};
 }
@@ -3717,6 +3717,7 @@ document.addEventListener('click', ev => {
     case 'acceso': state.amigos.modo = b.dataset.m; state.amigos.acceso = true; state.amigos.error = ''; render(true); scrollTo(0, 0); break;
     case 'salir-acceso': state.amigos.acceso = false; state.amigos.error = ''; render(true); break;
     case 'feed-tab': state.amigos.filtro = b.dataset.t; recargarFeed(); break;
+    case 'rk-periodo': state.amigos.rkPeriodo = b.dataset.p; render(true); break;
     case 'rk-filtro': state.amigos.rkFiltro = b.dataset.t; render(true); break;
     case 'perf-tab': state.perfTab = b.dataset.t; render(true); break;
     case 'cal-dia': abrirDiaCal(b.dataset.u, b.dataset.f); break;
