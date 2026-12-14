@@ -1,0 +1,15 @@
+# Cloudflare Pages: la página y el service worker nunca se guardan en caché, así las actualizaciones llegan al momento
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/*.js
+  Cache-Control: no-cache
+/estilo.css
+  Cache-Control: no-cache
+/pruebas/*
+  X-Robots-Tag: noindex
