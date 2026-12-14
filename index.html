@@ -1772,7 +1772,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 125;
+const VERSION = 126;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3595,7 +3595,7 @@ document.addEventListener('click', ev => {
     case 'no-responder': state.resp = null; render(true); repintarComs(); break;
     case 'ver-coms': abrirComentarios(b.dataset.id); break;
     case 'mencionar': {
-      const inp = $(`.post[data-id="${b.dataset.f}"] .cm-form input`); if (!inp) break;
+      const inp = (state.capa?.tipo === 'coms' && $('.coms .cm-form input')) || $(`.post[data-id="${b.dataset.f}"] .cm-form input`); if (!inp) break;
       const antes = inp.value.slice(0, inp.selectionStart ?? inp.value.length).replace(/@[A-Za-z0-9_]*$/, `@${b.dataset.a} `);
       inp.value = antes + inp.value.slice(inp.selectionStart ?? inp.value.length); inp.focus(); inp.setSelectionRange(antes.length, antes.length);
       b.parentElement.innerHTML = ''; break;
@@ -3805,7 +3805,8 @@ document.addEventListener('click', ev => {
     case 'salud-abrir': abrirSalud(); break;
     case 'salud-si': darSalud(); break;
     case 'salud-retirar': retirarSalud(); break;
-    case 'perfil': if (state.capa?.tipo === 'seg') { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
+    case 'cm-emoji': { const inp = $('.coms .cm-form input'); if (!inp) break; const i = inp.selectionStart ?? inp.value.length; inp.value = (inp.value.slice(0, i) + b.dataset.e + inp.value.slice(i)).slice(0, 300); inp.focus(); inp.setSelectionRange(i + b.dataset.e.length, i + b.dataset.e.length); break; }
+    case 'perfil': if (state.capa?.tipo === 'seg' || state.capa?.tipo === 'coms') { state.capa = null; pintarCapa(); } abrirPerfil(b.dataset.u); break;
     case 'volver-perfil': state.amigos.perfil = state.amigos.perfilPosts = null; render(true); break;
     case 'ver-avisos':
       state.amigos.verAvisos = true; state.amigos.vistoAntes = ls.get('fr_avisos_visto', 0);
