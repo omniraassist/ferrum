@@ -954,7 +954,8 @@ function inicioRapido() {
   const lista = [...rs].sort((a, b) => (b.dias?.includes(hoyN) ? 1 : 0) - (a.dias?.includes(hoyN) ? 1 : 0));
   const ultimas = state.sesiones.filter(conSets).slice(-3).reverse(), deHoy = lista.find(r => r.dias?.includes(hoyN));
   const tile = (k, ic, t, sub) => `<button class="tile" data-accion="inicio" data-i="${k}" aria-pressed="${modo === k}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></i><span>${t}<small>${esc(sub)}</small></span></button>`;
-  let h = `${tarjetaPrograma()}<div class="bento">
+  const pg = tarjetaPrograma();
+  let h = `${pg || botonToca(deHoy)}<div class="bento">
     ${tile('rutina', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', 'Mi rutina', deHoy ? `Hoy: ${deHoy.nombre}` : rs.length ? `${rs.length} guardadas` : 'Crea la tuya')}
     ${tile('replicar', '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>', 'Replicar', ultimas[0] ? ultimas[0].titulo : 'Aún sin sesiones')}
     ${tile('libre', '<path d="M12 5v14M5 12h14"/>', 'Libre', 'Elige los grupos')}</div>`;
@@ -971,6 +972,20 @@ function inicioRapido() {
     <p class="note" style="margin:8px 0 0">Durante el entreno puedes cambiar cualquier ejercicio.</p></section>` : `<div class="empty"><b>Aún sin sesiones</b>Cuando entrenes, podrás repetir tus sesiones desde aquí.</div>`;
   h += `<button class="fila-l biblio-e" data-accion="ver-biblio"><span><b>Biblioteca de ejercicios</b><small>Cómo se hace cada uno, en corto</small></span>${ICON_RIGHT}</button>${filaProgramas()}`;
   return h;
+}
+/* el botón grande: la rutina de hoy o, si no hay, la sesión que lleva más tiempo sin hacerse entre las habituales */
+function sesionQueToca() {
+  const vistas = new Map();
+  for (const x of state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha <= hoy).slice(-12)) vistas.set(norm(x.titulo || ''), x);
+  const l = [...vistas.values()].filter(x => x.titulo);
+  return l.length >= 2 ? l.sort((a, b) => a.fecha.localeCompare(b.fecha))[0] : l[0];
+}
+function botonToca(rut) {
+  if (state.fecha !== hoy) return '';
+  if (rut) return `<button class="toca" data-accion="empezar-rutina" data-id="${esc(rut.id)}"><span><small>Toca hoy · tu rutina</small><b>${esc(rut.nombre)}</b><em>${rut.ejercicios.length} ejercicios</em></span><i>Empezar</i></button>`;
+  const x = sesionQueToca(); if (!x) return '';
+  const ejs = x.ejercicios.filter(e => e.sets.length);
+  return `<button class="toca" data-accion="replicar-sesion" data-id="${esc(x.id)}"><span><small>Te toca · la última fue el ${fechaCorta(x.fecha)}</small><b>${esc(x.titulo)}</b><em>${ejs.length} ejercicios · ${esc(ejs.slice(0, 3).map(e => e.nombre).join(', '))}${ejs.length > 3 ? '…' : ''}</em></span><i>Empezar</i></button>`;
 }
 function editorRutina() {
   const r = state.rutEdit, ideas = [...new Set([...[...catalogo().values()].map(c => c.nombre), ...GRUPOS.flatMap(g => g.ideas)])];
@@ -1032,7 +1047,7 @@ function bloque(e, i, ses) {
   if (g) h = h.replace('<button class="editbtn"', `${figura({[g]: 1}, ladoDe(g), 'mini-f')}<button class="editbtn"`);
   h += `<div class="ex-body">`;
   if (state.menu === e.clave) h += menuEjercicio(e, g, ses);
-  if (state.cambiando === e.clave) h += `<div class="swap"><span class="label">Cambiar por otro ejercicio</span>
+  if (state.cambiando === e.clave) h += `<div class="swap"><span class="label">Cambiar por otro ejercicio</span>${alternativas(e, g, ses)}
     <form class="search" data-form="cambiar">${ICON_SEARCH}<input id="in-cambiar" name="q" value="${esc(state.buscaCambio)}" placeholder="Nombre del ejercicio" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Nuevo ejercicio"><button class="go" type="submit">Cambiar</button></form>
     <div class="res" id="res-cambiar">${resultados(state.buscaCambio, 'cambiar-a')}</div>
     <button class="chip" data-accion="cancelar-cambio" style="margin-top:8px">Cancelar</button></div>`;
@@ -1376,6 +1391,16 @@ function mejorCoincidencia(texto) {
   if (!q || catalogo().has(claveDe(texto))) return texto;
   const hits = [...catalogo().values()].filter(c => parecido(c.nombre, q) >= 50);
   return hits.length === 1 ? hits[0].nombre : texto;
+}
+/* «la máquina está ocupada»: hasta 4 ejercicios del mismo músculo, primero los que ya haces, con tu última marca */
+function alternativas(e, g, ses) {
+  if (!g) return '';
+  const en = new Set(ses.ejercicios.map(x => x.clave)), vistos = new Set(), l = [];
+  const hechos = [...catalogo().values()].filter(c => c.grupo === g && !en.has(c.clave)).sort((a, b) => b.hist.length - a.hist.length);
+  for (const c of hechos) { if (l.length < 4 && !vistos.has(c.clave)) { vistos.add(c.clave); l.push({n: c.nombre, m: marcas(c.clave, {excluir: ses.id})}); } }
+  for (const n of GRUPO[g]?.ideas || []) { const k = claveDe(n); if (l.length < 4 && !en.has(k) && !vistos.has(k)) { vistos.add(k); l.push({n, m: null}); } }
+  if (!l.length) return '';
+  return `<div class="alts">${l.map(x => `<button data-accion="cambiar-a" data-nombre="${esc(x.n)}"><b>${esc(x.n)}</b><small class="num">${x.m ? `${fmt(x.m.ultima.sets.at(-1)?.peso ?? 0)} kg × ${fmt(x.m.ultima.sets.at(-1)?.reps ?? 0)}` : 'Nuevo'}</small></button>`).join('')}</div><span class="label" style="margin-top:12px">O busca otro</span>`;
 }
 function resultados(texto = state.busca, accion = 'empezar') {
   const ses = sesion();
@@ -1772,7 +1797,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 126;
+const VERSION = 127;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2769,7 +2794,7 @@ function vistaAvisos() {
   const tramo = t => t >= d0 ? 'Hoy' : t >= d0 - 6 * 864e5 ? 'Esta semana' : t >= d0 - 30 * 864e5 ? 'Este mes' : 'Antes';
   const grupos = [];
   for (const x of a.avisos) {
-    const tr = tramo(x.t), clave = x.k === 'fuerza' ? `f${x.post}` : x.k === 'hfuerza' ? 'h' : null;
+    const tr = tramo(x.t), clave = x.k === 'fuerza' ? `f${x.post}` : x.k === 'hfuerza' ? 'h' : x.k === 'com' && x.post ? `c${x.post}` : x.k === 'sigue' ? 's' : null;
     const g = clave && grupos.find(y => y.tr === tr && y.clave === clave);
     if (g) { if (!g.us.some(y => y.uid === x.uid)) g.us.push(x); g.nuevo ||= x.t > visto; continue; }
     grupos.push({tr, clave, x, us: [x], nuevo: x.t > visto});
@@ -2777,10 +2802,10 @@ function vistaAvisos() {
   const nombres = us => { const n = us.map(y => `<b>${esc(y.nombre || nombreDe(y.uid))}</b>`); return us.length === 1 ? n[0] : us.length === 2 ? `${n[0]} y ${n[1]}` : `${n[0]}, ${n[1]} y ${us.length - 2} ${us.length - 2 === 1 ? 'más' : 'más'}`; };
   const fila = g => {
     const x = g.x, us = g.us, pl = us.length > 1;
-    const texto = x.k === 'fuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu entreno${x.titulo ? ` ${esc(x.titulo)}` : ''}.` : x.k === 'hfuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu historia.` : esc(x.texto || '');
+    const texto = x.k === 'fuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu entreno${x.titulo ? ` ${esc(x.titulo)}` : ''}.` : x.k === 'hfuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu historia.` : pl && x.k === 'com' ? `han comentado tu entreno: «${esc(String(x.texto || '').replace(/^ha comentado: /, ''))}»` : pl && x.k === 'sigue' ? 'han empezado a seguirte.' : esc(x.texto || '');
     const acc = x.hist ? `data-accion="hist-ver" data-u="${esc(cuenta.uid)}"` : x.post ? `data-accion="ver-post" data-id="${esc(x.post)}"` : `data-accion="perfil" data-u="${esc(x.uid)}"`;
-    const img = x.img && urlMedio(x.img), dcha = x.k === 'sigue' ? botonSeguir(x.uid).replace('>Seguir<', '>Seguir también<') : img ? `<button class="av-img" ${acc} aria-label="Ver"><img src="${img}" alt=""></button>` : '';
-    return `<div class="av-f${g.nuevo ? ' nuevo' : ''}"><button class="av-q" ${x.k === 'sigue' ? `data-accion="perfil" data-u="${esc(x.uid)}"` : acc}><span class="av-pila${pl ? ' dos' : ''}">${us.slice(0, 2).map(y => avatar(y.nombre || nombreDe(y.uid), y.uid)).join('')}</span>
+    const img = x.img && urlMedio(x.img), dcha = x.k === 'sigue' && pl ? '' : x.k === 'sigue' ? botonSeguir(x.uid).replace('>Seguir<', '>Seguir también<') : img ? `<button class="av-img" ${acc} aria-label="Ver"><img src="${img}" alt=""></button>` : '';
+    return `<div class="av-f${g.nuevo ? ' nuevo' : ''}"><button class="av-q" ${x.k === 'sigue' && pl ? `data-accion="ver-seg" data-t="seguidores" data-u="${esc(cuenta.uid)}"` : x.k === 'sigue' ? `data-accion="perfil" data-u="${esc(x.uid)}"` : acc}><span class="av-pila${pl ? ' dos' : ''}">${us.slice(0, 2).map(y => avatar(y.nombre || nombreDe(y.uid), y.uid)).join('')}</span>
       <span class="av-t">${nombres(us)} ${texto} <small>${esc(hace(new Date(x.t).toISOString()).replace(/^hace /, ''))}</small></span></button>${dcha}</div>`;
   };
   let html = h, tr = '';
@@ -3391,7 +3416,10 @@ function apuntar(form) {
   const inp = state.inputs[e.clave] || {};
   const s = {peso, reps, t: Date.now(), ...(inp.tipo ? {tipo: inp.tipo} : {}), ...(inp.rpe ? {rpe: inp.rpe} : {})};
   e.sets.push(s);
-  state.inputs[e.clave] = {peso: String(peso), reps: String(reps), tipo: previa(inp) ? inp.tipo : ''};
+  /* si vas calcando la sesión anterior, la siguiente serie llega ya con la de aquel día; si has cambiado algo, se queda lo tuyo */
+  const antes = m?.ultima.sets[e.sets.length - 1], sig = m?.ultima.sets[e.sets.length];
+  const calca = antes && sig && +antes.peso === peso && +antes.reps === reps && !previa(sig);
+  state.inputs[e.clave] = calca ? {peso: String(sig.peso), reps: String(sig.reps), tipo: ''} : {peso: String(peso), reps: String(reps), tipo: previa(inp) ? inp.tipo : ''};
   state.hint = {nuevo: `${e.clave}:${e.sets.length - 1}`};
   state.setSel = null;
   document.activeElement?.blur();

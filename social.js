@@ -83,10 +83,16 @@ function vistaFeed() {
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
   return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
 }
-const COM_TABS = [['ranking', 'Ranking'], ['puntos', 'Puntos'], ['retos', 'Retos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas'], ['marcas', 'Marcas']];
+const COM_TABS = [['ranking', 'Kilos'], ['puntos', 'Puntos'], ['marcas', 'Marcas'], ['retos', 'Retos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas']];
+const COM_GRUPOS = [['rk', 'Ranking', ['ranking', 'puntos', 'marcas']], ['retos', 'Retos', ['retos', 'duelos']], ['gente', 'Gente', ['gente', 'gimnasios', 'clubs', 'rutinas']]];
 function vistaComunidad() {
   const a = state.amigos, lista = COM_TABS.filter(([k]) => (k !== 'duelos' || a.desafiosOk) && (!['clubs', 'rutinas'].includes(k) || a.clubsOk)), t = lista.some(x => x[0] === a.pestana) ? a.pestana : 'ranking';
-  let h = `<header class="cab"><h1 class="tit">Comunidad</h1><button class="ib" data-accion="pestana-explorar" aria-label="Buscar personas">${ICON_SEARCH}</button></header>${pestanas('pestana-amigos', lista, t)}`;
+  /* tres pestañas arriba y, debajo, las secciones de cada una */
+  const grupo = COM_GRUPOS.find(g => g[2].includes(t)) || COM_GRUPOS[0], subs = lista.filter(([k]) => grupo[2].includes(k));
+  const arriba = COM_GRUPOS.map(g => [g[2].find(k => lista.some(x => x[0] === k)), g[1], g[0]]).filter(g => g[0]);
+  let h = `<header class="cab"><h1 class="tit">Comunidad</h1><button class="ib" data-accion="pestana-explorar" aria-label="Buscar personas">${ICON_SEARCH}</button></header>
+    <div class="tabs" role="group">${arriba.map(([k, n, g]) => `<button data-accion="pestana-amigos" data-t="${k}" aria-pressed="${g === grupo[0]}">${n}</button>`).join('')}</div>
+    ${subs.length > 1 ? `<div class="subtabs" role="group">${subs.map(([k, n]) => `<button data-accion="pestana-amigos" data-t="${k}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>` : ''}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   if (!a.gente) return h + (a.cargando ? '<div class="empty esq"></div>' : '');
   const busca = (id, ph, v) => `<form class="search" data-form="nada" style="margin-bottom:12px">${ICON_SEARCH}<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(v || '')}" aria-label="${ph}"></form>`;
@@ -105,10 +111,18 @@ function vistaClasif() {
   const a = state.amigos, sem = lunesDe(hoy), f = a.rkFiltro || '', sigo = new Set([cuenta.uid, ...sigoA()]), gym = gymPor(miGym())?.id;
   const vol = g => numeros(g.id).vol;
   const filas = a.gente.filter(g => f === 'sigo' ? sigo.has(g.id) : f === 'gym' ? g.id === cuenta.uid || (gym && gymPor(g.gimnasio)?.id === gym) : true).map(g => ({g, v: vol(g)})).filter(x => x.v > 0 || x.g.id === cuenta.uid).sort((x, y) => y.v - x.v);
+  const filasV = filas.filter(x => x.v > 0);
   const yo = filas.findIndex(x => x.g.id === cuenta.uid), mio = filas[yo], delante = filas[yo - 1];
   return `<div class="chips3">${[['', 'Global'], ['sigo', 'Amigos'], ['gym', 'Gimnasio']].map(([k, n]) => `<button data-accion="rk-filtro" data-t="${k}" aria-pressed="${f === k}">${n}</button>`).join('')}<small>Esta semana</small></div>
-    <div class="rows">${filas.slice(0, 50).map((x, i) => `<button class="rk ava-rk${x.g.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.g.id)}"><span class="p num">${x.v ? i + 1 : '–'}</span>${avatar(x.g.nombre, x.g.id)}<span class="mid"><b>${esc(x.g.nombre)}</b></span><span class="v num">${fmt(x.v)}<small>kg</small></span></button>`).join('')}</div>
-    ${mio ? `<section class="pos"><span><small>Tu posición</small><b class="num">${mio.v ? `#${yo + 1}` : '–'}</b></span><span><b class="num">${fmt(mio.v)} kg</b><small>${!mio.v ? 'Entrena para entrar' : delante ? `A ${fmt(delante.v - mio.v)} kg de ${esc(delante.g.nombre)}` : 'Vas primero'}</small></span></section>` : ''}`;
+    <div class="rows">${filasV.slice(0, 50).map((x, i) => `<button class="rk ava-rk${x.g.id === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(x.g.id)}"><span class="p num">${x.v ? i + 1 : '–'}</span>${avatar(x.g.nombre, x.g.id)}<span class="mid"><b>${esc(x.g.nombre)}</b></span><span class="v num">${fmt(x.v)}<small>kg</small></span></button>`).join('')}</div>
+    ${mio ? (mio.v ? `<section class="pos"><span><small>Tu posición</small><b class="num">#${yo + 1}</b></span><span><b class="num">${fmt(mio.v)} kg</b><small>${delante ? `A ${fmt(delante.v - mio.v)} kg de ${esc(delante.g.nombre)}` : 'Vas primero'}</small></span></section>` : posSinEntrenar(filas.filter(x => x.v > 0))) : ''}`;
+}
+/* sin entrenos esta semana: en vez de «0 kg» y el último puesto, dónde entrarías con un entreno normal tuyo */
+function posSinEntrenar(otros) {
+  const desde = sumarDias(hoy, -56), st = state.sesiones.filter(s => conSets(s) && !s.importada && s.fecha >= desde).map(statsSesion);
+  const media = st.length ? Math.round(st.reduce((a, x) => a + x.vol, 0) / st.length) : 0;
+  const puesto = media ? otros.filter(x => x.v > media).length + 1 : 0;
+  return `<section class="pos sin"><span><small>Esta semana</small><b>Aún no has entrenado</b></span><span>${puesto ? `<b class="num">#${puesto}</b><small>con un entreno como los tuyos</small>` : '<small>Tu primer entreno te mete en la tabla</small>'}</span></section>`;
 }
 
 /* ---------- publicación ---------- */
@@ -135,7 +149,7 @@ function tarjetaPublicacion(p) {
   };
   const dif = isFinite(d.dif) && d.dif !== null ? +d.dif : null;
   const tercera = dif !== null ? `<span><b>${dif > 0 ? '+' : ''}${fmt(dif)} %</b><small>vs. anterior</small></span>` : `<span><b>${fmt(+d.series || 0)}</b><small>Series</small></span>`;
-  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}${(l => l.length ? `<i> con ${l.slice(0, 2).map(u => esc(u === yo ? 'tú' : nombreDe(u))).join(', ')}${l.length > 2 ? ` y ${l.length - 2} más` : ''}</i>` : '')(conQuien(p))}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
+  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}${(l => l.length ? `<i> ${conLista(l, yo)}</i>` : '')(conQuien(p))}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
   const cifrasP = `<span class="post-n num"><span><b>${fmt(+d.vol || 0)}</b><small>Volumen (kg)</small></span><span><b>${mins ? minutos(mins) : ejs.length}</b><small>${mins ? 'Duración' : 'Ejercicios'}</small></span>${tercera}</span>`;
   /* con fotos, la foto va a sangre y el resto se apoya encima */
   const encima = m0 && medios.every(m => m.tipo !== 'video'), n = medios.length;
@@ -165,6 +179,12 @@ function desplegable(id, privada, {borrar = false, solo = false, cls = ''} = {})
     ${op('todos', ICON_MUNDO, 'Público', 'Sale en el feed', !solo && !privada)}${op('yo', ICON_LLAVE, 'Solo yo', 'Se guarda en tu perfil y nadie más la ve', !solo && privada)}${borrar ? op('borrar', ICON_X, 'Eliminar publicación', 'Con sus fotos y comentarios. El entreno se queda en tu historial', false, 'rojo') : ''}</div></details>`;
 }
 const botonPublicar = s => state.enCola?.has(s.id) ? '<div class="en-cola"><i></i><span><b>Pendiente de publicar</b><small>Se subirá sola, con sus fotos, cuando vuelva la cobertura</small></span></div>' : s.publicada ? desplegable(s.id, !!s.privada, {borrar: true}) : `<div class="partido"><button class="apuntar" data-accion="publicar-hist" data-id="${esc(s.id)}">Publicar</button>${cuenta?.nombre ? desplegable(s.id, false, {solo: true, cls: 'negra'}) : ''}</div>`;
+/* «con Laia», «contigo», «con Laia y contigo», «con Laia, Dani y 2 más» */
+function conLista(l, yo) {
+  const otros = l.filter(u => u !== yo), conmigo = l.includes(yo), n = otros.slice(0, 2).map(u => esc(nombreDe(u))), mas = otros.length - n.length;
+  const t = n.length ? `con ${n.join(n.length === 2 && !mas && !conmigo ? ' y ' : ', ')}${mas > 0 ? ` y ${mas} más` : ''}` : '';
+  return conmigo ? (t ? `${t} y contigo` : 'contigo') : t;
+}
 /* comentarios con respuestas debajo y @menciones que llevan al perfil */
 const porArroba = t => (state.amigos.gente || []).find(g => g.arroba === String(t).toLowerCase());
 const conMenciones = t => esc(t).replace(/@([A-Za-z0-9_]{3,20})/g, (m, a) => { const g = porArroba(a); return g ? `<button class="men" data-accion="perfil" data-u="${esc(g.id)}">@${esc(a)}</button>` : m; });
@@ -686,3 +706,22 @@ function capaSeguidores(c) {
     <form class="search" data-form="nada">${ICON_SEARCH}<input id="in-seg" placeholder="Buscar" autocomplete="off" value="${esc(c.q || '')}" aria-label="Buscar"></form>
     <div class="seg-l" id="seg-l">${gente.map(u => `<div class="persona"><button class="quien" data-accion="perfil" data-u="${esc(u)}">${avatar(nombreDe(u), u)}<span class="mid"><b>${esc(nombreDe(u))}</b><small>${esc((x => x?.arroba ? '@' + x.arroba : '')(a.gente?.find(g => g.id === u)))}</small></span></button>${botonSeguir(u)}</div>`).join('') || `<p class="note" style="text-align:center;margin:24px 0">${q ? 'Nadie con ese nombre.' : c.t === 'seguidores' ? 'Aún no le sigue nadie.' : 'Aún no sigue a nadie.'}</p>`}</div></div>`;
 }
+
+/* doble toque en la foto o la portada: da fuerza, con un corazón que late encima (como en Instagram) */
+(() => {
+  let ult = {t: 0, id: null};
+  document.addEventListener('click', e => {
+    const m = e.target.closest('.post-m'); if (!m || e.target.closest('video, button, [data-accion]')) return;
+    const art = m.closest('.post'), id = art?.dataset.id; if (!id) return;
+    const ahora = Date.now();
+    if (ult.id === id && ahora - ult.t < 320) {
+      ult = {t: 0, id: null};
+      const p = postsDe(id)[0]; if (!p || p.usuario === cuenta?.uid || !cuenta?.nombre) return;
+      if (!(p.fuerzas || []).some(x => x.usuario === cuenta.uid)) { darFuerza(id); ev('fuerza_doble'); }
+      const r = m.getBoundingClientRect(), c = document.createElement('i');
+      c.className = 'latido'; c.innerHTML = ICON_LIKE; c.style.left = `${e.clientX - r.left}px`; c.style.top = `${e.clientY - r.top}px`;
+      const caja = $(`.post[data-id="${CSS.escape(id)}"] .post-m`) || m; caja.append(c); setTimeout(() => c.remove(), 900);
+      navigator.vibrate?.(12);
+    } else ult = {t: ahora, id};
+  });
+})();

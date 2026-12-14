@@ -40,7 +40,7 @@ async function abrirMetricas() {
   try { state.capa.d = await pedir('rpc/admin_metricas', {method: 'POST', body: {}}); } catch (e) { state.capa.error = /admin_metricas|PGRST202|42883/.test(`${e.code} ${e.message}`) ? 'Falta pegar el SQL de métricas en Supabase.' : 'Sin conexión.'; }
   if (state.capa?.tipo === 'metricas') pintarCapa();
 }
-const NOMBRE_EV = {app_abierta: 'Abrir la app', entreno_terminado: 'Terminar entreno', publicar: 'Publicar', fuerza: 'Dar fuerza', comentario: 'Comentar', seguir: 'Seguir',
+const NOMBRE_EV = {app_abierta: 'Abrir la app', entreno_terminado: 'Terminar entreno', publicar: 'Publicar', fuerza: 'Dar fuerza', fuerza_doble: 'Fuerza con doble toque', comentario: 'Comentar', seguir: 'Seguir',
   historia: 'Subir historia', ver_historia: 'Ver historias', fuerza_historia: 'Fuerza a historias', programa: 'Seguir programa', programa_dia: 'Día de programa',
   story_ig: 'Story a Instagram', story_abrir: 'Abrir stories', invitar: 'Invitar', compartir: 'Compartir enlace', racha_pareja: 'Racha en pareja', progreso_ejercicio: 'Progreso por ejercicio',
   biblioteca: 'Biblioteca', replicar: 'Hacer el entreno de otro', duelo: 'Duelos', reto: 'Crear reto', voy_hoy: 'Voy hoy', calendario: 'Calendario', tu_anio: 'Tu año',
