@@ -4,7 +4,7 @@ const suave = () => !quieto.matches;
 /* cabecera compacta: aparece al bajar con el título de la pantalla */
 let cabT = 0;
 function cabecera() {
-  const c = $('#cabeza'), t = $('#main .tit, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1');
+  const c = $('#cabeza'), t = $('#main .tit, #main .marca-ini, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1');
   /* aparece justo cuando el título se esconde bajo ella, a la vez que se pegan las pestañas: sin tramos intermedios */
   const tope = 44 + ($('#sonda')?.offsetHeight || 0), ver = t && t.textContent.trim() && !$('.bien') && t.getBoundingClientRect().bottom < tope;
   c.classList.toggle('on', !!ver);

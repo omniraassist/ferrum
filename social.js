@@ -70,7 +70,9 @@ function mejoresSemana() {
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
   const fechaHoy = (f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/,/g, ''));
-  let h = `<header class="cab ini"><div><span class="label">${esc(fechaHoy)}</span><h1 class="tit">Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</h1></div><span class="cab-b"><button class="ib" data-accion="pestana-explorar" aria-label="Buscar">${ICON_SEARCH}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>
+  /* cabecera de marca, estilo Strava: dos botones a cada lado y «gymclub» en el centro con la letra del logo */
+  let h = `<header class="cab-ini"><span class="cab-l"><button class="ib" data-vista="entreno" aria-label="Entrenar">${ICON_MAS}</button><button class="ib" data-accion="pestana-explorar" aria-label="Buscar">${ICON_SEARCH}</button></span><h1 class="marca-ini">gymclub</h1><span class="cab-r"><button class="ib" data-accion="hist-nueva" aria-label="Subir una historia">${ICON_CAM_B}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>`;
+  h += `<p class="hola-ini">${esc(fechaHoy)} · Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</p>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + tarjetaCuerpo() + tarjetaMes() + avisoAnio() + tiraHoy();

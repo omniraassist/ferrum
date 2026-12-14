@@ -1765,3 +1765,15 @@ button.frow{width:100%;text-align:left}
 .pf3 .ig-acc{width:100%;margin-top:14px}
 .pf3 .pf3-p{background:var(--ink);color:var(--on-acento)}
 html[data-tema="oscuro"] .pf3 .pf3-p{background:var(--ink);color:#111}
+/* cabecera del Inicio, estilo Strava, con el nombre de la marca */
+.cab-ini{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:60px;padding-top:6px;margin:0 -4px}
+.cab-l,.cab-r{display:flex;gap:8px}
+.cab-r{justify-content:flex-end}
+.cab-ini .ib{position:relative;width:44px;height:44px;border-radius:50%;background:var(--surface);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line) inset;color:var(--ink)}
+.cab-ini .ib svg{width:21px;height:21px}
+.marca-ini{margin:0;font-family:"Inter Tight",system-ui,sans-serif;font-size:31px;line-height:1;font-weight:600;letter-spacing:-.045em;color:var(--ink)}
+.hola-ini{margin:8px 0 6px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted);text-align:center}
+.hola-ini::first-letter{text-transform:uppercase}
+.cab-ini .ib{margin:0!important;flex:none}
+.cab-l,.cab-r{gap:10px}
+.hola-ini{border-bottom:0;padding-bottom:0;margin:6px 0 4px}
