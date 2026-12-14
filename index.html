@@ -650,7 +650,6 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="fotosprogreso.js"></script>
 <script src="bienvenida.js"></script>
 <script src="moderacion.js"></script>
-<script src="animacion.js"></script>
 <script src="biblioteca.js"></script>
 <script src="programas.js"></script>
 <script src="historias.js"></script>
@@ -1348,7 +1347,7 @@ function buscador(ses) {
       <input id="in-busca" name="q" placeholder="Ej. Jalón al pecho" autocomplete="off" autocapitalize="sentences" enterkeyhint="go" value="${esc(state.busca)}" aria-label="Nombre del ejercicio">
       <button class="go" type="submit">Empezar</button>
     </form>
-    <button class="explorar-ej" data-accion="abrir-elegir"><span class="ex-ic">${figura({pecho: 3, espalda: 2}, 'frente', 'ej-fig')}</span><span><b>¿No sabes cómo se llama?</b><small>Búscalo por músculo y por máquina</small></span>${ICON_RIGHT}</button>
+    <button class="explorar-ej" data-accion="abrir-elegir"><span><b>¿No sabes cómo se llama?</b><small>Búscalo por músculo y por máquina</small></span>${ICON_RIGHT}</button>
     <div class="res" id="res">${resultados()}</div>
   </section>`;
 }
@@ -1808,7 +1807,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 131;
+const VERSION = 133;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

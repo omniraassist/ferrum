@@ -1722,7 +1722,6 @@ button.frow{width:100%;text-align:left}
 .fi-mk{display:flex;justify-content:space-between;align-items:center;margin:10px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,77,46,.1);font-size:13px;color:var(--muted)}
 .fi-mk b{color:var(--ink);font-size:15px}
 .hoja.ficha{max-height:92vh;overflow-y:auto}
-.ficha .fi-f{height:84px}
 .pubs-de{margin:-6px 0 12px;font-size:13px;color:var(--muted);text-align:center}
 /* quién ha dado fuerza */
 .pa-g{display:inline-flex;align-items:center}
@@ -1735,4 +1734,4 @@ button.frow{width:100%;text-align:left}
 .fz-q b{display:block;font-size:15px;font-weight:600}.fz-q small{display:block;font-size:13px;color:var(--muted)}
 .ej-i,.explorar-ej .ex-ic{display:grid;place-items:center;overflow:hidden}
 .ej-fig{height:52px;width:auto}
-.ficha .fi-f{height:150px}
+.explorar-ej{padding-left:16px}
