@@ -1206,7 +1206,7 @@ function pintarCapa() {
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Hemos actualizado las normas</b><span>Ahora hay términos de uso, un permiso aparte para tus datos de salud y una medición anónima del uso de la app. Léelos y acepta para seguir.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="terminos.html" target="_blank" rel="noopener">Leer los términos de uso</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
   if (c.tipo === 'reto-nuevo') { el.innerHTML = capaRetoNuevo(c); return; }
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
-  if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); animarEj($('#fi-anim'), fichaDe(c.n)); return; }
+  if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
   if (c.tipo === 'fuerzas') { el.innerHTML = capaFuerzas(c); return; }
   if (c.tipo === 'elegir') { el.innerHTML = capaElegir(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
@@ -1348,7 +1348,7 @@ function buscador(ses) {
       <input id="in-busca" name="q" placeholder="Ej. Jalón al pecho" autocomplete="off" autocapitalize="sentences" enterkeyhint="go" value="${esc(state.busca)}" aria-label="Nombre del ejercicio">
       <button class="go" type="submit">Empezar</button>
     </form>
-    <button class="explorar-ej" data-accion="abrir-elegir"><span class="ex-ic">${typeof figuraEj === 'function' ? figuraEj({pat: 'pressSentado', mat: 'maquina'}) : ''}</span><span><b>¿No sabes cómo se llama?</b><small>Búscalo por músculo y por máquina, viéndolo en movimiento</small></span>${ICON_RIGHT}</button>
+    <button class="explorar-ej" data-accion="abrir-elegir"><span class="ex-ic">${figura({pecho: 3, espalda: 2}, 'frente', 'ej-fig')}</span><span><b>¿No sabes cómo se llama?</b><small>Búscalo por músculo y por máquina</small></span>${ICON_RIGHT}</button>
     <div class="res" id="res">${resultados()}</div>
   </section>`;
 }
@@ -1808,7 +1808,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 130;
+const VERSION = 131;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

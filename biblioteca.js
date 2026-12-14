@@ -372,7 +372,7 @@ function filtrarBiblio(q, g, t) {
 }
 function filaBiblio(x) {
   const hecho = catalogo().get(claveDe(x.n));
-  return `<button class="ej-f" data-accion="ver-ficha" data-n="${esc(x.n)}"><span class="ej-i">${figuraEj(x)}</span><span class="ejf-t"><b>${esc(x.n)}</b><small>${esc(MAT[x.mat] || '')} · ${GRUPO[x.g]?.n}${hecho ? ` · <em>lo has hecho ${hecho.hist.length} ${hecho.hist.length === 1 ? 'vez' : 'veces'}</em>` : ''}</small></span>${ICON_RIGHT}</button>`;
+  return `<button class="ej-f" data-accion="ver-ficha" data-n="${esc(x.n)}"><span class="ej-i">${figura({[x.g]: 3, ...Object.fromEntries(x.otros.map(o => [o, 1]))}, ladoDe(x.g), 'ej-fig')}</span><span class="ejf-t"><b>${esc(x.n)}</b><small>${esc(MAT[x.mat] || '')} · ${GRUPO[x.g]?.n}${hecho ? ` · <em>lo has hecho ${hecho.hist.length} ${hecho.hist.length === 1 ? 'vez' : 'veces'}</em>` : ''}</small></span>${ICON_RIGHT}</button>`;
 }
 const listaBiblio = l => l.length ? `<div class="ej-n num">${l.length} ${l.length === 1 ? 'ejercicio' : 'ejercicios'}</div>` + l.slice(0, 120).map(filaBiblio).join('') : '<div class="empty"><b>No lo encuentro</b>Prueba con otro nombre o quita algún filtro.</div>';
 const chipsBiblio = (acc, g, t) => `<div class="ej-ch">${[['', 'Todos'], ...GRUPOS.map(x => [x.id, x.n])].map(([k, n]) => `<button data-accion="${acc}" data-g="${k}" aria-pressed="${g === k}">${n}</button>`).join('')}</div>
@@ -400,7 +400,6 @@ function capaFicha(c) {
   const m = {[x.g]: 3, ...Object.fromEntries(x.otros.map(o => [o, 1]))}, lado = ladoDe(x.g), ses = state.vista === 'entreno' ? sesion() : null;
   const enSes = ses && !ses.fin && ses.ejercicios.some(e => norm(e.nombre) === norm(x.n)), hecho = catalogo().get(claveDe(x.n)), mk = hecho && marcas(hecho.clave);
   return `<div class="hoja ficha">${c.volver ? `<button class="fi-v" data-accion="ficha-volver">${ICON_ATRAS}<span>Volver a la lista</span></button>` : ''}
-    <div class="fi-anim" id="fi-anim"></div>
     <div class="fi-h"><div><span class="label">${GRUPO[x.g].n} · ${esc(MAT[x.mat] || x.equipo || '')}</span><h2>${esc(x.n)}</h2>${x.alias.length ? `<small class="fi-al">También: ${esc(x.alias.slice(0, 3).join(', '))}</small>` : ''}</div>${figura(m, lado, 'fi-f')}</div>
     ${mk ? `<div class="fi-mk"><span>Tu récord</span><b class="num">${fmt(mk.max.peso)} kg × ${fmt(mk.max.reps)}</b></div>` : ''}
     <ol class="fi-p">${x.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>
