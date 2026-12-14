@@ -1770,7 +1770,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 120;
+const VERSION = 121;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2377,7 +2377,7 @@ async function subirArchivo(file, sub, tramo) {
     const ruta = `${cuenta.uid}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}.${ext}`;
     const r = await fetch(`${NUBE.url}/storage/v1/object/media/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': ext === 'jpg' ? 'image/jpeg' : ext === 'mov' ? 'video/quicktime' : 'video/mp4'}, body: b});
     if (!r.ok) {
-      const cod = String((await r.json().catch(() => ({}))).statusCode);
+      const cod = await errorSubida(r, 'foto');
       throw Object.assign(new Error('subida'), {aviso: cod === '403' ? 'Has llegado al máximo de archivos. Borra alguno.' : cod === '413' ? 'Ese archivo pesa demasiado.' : 'No se ha podido subir.'});
     }
     const [m] = await pedir('medios?select=id,usuario,ruta,tipo,ejercicio,serie,etiqueta', {method: 'POST', prefer: 'return=representation',
@@ -2537,7 +2537,7 @@ async function guardarFoto() {
     const club = a.clubes?.find(c => c.id === state.fotoClub);
     const ruta = `${cuenta.uid}/${Date.now().toString(36)}${club ? 'club' : 'avatar'}.jpg`, vieja = club ? club.foto : a.gente.find(g => g.id === cuenta.uid)?.avatar;
     const r = await fetch(`${NUBE.url}/storage/v1/object/media/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'image/jpeg'}, body: b});
-    if (!r.ok) throw new Error('foto');
+    if (!r.ok) { await errorSubida(r, club ? 'club' : 'avatar'); throw new Error('foto'); }
     await pedir(club ? `clubes?id=eq.${club.id}` : `perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: club ? {foto: ruta} : {avatar: ruta}});
     if (vieja) borrarArchivos([vieja]).catch(() => {});
     if (club) a.clubes = a.clubes.map(c => c.id === club.id ? {...c, foto: ruta} : c);
@@ -2911,7 +2911,7 @@ async function enviarRecord() {
   const ruta = `${cuenta.uid}/${c.id}.${c.ext}`;
   try {
     const r = await fetch(`${NUBE.url}/storage/v1/object/verificacion/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': c.blob.type}, body: c.blob});
-    if (!r.ok) throw new Error('subida ' + r.status);
+    if (!r.ok) { await errorSubida(r, 'récord'); throw new Error('subida ' + r.status); }
     await pedir('rpc/enviar_intento', {method: 'POST', body: {intento_: c.id, peso_: c.peso, reps_: c.reps, ext: c.ext}});
   } catch (e) {
     c.enviando = false; pintarCapa();
@@ -3404,6 +3404,12 @@ function apuntar(form) {
 const scrolls = {};
 /* cada error llega a Supabase (tabla errores) para arreglarlo sin esperar a que alguien lo cuente; los de red no, que no son de la app */
 const erroresEnviados = new Set();
+/* una subida que falla: se guarda el error real del servidor para verlo en Ajustes → Errores */
+async function errorSubida(r, donde) {
+  const j = await r.clone().json().catch(() => ({}));
+  reportarError(`subida ${donde}: ${r.status} ${j.statusCode || ''} ${j.error || ''} ${j.message || ''}`.replace(/\s+/g, ' ').trim());
+  return String(j.statusCode || r.status);
+}
 function reportarError(mensaje, pila = '') {
   const m = String(mensaje || 'Error sin mensaje').slice(0, 500);
   if (/fetch|Load failed|NetworkError|sin cuenta|sin sesión|AbortError|ResizeObserver/i.test(m) || !nubeLista() || !cuenta?.token || erroresEnviados.has(m) || erroresEnviados.size >= 5) return;

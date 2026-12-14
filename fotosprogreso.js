@@ -16,7 +16,7 @@ async function subirFotoProgreso(file) {
   try {
     const b = await prepararFoto(file), ruta = `${cuenta.uid}/p${Date.now().toString(36)}.jpg`;
     const r = await fetch(`${NUBE.url}/storage/v1/object/media/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'image/jpeg'}, body: b});
-    if (!r.ok) throw new Error(r.status);
+    if (!r.ok) { await errorSubida(r, 'progreso'); throw new Error(r.status); }
     guardarAjustes({progreso: [...(ajustes().progreso || []), {fecha: hoy, ruta}]});
     toast('Foto guardada', 'Solo la ves tú');
   } catch { toast('No se ha guardado', 'Revisa la conexión o el espacio de fotos'); }

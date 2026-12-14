@@ -166,7 +166,7 @@ async function subirHist() {
     const {b, ext} = c.video ? await prepararVideo(c.f, v && v.duration > VIDEO_MAX + 1 ? {desde: 0, hasta: VIDEO_MAX} : null) : {b: await prepararFoto(c.f), ext: 'jpg'};
     const ruta = `${cuenta.uid}/h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
     const r = await fetch(`${NUBE.url}/storage/v1/object/media/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': ext === 'jpg' ? 'image/jpeg' : ext === 'mov' ? 'video/quicktime' : 'video/mp4'}, body: b});
-    if (!r.ok) throw Object.assign(new Error('subida'), {aviso: r.status === 413 ? 'Ese archivo pesa demasiado.' : 'No se ha podido subir.'});
+    if (!r.ok) { await errorSubida(r, 'historia'); throw Object.assign(new Error('subida'), {aviso: r.status === 413 ? 'Ese archivo pesa demasiado.' : 'No se ha podido subir.'}); }
     const peg = c.peg && c.datos ? (({hoy: _, ...x}) => x)(c.datos) : null;
     const [h] = await pedir('historias?select=id,usuario,ruta,tipo,pegatina,creado,expira', {method: 'POST', body: {usuario: cuenta.uid, ruta, tipo: c.video ? 'video' : 'foto', pegatina: peg}, prefer: 'return=representation'});
     HI.l.push(h); URL.revokeObjectURL(c.url);
