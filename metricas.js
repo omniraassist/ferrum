@@ -4,7 +4,7 @@ const EV = {cola: [], off: false};
 /* acción de la app → evento que se mide */
 const EV_ACC = {
   finalizar: 'entreno_terminado', 'publicar-ya': 'publicar', fuerza: 'fuerza', seguir: 'seguir', 'hist-subir': 'historia', 'hist-ver': 'ver_historia',
-  'hist-fuerza': 'fuerza_historia', 'pg-seguir': 'programa', 'pg-empezar': 'programa_dia', 'st-copiar': 'story_ig', 'st-compartir': 'story_ig',
+  'hist-fuerza': 'fuerza_historia', 'pg-seguir': 'programa', 'pg-empezar': 'programa_dia', 'st-copiar': 'story_ig', 'st-compartir': 'story_ig', 'st-ig': 'story_ig', 'st-wa': 'story_wa', 'st-guardar': 'story_guardar',
   'compartir-app': 'invitar', 'compartir-perfil': 'compartir', 'compartir-post': 'compartir', 'compartir-sesion': 'story_abrir', 'invitar-pareja': 'racha_pareja',
   'ver-ej': 'progreso_ejercicio', 'ver-biblio': 'biblioteca', 'replicar-post': 'replicar', desafiar: 'duelo', 'nuevo-reto': 'reto', quedar: 'voy_hoy',
   'cal-dia': 'calendario', 'ver-anio': 'tu_anio', 'mes-story': 'informe_mes', 'ver-gym': 'gimnasio', 'juntos-etiq': 'juntos', 'cuenta-privada': 'cuenta_privada',
@@ -42,7 +42,7 @@ async function abrirMetricas() {
 }
 const NOMBRE_EV = {app_abierta: 'Abrir la app', entreno_terminado: 'Terminar entreno', publicar: 'Publicar', fuerza: 'Dar fuerza', fuerza_doble: 'Fuerza con doble toque', comentario: 'Comentar', seguir: 'Seguir',
   historia: 'Subir historia', ver_historia: 'Ver historias', fuerza_historia: 'Fuerza a historias', programa: 'Seguir programa', programa_dia: 'Día de programa',
-  story_ig: 'Story a Instagram', story_abrir: 'Abrir stories', invitar: 'Invitar', compartir: 'Compartir enlace', racha_pareja: 'Racha en pareja', progreso_ejercicio: 'Progreso por ejercicio',
+  story_ig: 'Story a Instagram', story_wa: 'Story a WhatsApp', story_guardar: 'Guardar story', story_abrir: 'Abrir stories', invitar: 'Invitar', compartir: 'Compartir enlace', racha_pareja: 'Racha en pareja', progreso_ejercicio: 'Progreso por ejercicio',
   biblioteca: 'Biblioteca', replicar: 'Hacer el entreno de otro', duelo: 'Duelos', reto: 'Crear reto', voy_hoy: 'Voy hoy', calendario: 'Calendario', tu_anio: 'Tu año',
   informe_mes: 'Informe del mes', gimnasio: 'Página del gimnasio', juntos: 'Entrenasteis juntos', cuenta_privada: 'Cuenta privada', nutricion: 'Nutrición', rutina: 'Rutinas',
   seguidores: 'Ver seguidores', emblemas: 'Emblemas', avisos: 'Avisos', programas: 'Programas', tab_amigos: 'Pestaña Inicio', tab_explorar: 'Pestaña Comunidad',

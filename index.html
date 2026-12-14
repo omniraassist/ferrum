@@ -1182,6 +1182,7 @@ function retosMes() {
 }
 function pintarCapa() {
   const el = $('#capa'), c = state.capa, estaba = el.classList.contains('on') && !el.classList.contains('sale');
+  if (typeof apagarCam === 'function' && !camActiva(c)) apagarCam();
   el.classList.toggle('on', !!c);
   if (c) { el.classList.remove('sale'); el.dataset.n = +(el.dataset.n || 0) + 1; }
   document.documentElement.style.overflow = c ? 'hidden' : '';
@@ -1194,9 +1195,9 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
-  if (c.tipo === 'publicar') { el.innerHTML = capaPublicar(c); return; }
+  if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
   if (c.tipo === 'menu') { el.innerHTML = capaMenu(c); return; }
   if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
@@ -1215,7 +1216,7 @@ function pintarCapa() {
   if (c.tipo === 'coms') { el.innerHTML = capaComentarios(c); return; }
   if (c.tipo === 'avisos-conf') { el.innerHTML = capaAvisosConf(c); return; }
   if (c.tipo === 'hist') { el.innerHTML = capaHist(c); return; }
-  if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); return; }
+  if (c.tipo === 'hist-nueva') { el.innerHTML = capaHistNueva(c); enlazarCam(); return; }
   if (c.tipo === 'pg-ent') { el.innerHTML = capaEntrenadores(c); return; }
   if (c.tipo === 'onb') { el.innerHTML = capaBienvenida(c); return; }
   if (c.tipo === 'comparar') { el.innerHTML = capaComparar(); return; }
@@ -1802,7 +1803,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 128;
+const VERSION = 129;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3591,10 +3592,12 @@ document.addEventListener('click', ev => {
     case 'cuerpo': elegirCuerpo(b.dataset.s); break;
     case 'fotos-sesion': {
       const s = state.sesiones.find(x => x.id === b.dataset.id); if (!s) break;
-      if (!s.publicada) { state.capa = {tipo: 'publicar', ses: s.id, texto: s.texto || '', fotos: []}; pintarCapa(); break; }
+      if (!s.publicada) { state.capa = {tipo: 'publicar', ses: s.id, texto: s.texto || '', fotos: [], cam: hayCam()}; pintarCapa(); if (state.capa.cam) encenderCam(); break; }
       idPublicacion(s.id).then(p => p ? (postsDe(p)[0] ? abrirEditar(p) : (state.capa = {tipo: 'publicar', post: p, ses: s.id, texto: s.texto || '', fotos: [], exist: []}, pintarCapa())) : toast('No se encuentra', 'Revisa tu conexión')).catch(() => toast('Sin conexión', 'Inténtalo otra vez'));
       break;
     }
+    case 'pub-cam-x': state.capa.cam = false; pintarCapa(); break;
+    case 'pub-cam': state.capa.texto = $('#in-pub-t')?.value ?? state.capa.texto; state.capa.cam = true; pintarCapa(); encenderCam(); break;
     case 'pub-portada': { const c = state.capa; c.texto = $('#in-pub-t')?.value ?? c.texto; c.fotos.unshift(...c.fotos.splice(c.sel || 0, 1)); c.sel = 0; pintarPub(); break; }
     case 'publicar-ya': publicarYa(); break;
     case 'post-story': { const p = postsDe(b.dataset.id)[0]; if (p) abrirStory(datosStoryPost(p)); break; }
@@ -3688,6 +3691,9 @@ document.addEventListener('click', ev => {
     case 'st-fondo': state.capa.fondo = b.dataset.c; pintarStory(); break;
     case 'st-letras': state.capa.letras = state.capa.letras === 'negro' ? 'blanco' : 'negro'; pintarStory(); break;
     case 'st-compartir': compartirStory(); break;
+    case 'st-ig': storyInstagram(); break;
+    case 'st-wa': storyWhatsapp(); break;
+    case 'st-guardar': guardarStory(); break;
     case 'st-copiar': copiarStory(); break;
     case 'ver-emblemas': state.capa = null; state.vista = state.vista === 'explorar' || state.vista === 'amigos' ? state.vista : 'yo'; state.amigos.emblemas = b.dataset.u; render(true); scrollTo(0, 0); break;
     case 'volver-emblemas': state.amigos.emblemas = null; render(true); scrollTo(0, 0); break;
@@ -4034,7 +4040,7 @@ document.addEventListener('change', ev => {
   if (ev.target.id === 'in-progreso' && ev.target.files?.[0]) { if (!consSalud()) { ev.target.value = ''; abrirSalud(); return; } subirFotoProgreso(ev.target.files[0]); }
   if (ev.target.id === 'in-fondo') { state.capa.fondo = ev.target.value; pintarStory(); }
   if ((ev.target.id === 'in-hist' || ev.target.id === 'in-hist-cam') && ev.target.files?.[0]) { ponerHist(ev.target.files[0]); return; }
-  if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { state.capa.texto = $('#in-pub-t')?.value ?? state.capa.texto; ponerFotos([...ev.target.files]); }
+  if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { const fs = [...ev.target.files]; if (state.capa.cam) { state.capa.cam = false; pintarCapa(); } state.capa.texto = $('#in-pub-t')?.value ?? state.capa.texto; ponerFotos(fs); }
   if (ev.target.id === 'in-medio') { const fs = ev.target.files, sub = state.amigos.subida; if (sub && !sub.ejercicio && fs?.length > 1) subirVarios(sub.post, fs); else subirMedio(fs?.[0]); }
   if (ev.target.dataset.fotos) fotosDeSesion(ev.target.dataset.fotos, [...ev.target.files]);
   if (ev.target.id === 'in-nombre-ses') {

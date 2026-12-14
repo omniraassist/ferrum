@@ -142,16 +142,18 @@ function datosPegatina() {
 function abrirNuevaHist() {
   if (HI.falta) { toast('Aún no está activado', 'Falta un paso en Supabase'); return; }
   const p = datosPegatina();
-  state.capa = {tipo: 'hist-nueva', peg: !!p?.hoy, datos: p}; pintarCapa();
+  state.capa = {tipo: 'hist-nueva', peg: !!p?.hoy, datos: p, sinCam: !navigator.mediaDevices?.getUserMedia}; pintarCapa();
+  if (!state.capa.sinCam) encenderCam();
 }
 function capaHistNueva(c) {
   const p = c.datos, elegir = (id, t, ic, extra = '') => `<label class="cp-b${id === 'in-hist-cam' ? ' cam' : ''}">${ic}<span>${t}</span><input id="${id}" class="fileinp" type="file" accept="image/*,video/*" ${extra}></label>`;
+  if (!c.url && !c.sinCam) return pantallaCam(c);
   const media = c.url ? (c.video ? `<video src="${c.url}" muted playsinline autoplay loop></video>` : `<img src="${c.url}" alt="Tu historia">`)
     : `<div class="hn-vacio"><span class="cp-marca">${marcaSvg(19)}</span><div class="cp-cta"><b>Tu día,<br>en una<br>historia.</b><span>Una foto o un vídeo que dura 24 horas. Con tu entreno encima, si quieres.</span><div class="cp-bs">${elegir('in-hist', 'Galería', ICON_GALERIA)}${elegir('in-hist-cam', 'Cámara', ICON_CAM_B, 'capture="environment"')}</div></div></div>`;
   return `<div class="hn"><header class="hn-h"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Tu historia</b><button class="claro" data-accion="hist-subir" ${c.url && !c.enviando ? '' : 'disabled'}>${c.enviando ? 'Subiendo…' : 'Compartir'}</button></header>
     <div class="hn-v">${media}${c.url && c.peg && p ? pegatinaHtml(p, 'en-hist') : ''}</div>
     ${c.url ? `<div class="hn-op">${p ? `<button class="hn-t" role="switch" aria-checked="${!!c.peg}" data-accion="hist-peg"><span><b>Pegatina del entreno</b><small>${esc(p.t)}${p.hoy ? ', hoy' : ''}</small></span><i class="interr${c.peg ? ' on' : ''}"></i></button>` : ''}
-      <label class="hn-c">Cambiar<input id="in-hist" class="fileinp" type="file" accept="image/*,video/*"></label></div>` : ''}</div>`;
+      ${c.sinCam ? '<label class="hn-c">Cambiar<input id="in-hist" class="fileinp" type="file" accept="image/*,video/*"></label>' : '<button class="hn-c" data-accion="hist-repetir">Repetir</button>'}</div>` : ''}</div>`;
 }
 function ponerHist(f) {
   const c = state.capa; if (c?.tipo !== 'hist-nueva' || !f || !/^(image|video)\//.test(f.type)) return;
@@ -189,6 +191,8 @@ function accionHist(acc, b) {
     case 'hist-perfil': state.capa = null; pintarCapa(); abrirPerfil(b.dataset.u); break;
     case 'hist-peg': state.capa.peg = !state.capa.peg; pintarCapa(); break;
     case 'hist-subir': subirHist(); break;
+    case 'hist-repetir': { const c = state.capa; if (c.url) URL.revokeObjectURL(c.url); c.url = ''; c.f = null; pintarCapa(); encenderCam(); break; }
+    case 'hist-girar': CAM.cara = CAM.cara === 'user' ? 'environment' : 'user'; encenderCam(); break;
     default: return false;
   }
   return true;
@@ -196,3 +200,74 @@ function accionHist(acc, b) {
 const ICON_OJO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICON_SON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const ICON_MUDO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+
+
+/* ---------- cámara propia para las historias, como en Instagram: toca para foto, mantén para vídeo ---------- */
+/* la cámara está viva en la historia nueva (hasta hacer la foto) y al publicar un entreno cuando se pide */
+const camActiva = c => !!c && ((c.tipo === 'hist-nueva' && !c.url && !c.sinCam) || (c.tipo === 'publicar' && c.cam));
+const hayCam = () => !!navigator.mediaDevices?.getUserMedia;
+function capturado(f) {
+  const c = state.capa; if (!c) return;
+  if (c.tipo === 'publicar') { c.cam = false; pintarCapa(); ponerFotos([f]); return; }
+  ponerHist(f);
+}
+const CAM = {stream: null, cara: 'environment', rec: null, trozos: [], t0: 0, raf: 0, espera: 0};
+const ICON_GIRAR = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>';
+function pantallaCam(c) {
+  const pub = c.tipo === 'publicar', p = pub ? null : c.datos, grabando = !!CAM.rec;
+  return `<div class="hn hn-cam${grabando ? ' rec' : ''}"><div class="hn-v"><video id="hn-cam" class="${CAM.cara === 'user' ? 'espejo' : ''}" playsinline muted autoplay></video>
+      ${c.camError ? `<div class="hn-err"><b>No hay acceso a la cámara</b><span>Actívala en Ajustes del iPhone › gymclub, o sube una foto de tu galería.</span></div>` : ''}
+      <header class="hn-ch"><button class="hn-r" data-accion="${pub ? 'pub-cam-x' : 'cerrar-capa'}" aria-label="Cerrar">${ICON_X}</button>${p && !pub ? `<button class="hn-pc${c.peg ? ' on' : ''}" data-accion="hist-peg" aria-pressed="${!!c.peg}">${c.peg ? 'Con tu entreno' : 'Sin entreno'}</button>` : '<span></span>'}</header>
+      ${c.peg && p ? pegatinaHtml(p, 'en-hist') : ''}
+      <span class="hn-ayuda">${grabando ? '<i></i>Grabando' : 'Toca para foto · mantén para vídeo'}</span></div>
+    <div class="hn-bar"><label class="hn-gal" aria-label="Elegir de la galería">${ICON_GALERIA}<input id="${pub ? 'in-pub' : 'in-hist'}" class="fileinp" type="file" accept="image/*,video/*"${pub ? ' multiple' : ''}></label>
+      <button class="hn-disp" id="hn-disp" aria-label="Toca para hacer una foto, mantén para grabar"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="hn-aro" cx="50" cy="50" r="46"/><circle class="hn-prog" cx="50" cy="50" r="46" pathLength="100"/></svg><i></i></button>
+      <button class="hn-gira" data-accion="hist-girar" aria-label="Girar la cámara">${ICON_GIRAR}</button></div></div>`;
+}
+async function encenderCam() {
+  apagarCam();
+  const c = state.capa; if (!camActiva(c)) return;
+  const v = {facingMode: CAM.cara, width: {ideal: 1080}, height: {ideal: 1920}};
+  try { CAM.stream = await navigator.mediaDevices.getUserMedia({video: v, audio: true}).catch(() => navigator.mediaDevices.getUserMedia({video: v})); c.camError = false; }
+  catch { c.camError = true; pintarCapa(); return; }
+  if (state.capa !== c || !camActiva(c)) { apagarCam(); return; }
+  pintarCapa();
+}
+function enlazarCam() { const v = $('#hn-cam'); if (v && CAM.stream && v.srcObject !== CAM.stream) { v.srcObject = CAM.stream; v.play().catch(() => {}); } }
+function apagarCam() { if (CAM.rec) { try { CAM.rec.onstop = null; CAM.rec.stop(); } catch {} CAM.rec = null; } cancelAnimationFrame(CAM.raf); CAM.stream?.getTracks().forEach(t => t.stop()); CAM.stream = null; }
+function hacerFoto() {
+  const v = $('#hn-cam'); if (!v?.videoWidth) return;
+  const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight;
+  const x = cv.getContext('2d'); if (CAM.cara === 'user') { x.translate(cv.width, 0); x.scale(-1, 1); } x.drawImage(v, 0, 0);
+  $('.hn-v')?.classList.add('flash'); navigator.vibrate?.(10);
+  cv.toBlob(b => { if (!b) return; apagarCam(); capturado(new File([b], `foto-${Date.now()}.jpg`, {type: 'image/jpeg'})); }, 'image/jpeg', .9);
+}
+function empezarVideo() {
+  if (!CAM.stream || !window.MediaRecorder) return hacerFoto();
+  const tipo = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+  try { CAM.rec = new MediaRecorder(CAM.stream, tipo ? {mimeType: tipo} : {}); } catch { return hacerFoto(); }
+  CAM.trozos = []; CAM.rec.ondataavailable = e => { if (e.data.size) CAM.trozos.push(e.data); };
+  CAM.rec.onstop = () => {
+    const t = (CAM.rec?.mimeType || tipo || 'video/mp4').split(';')[0], b = new Blob(CAM.trozos, {type: t}); CAM.rec = null; apagarCam();
+    if (b.size) capturado(new File([b], `video-${Date.now()}.${t.includes('webm') ? 'webm' : 'mp4'}`, {type: t}));
+  };
+  CAM.rec.start(250); CAM.t0 = performance.now(); navigator.vibrate?.(15);
+  $('.hn-cam')?.classList.add('rec'); const ay = $('.hn-ayuda'); if (ay) ay.innerHTML = '<i></i>Grabando';
+  const paso = now => { const f = Math.min(1, (now - CAM.t0) / (VIDEO_MAX * 1000)); $('.hn-prog')?.style.setProperty('stroke-dashoffset', String(100 - f * 100)); if (f >= 1) return pararVideo(); CAM.raf = requestAnimationFrame(paso); };
+  CAM.raf = requestAnimationFrame(paso);
+}
+function pararVideo() { cancelAnimationFrame(CAM.raf); if (CAM.rec?.state === 'recording') CAM.rec.stop(); }
+/* el disparador: un toque corto hace foto; si lo mantienes más de un cuarto de segundo, graba hasta que sueltas */
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#hn-disp') || !CAM.stream) return;
+  e.preventDefault(); clearTimeout(CAM.espera);
+  CAM.espera = setTimeout(() => { CAM.espera = 0; empezarVideo(); }, 260);
+});
+const soltarDisp = e => {
+  if (!e.target.closest?.('#hn-disp') && !CAM.rec && !CAM.espera) return;
+  if (CAM.espera) { clearTimeout(CAM.espera); CAM.espera = 0; if (e.type === 'pointerup' && e.target.closest?.('#hn-disp')) hacerFoto(); return; }
+  if (CAM.rec) pararVideo();
+};
+document.addEventListener('pointerup', soltarDisp); document.addEventListener('pointercancel', soltarDisp);
+document.addEventListener('contextmenu', e => { if (e.target.closest('#hn-disp')) e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) apagarCam(); else if (camActiva(state.capa)) encenderCam(); });

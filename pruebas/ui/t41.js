@@ -6,6 +6,7 @@ await p.evaluate(id=>{state.capa={tipo:'menu',id};pintarCapa()},id);await p.wait
 await p.click('text=Editar publicación');await p.waitForTimeout(600);await Promise.resolve();
 console.log('items',await p.evaluate(()=>itemsPub(state.capa).length));
 await p.click('[data-accion="pub-quitar"]');await p.waitForTimeout(200);
+await p.click('[data-accion="pub-cam"]');await p.waitForTimeout(400);
 await p.setInputFiles('#in-pub',[require('path').join(__dirname,'..','..','fotos')+'/sala.jpg']);await p.waitForTimeout(400);
 await p.fill('#in-pub-t','Hoy tocaba espalda y ha salido redonda');await Promise.resolve();
 await p.click('[data-accion="publicar-ya"]');await p.waitForTimeout(2500);

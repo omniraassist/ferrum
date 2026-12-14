@@ -248,13 +248,13 @@ function capaPublicar(c) {
   const vista = n ? `<div class="cp-tira" id="cp-tira">${it.map((x, i) => `<div class="cp-s">${medio(x, i)}</div>`).join('')}</div>
       <span class="cp-asi">Así se verá</span>${n > 1 ? `<span class="cp-cuenta num" id="cp-cuenta">${sel + 1}/${n}</span>` : ''}${resumen}`
     : `<div class="cp-vacio"><span class="cp-marca">${marcaSvg(19)}</span><div class="cp-cta"><b>Tu entreno,<br>en foto.</b><span>Hasta ${PUB_MAX} fotos o vídeos. Se verán en carrusel, con tu resumen encima.</span>
-      <div class="cp-bs">${elegir('in-pub', 'Galería', 'multiple')}${elegir('in-pub-cam', 'Cámara', 'capture="environment"')}</div></div>${resumen}</div>`;
+      <div class="cp-bs">${elegir('in-pub', 'Galería', 'multiple')}${hayCam() ? `<button class="cp-b cam" data-accion="pub-cam">${ICON_CAM_B}<span>Cámara</span></button>` : elegir('in-pub-cam', 'Cámara', 'capture="environment"')}</div></div>${resumen}</div>`;
   const accSel = i => `${!editar && i ? `<button class="mini" data-accion="pub-portada">Hacer portada</button>` : !editar && n > 1 ? '<span class="cp-port">Portada</span>' : ''}<button class="mini" data-accion="pub-quitar" data-i="${i}">Quitar</button>`;
   return `<div class="pub cp"><header class="bv"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>${editar ? 'Editar publicación' : 'Nueva publicación'}</b><button class="negro" data-accion="publicar-ya" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Guardando…' : editar || c.privada ? 'Guardar' : 'Publicar'}</button></header>
     <div class="cp-v">${vista}</div>
     ${n > 1 ? `<div class="cp-pts" id="cp-pts" aria-hidden="true">${it.map((_, i) => `<i class="${i === sel ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     ${n ? `<div class="cp-mini" role="list" aria-label="Fotos del carrusel">${it.map((x, i) => `<button class="cp-m${i === sel ? ' on' : ''}" data-accion="pub-sel" data-i="${i}" aria-label="${x.video ? 'Vídeo' : 'Foto'} ${i + 1}" aria-current="${i === sel}">${medio(x, i, true)}<span class="num">${i + 1}</span></button>`).join('')}
-        ${n < PUB_MAX ? `<label class="cp-m cp-mas" aria-label="Añadir más">${ICON_MAS}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>` : ''}</div>
+        ${n < PUB_MAX ? (hayCam() ? `<button class="cp-m cp-mas" data-accion="pub-cam" aria-label="Añadir más">${ICON_MAS}</button>` : `<label class="cp-m cp-mas" aria-label="Añadir más">${ICON_MAS}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>`) : ''}</div>
       <div class="cp-acc"><span class="num">${n} de ${PUB_MAX}${editar && n > nEx ? ` · ${n - nEx} ${n - nEx === 1 ? 'nueva' : 'nuevas'}` : ''}</span><span>${accSel(sel)}</span></div>` : ''}
     <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${!editar && state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${editar ? '' : desplegable(c.ses, !!c.privada)}</div>`;
 }

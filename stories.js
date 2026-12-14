@@ -192,6 +192,7 @@ async function pintarStory() {
   if (state.capa !== c || c.turno !== turno) return;
   if (c.url) URL.revokeObjectURL(c.url);
   c.blob = b; c.url = URL.createObjectURL(b); c.conFondo = !!fondo; c.listo = true; pintarCapa();
+  c.jpg = null; if (fondo) createImageBitmap(b).then(bm => { const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; cv.getContext('2d').drawImage(bm, 0, 0); cv.toBlob(j => { if (state.capa === c) c.jpg = j; }, 'image/jpeg', .92); }).catch(() => {});
 }
 function capaStory(c) {
   const propio = c.fondo && c.fondo !== 'reticula' && !FONDOS.some(f => f[0] === c.fondo), copia = !c.fondo && navigator.clipboard?.write && window.ClipboardItem, dis = c.listo ? '' : 'disabled';
@@ -200,16 +201,51 @@ function capaStory(c) {
     <div class="st-t">${PLANTILLAS.filter(p => !(c.d.res && p.id === 'ticket')).map(p => `<button data-accion="st-tpl" data-t="${p.id}" aria-pressed="${p.id === c.tpl}">${p.n}</button>`).join('')}</div>
     <div class="st-c"><button class="nada" data-accion="st-fondo" data-c="" aria-pressed="${!c.fondo}" aria-label="Sin fondo"></button>${FONDOS.map(([h, n]) => `<button data-accion="st-fondo" data-c="${h}" class="${h === 'reticula' ? 'ret' : ''}" style="${h === 'reticula' ? '' : `background:${h}`}" aria-pressed="${c.fondo === h}" aria-label="Fondo ${n}"></button>`).join('')}<label class="rueda-c${propio ? ' on' : ''}"${propio ? ` style="background:${c.fondo}"` : ''}><input id="in-fondo" type="color" value="${propio ? c.fondo : '#0A0A0A'}" aria-label="Elegir otro color"></label></div>
     <p class="st-nota">${c.fondo ? 'Con fondo de color, a tamaño de story.' : `Sin fondo. Cópiala y pégala encima de tu foto en Instagram.${c.tpl === 'ticket' ? '' : ` <button data-accion="st-letras">Letras en ${c.letras === 'negro' ? 'blanco' : 'negro'}</button>`}`}</p>
-    <div class="st-b"><button class="apuntar" data-accion="${copia ? 'st-copiar' : 'st-compartir'}" ${dis}>${copia ? 'Copiar' : c.fondo ? 'Compartir en stories' : 'Guardar PNG'}</button>${copia ? `<button class="ghost" data-accion="st-compartir" ${dis}>Guardar PNG</button>` : ''}</div></div>`;
+    <div class="st-dest" role="group" aria-label="Dónde la subes">
+      ${destino('st-ig', 'ig', 'Instagram', 'Stories', dis)}${destino('st-wa', 'wa', 'WhatsApp', 'Estado o chat', dis)}${destino('st-guardar', 'baja', 'Guardar', 'En Fotos', dis)}${copia ? destino('st-copiar', 'copia', 'Copiar', 'Para pegar', dis) : ''}${destino('st-compartir', 'mas', 'Más', 'Otras apps', dis)}</div></div>`;
 }
-async function compartirStory() {
-  const c = state.capa, file = new File([c.blob], `gymclub-${c.tpl}-${hoy}.png`, {type: 'image/png'});
-  try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file]}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+/* destinos propios, con el estilo de la app, en lugar de ir directos al menú de compartir del móvil */
+const ICON_DEST = {
+  ig: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".9" fill="currentColor" stroke="none"/>',
+  wa: '<path d="M4.5 19.5l1.2-3.6A7.8 7.8 0 1 1 8.6 18.6z"/><path d="M9.3 9.2c.3 2.3 2.3 4.4 4.7 4.9l1-1.1 1.8.8-.5 1.6c-3.9.4-7.6-3.3-7.3-7.2l1.6-.5.8 1.8z" fill="currentColor" stroke="none"/>',
+  baja: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+  copia: '<rect x="8" y="8" width="11" height="12" rx="2.5"/><path d="M5 15.5V6.5A2.5 2.5 0 0 1 7.5 4H14"/>',
+  mas: '<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
+};
+const destino = (acc, ic, t, sub, dis) => `<button class="dest dest-${ic}" data-accion="${acc}" ${dis}><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_DEST[ic]}</svg></i><b>${t}</b><small>${sub}</small></button>`;
+/* el archivo con nombre de verdad; con fondo va en JPG, que el móvil enseña en miniatura al compartir */
+function archivoStory(c) {
+  const jpg = c.conFondo && c.jpg, n = `Mi entreno en gymclub ${fechaCorta(hoy)}`.replace(/\s+/g, ' ');
+  return new File([jpg || c.blob], `${n}.${jpg ? 'jpg' : 'png'}`, {type: jpg ? 'image/jpeg' : 'image/png'});
+}
+async function compartirStory(extra = {}) {
+  const c = state.capa, file = archivoStory(c);
+  try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: 'Mi entreno en gymclub', ...extra}); return true; } } catch (e) { if (e.name === 'AbortError') return true; }
   const a = document.createElement('a'); a.href = c.url; a.download = file.name; a.click();
-  toast('Imagen guardada', 'Súbela desde Instagram');
+  toast('Imagen guardada', 'Búscala en tus descargas'); return false;
 }
-function copiarStory() {
-  navigator.clipboard.write([new ClipboardItem({'image/png': state.capa.blob})]).then(() => toast('Copiada', 'Pégala en tu story'), () => compartirStory());
+function copiarStory(silencio) {
+  return navigator.clipboard.write([new ClipboardItem({'image/png': state.capa.blob})]).then(() => { if (!silencio) toast('Copiada', 'Pégala en tu story o en un chat'); return true; }, () => false);
+}
+/* Instagram: sin fondo, se copia y se abre la cámara de stories para pegarla encima de tu foto; con fondo, va entera como story */
+async function storyInstagram() {
+  const c = state.capa, puedeCopiar = navigator.clipboard?.write && window.ClipboardItem;
+  if (!c.conFondo && puedeCopiar && await copiarStory(true)) {
+    toast('Copiada para Instagram', 'Haz o elige tu foto y toca «Pegar» o mantén pulsado para pegarla');
+    setTimeout(() => { location.href = 'instagram://story-camera'; }, 700);
+    return;
+  }
+  await compartirStory();
+}
+async function storyWhatsapp() {
+  const c = state.capa;
+  if (!await compartirStory({text: c.d?.titulo ? `${c.d.titulo} · gymclub` : 'Mi entreno en gymclub'})) toast('Imagen guardada', 'Envíala desde WhatsApp');
+}
+async function guardarStory() {
+  const c = state.capa, file = archivoStory(c);
+  /* en el iPhone, «Guardar imagen» está en la hoja del sistema: se abre ya con el archivo listo */
+  try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file]}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = c.url; a.download = file.name; a.click(); toast('Imagen guardada', 'Está en tus descargas');
 }
 const abrirResumen = tipo => abrirStory(datosResumen(tipo), state.capa?.tpl || 'bloque');
 function compartirSesion(id) { const s = state.sesiones.find(x => x.id === id); if (s) abrirStory(datosStory(s)); }
