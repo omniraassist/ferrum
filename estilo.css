@@ -1742,3 +1742,26 @@ button.frow{width:100%;text-align:left}
 .rk-seg{display:flex;gap:2px}
 .rk-seg button{min-height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
 .rk-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+/* perfil de marca (3.3): banda Brasa a todo lo ancho, foto centrada encima y todo centrado */
+.pf3-banda{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:calc(-8px - env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(18px,calc((100vw - 560px) / 2 + 18px)) 0;height:calc(150px + env(safe-area-inset-top,0px));background:var(--brasa);color:#fff;overflow:hidden}
+.pf3-bar{margin:0;padding-top:6px}
+.pf3-bar b{color:#fff}
+.pf3-bar .ib,.pf3-bar .bv-b{background:rgba(255,255,255,.18)!important;color:#fff}
+.pf3-marca{position:absolute;right:max(20px,calc((100vw - 560px) / 2 + 20px));bottom:10px;font-size:24px;font-weight:600;letter-spacing:-.05em;line-height:1;color:#fff;opacity:.3;pointer-events:none}
+.pf3{padding-top:0;text-align:center;display:flex;flex-direction:column;align-items:center}
+.pf3-av{margin-top:-50px;position:relative;z-index:1}
+.pf3-av .ig-avb{display:block;border-radius:50%;box-shadow:0 0 0 4px var(--bg)}
+.pf3-av .ava{width:96px;height:96px;font-size:36px}
+.pf3 .ig-nom{margin-top:10px;font-size:20px;font-weight:600;letter-spacing:-.03em}
+.pf3-cat{display:inline-flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--brasa)}
+.pf3-cat i{width:7px;height:7px;border-radius:50%;background:var(--brasa)}
+.pf3 .ig-bio{text-align:center}
+.pf3 .ig-gym,.pf3 .ig-mut,.pf3 .ley{justify-content:center}
+.pf3-n{width:100%;margin-top:14px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);gap:0}
+.pf3-n .ig-c{justify-items:center;text-align:center;min-height:46px}
+.pf3-n .ig-c + .ig-c{border-left:1px solid var(--line)}
+.pf3-n .ig-c b{font-size:20px;font-weight:600;letter-spacing:-.03em}
+.pf3-n .ig-c small{font-size:12.5px;color:var(--muted)}
+.pf3 .ig-acc{width:100%;margin-top:14px}
+.pf3 .pf3-p{background:var(--ink);color:var(--on-acento)}
+html[data-tema="oscuro"] .pf3 .pf3-p{background:var(--ink);color:#111}

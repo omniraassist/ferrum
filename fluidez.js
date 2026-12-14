@@ -4,10 +4,13 @@ const suave = () => !quieto.matches;
 /* cabecera compacta: aparece al bajar con el título de la pantalla */
 let cabT = 0;
 function cabecera() {
-  const c = $('#cabeza'), t = $('#main .tit, #main .bv b, #main .hero h1, #main .det h1, #main .pfh h1');
+  const c = $('#cabeza'), t = $('#main .tit, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1');
   /* aparece justo cuando el título se esconde bajo ella, a la vez que se pegan las pestañas: sin tramos intermedios */
   const tope = 44 + ($('#sonda')?.offsetHeight || 0), ver = t && t.textContent.trim() && !$('.bien') && t.getBoundingClientRect().bottom < tope;
   c.classList.toggle('on', !!ver);
+  /* con la banda naranja del perfil a la vista, la barra de la hora del iPhone también en naranja */
+  const banda = $('#main .pf3-banda'), naranja = banda && banda.getBoundingClientRect().bottom > 20 && !state.capa, m = document.querySelector('meta[name="theme-color"]');
+  if (m) { const v = naranja ? '#FF4D2E' : document.documentElement.dataset.tema === 'oscuro' ? '#0F0F0E' : '#F2F1EC'; if (m.content !== v) m.content = v; }
   if (ver && c.textContent !== t.textContent.trim()) c.textContent = t.textContent.trim();
 }
 addEventListener('scroll', () => { if (!cabT) cabT = requestAnimationFrame(() => { cabT = 0; cabecera(); masFeed(); }); }, {passive: true});
