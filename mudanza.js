@@ -5,7 +5,7 @@
 const NUEVA = 'https://gymclub-bez.pages.dev/';
 const VIEJA = location.hostname.endsWith('github.io');
 
-(async function recogerTraslado() {
+addEventListener('DOMContentLoaded', async function recogerTraslado() {
   const m = location.hash.match(/traslado=([^&]+)/);
   if (VIEJA || !m) return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -18,9 +18,9 @@ const VIEJA = location.hostname.endsWith('github.io');
     ls.set('fr_privacidad', PRIVACIDAD);
     location.reload();
   } catch { toast('No se ha podido traer tu sesión', 'Entra con tu email y tu contraseña'); }
-})();
+});
 
-(function avisoMudanza() {
+addEventListener('DOMContentLoaded', function avisoMudanza() {
   if (!VIEJA) return;
   /* quien llega por un enlace compartido o sin cuenta va directo a la nueva */
   if (!cuenta?.token) { location.replace(NUEVA + location.search); return; }
@@ -41,4 +41,4 @@ const VIEJA = location.hostname.endsWith('github.io');
     location.href = NUEVA + (r ? `#traslado=${encodeURIComponent(r)}` : '');
   };
   d.querySelector('#mud-luego').onclick = () => { ls.set('fr_mudanza_luego', Date.now() + 864e5); d.remove(); };
-})();
+});
