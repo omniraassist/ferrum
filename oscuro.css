@@ -1,0 +1,95 @@
+/* ---------- modo oscuro (generado a partir de los colores fijos; las variables cambian abajo) ---------- */
+html[data-tema="oscuro"]{color-scheme:dark;
+  --bg:#0F0F0E; --surface:#191918; --surface-2:#252523; --surface-3:#2E2E2B; --line:#2A2A28; --line-2:#343431;
+  --ink:#F2F1EC; --muted:#A3A19B; --faint:#7D7B75; --acento:#F2F1EC; --acento-soft:rgba(255,255,255,.08); --on-acento:#111111}
+html[data-tema="oscuro"] body{background:var(--bg);color:var(--ink)}
+html[data-tema="oscuro"] .medio video,html[data-tema="oscuro"] .medio img{background-color:#1C1C1B}
+html[data-tema="oscuro"] .rec-vis{background-color:#1C1C1B}
+html[data-tema="oscuro"] .toast{background-color:#1C1C1B}
+html[data-tema="oscuro"] .ava,html[data-tema="oscuro"] .ava.mas{background-color:#1C1C1B}
+html[data-tema="oscuro"] .claro{background-color:var(--surface);color:var(--ink)}
+html[data-tema="oscuro"] .post-m{background-color:#1C1C1B}
+html[data-tema="oscuro"] .mstory{background-color:#1C1C1B}
+html[data-tema="oscuro"] .ms-i{background-color:#1C1C1B}
+html[data-tema="oscuro"] .mstory i{background-color:var(--surface);color:var(--ink)}
+html[data-tema="oscuro"] .toca{background-color:#1C1C1B}
+html[data-tema="oscuro"] .pos{background-color:#1C1C1B}
+html[data-tema="oscuro"] .gym-hero .seguir{background-color:var(--surface);color:var(--ink)}
+html[data-tema="oscuro"] .nivel-g{background-color:#1C1C1B}
+html[data-tema="oscuro"] .nivel-g .barra i{background-color:var(--surface)}
+html[data-tema="oscuro"] .foto{background-color:#1C1C1B}
+html[data-tema="oscuro"] .sin-barra body::before{background-color:#1C1C1B}
+html[data-tema="oscuro"] .banda{background-color:#1C1C1B}
+html[data-tema="oscuro"] .reto-g{background-color:#1C1C1B}
+html[data-tema="oscuro"] .an-p .on{background-color:var(--surface)}
+html[data-tema="oscuro"] .tag,html[data-tema="oscuro"] .tag.soft{color:#111}
+html[data-tema="oscuro"] .apuntar.peligro,html[data-tema="oscuro"] .chip.danger.sure{color:#111}
+html[data-tema="oscuro"] .reto-g .barra i{background-color:var(--surface)}
+html[data-tema="oscuro"] .an-g .on{background-color:var(--surface)}
+html[data-tema="oscuro"] .ava[class*="mc"]::after{border:1.5px solid var(--line)}
+html[data-tema="oscuro"] #tirar{background-color:var(--surface);border:2.5px solid var(--line)}
+html[data-tema="oscuro"] .hoja::before{background-color:var(--surface-2)}
+html[data-tema="oscuro"] .comida-t{background-color:var(--surface)}
+html[data-tema="oscuro"] .ct-pie i{color:#111}
+html[data-tema="oscuro"] .dias-n [aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .metas-n label input{background-color:var(--surface)}
+html[data-tema="oscuro"] .lupa-velo{background-color:#1C1C1B}
+html[data-tema="oscuro"] .kpis > div{background-color:var(--surface)}
+html[data-tema="oscuro"] .ava,html[data-tema="oscuro"] .ava.mas{background-color:var(--surface-2)}
+html[data-tema="oscuro"] .ava[style*="background-image"]{background-color:var(--surface-2)}
+html[data-tema="oscuro"] .ava.mc2::after{border-color:var(--line)}
+html[data-tema="oscuro"] .ahora .ava.mas{background-color:var(--surface)}
+html[data-tema="oscuro"] .logger{background-color:var(--surface)}
+html[data-tema="oscuro"] .logger .step{background-color:var(--surface)}
+html[data-tema="oscuro"] .fp-mas{background-color:var(--surface)}
+html[data-tema="oscuro"] .fp-f b{color:#111}
+html[data-tema="oscuro"] .interr::after{background-color:var(--surface)}
+html[data-tema="oscuro"] .mini.neg{color:#111}
+html[data-tema="oscuro"] #cabeza,html[data-tema="oscuro"] .tabs{background-color:var(--surface)}
+html[data-tema="oscuro"] .pg-hoy{color:#111}
+html[data-tema="oscuro"] .pg-hoy .pg-barra i{background-color:var(--surface)}
+html[data-tema="oscuro"] .pg-hoy .apuntar{background-color:var(--surface)}
+html[data-tema="oscuro"] .pg-k span{background-color:var(--surface)}
+html[data-tema="oscuro"] .pg-sigo .pg-barra{background-color:var(--surface)}
+html[data-tema="oscuro"] .pg-dia .tag{color:#111}
+html[data-tema="oscuro"] .cp-vacio{color:#111}
+html[data-tema="oscuro"] .cp-b{background-color:var(--surface)}
+html[data-tema="oscuro"] .hc-mas{color:#111}
+html[data-tema="oscuro"] .peg{background-color:var(--surface)}
+html[data-tema="oscuro"] .hn{background-color:#1C1C1B}
+html[data-tema="oscuro"] .hn-h .claro{background-color:var(--surface)}
+html[data-tema="oscuro"] .hn-v{background-color:#1C1C1B}
+html[data-tema="oscuro"] .hn-vacio{background-color:#1C1C1B}
+html[data-tema="oscuro"] .hn .interr.on{background-color:var(--surface)}
+html[data-tema="oscuro"] .hn .interr.on::after{background-color:#1C1C1B}
+html[data-tema="oscuro"] .av-f.nuevo{background-color:var(--surface)}
+html[data-tema="oscuro"] .pcal-d.on{color:#111}
+html[data-tema="oscuro"] .av-f.nuevo{background-color:var(--surface-2)}
+html[data-tema="oscuro"] .apuntar,html[data-tema="oscuro"] .negro,html[data-tema="oscuro"] .seguir{color:#111}
+html[data-tema="oscuro"] .gchip[aria-pressed="true"],html[data-tema="oscuro"] .mini[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .dias button[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .step-row button:last-child{color:#111}
+html[data-tema="oscuro"] .seg button[aria-pressed="true"],html[data-tema="oscuro"] .rango button[aria-pressed="true"],html[data-tema="oscuro"] .chips3 button[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .toca,html[data-tema="oscuro"] .pg-hoy,html[data-tema="oscuro"] .sem-hoy{color:#111}
+html[data-tema="oscuro"] .sem-d .on{color:#111}
+html[data-tema="oscuro"] .tab[aria-pressed="true"] svg{color:#111}
+html[data-tema="oscuro"] .lg-n{color:#111}
+html[data-tema="oscuro"] .b2-pila .ava:nth-child(2){color:#111}
+html[data-tema="oscuro"] .ej-r button[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .jt .mini{color:#111}
+html[data-tema="oscuro"] .mes-b .claro{background-color:var(--surface)}
+html[data-tema="oscuro"] .vacio-sigo{color:#111}
+html[data-tema="oscuro"] .toca{color:#111}
+html[data-tema="oscuro"] .subtabs button[aria-pressed="true"]{color:#111}
+/* retoques a mano */
+html[data-tema="oscuro"] .toca{background:#1C1C1B;color:#fff;border:1px solid var(--line)}
+html[data-tema="oscuro"] .toca b{color:#fff}
+html[data-tema="oscuro"] .prop{background:rgba(255,77,46,.14);color:var(--ink)}
+html[data-tema="oscuro"] .tile[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--ink)}
+html[data-tema="oscuro"] .tile[aria-pressed="true"] small{color:rgba(17,17,17,.62)}
+html[data-tema="oscuro"] .area{color:var(--ink)}
+html[data-tema="oscuro"] .cm-a{background:rgba(255,77,46,.18)}
+html[data-tema="oscuro"] .subtabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#111}
+html[data-tema="oscuro"] .pos{background:#1C1C1B;border:1px solid var(--line)}
+html[data-tema="oscuro"] .tema-s button[aria-pressed="true"]{background:var(--surface-3)}
+html[data-tema="oscuro"] .post-m img,html[data-tema="oscuro"] .foto img{filter:none}

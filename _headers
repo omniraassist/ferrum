@@ -11,5 +11,7 @@
   Cache-Control: no-cache
 /estilo.css
   Cache-Control: no-cache
+/oscuro.css
+  Cache-Control: no-cache
 /pruebas/*
   X-Robots-Tag: noindex

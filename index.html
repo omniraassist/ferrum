@@ -6,6 +6,9 @@
 <title>gymclub</title>
 <meta name="description" content="Entrena con tu gente.">
 <meta name="theme-color" content="#F2F1EC">
+<script>/* tema antes de pintar: claro, oscuro o el del móvil */
+function aplicarTema(){var t='claro';try{t=JSON.parse(localStorage.getItem('fr_tema')||'"claro"')}catch(e){}var o=t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.tema=o?'oscuro':'claro';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=o?'#0F0F0E':'#F2F1EC'}
+aplicarTema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',aplicarTema);</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -615,6 +618,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 .fin-duelo.gana{color:var(--acento)}
 </style>
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="oscuro.css">
 </head>
 <body>
 <div id="arranque" aria-hidden="true"><b>gym<br>club</b></div>
@@ -1103,7 +1107,7 @@ function menuEjercicio(e, g, ses) {
         ${fichaDe(e.nombre) ? `<button class="chip" data-accion="ver-ficha" data-n="${esc(e.nombre)}">Cómo se hace</button>` : ''}<button class="chip" data-accion="cambiar">Cambiar ejercicio</button>
         <button class="chip" data-accion="ver-ej" data-clave="${esc(e.clave)}">Ver progreso</button>
         <button class="chip" data-accion="superserie">${e.ss ? 'Quitar superserie' : 'Superserie con el anterior'}</button>
-        <button class="chip danger${state.borrar === e.clave ? ' sure' : ''}" data-accion="quitar">${state.borrar === e.clave ? '¿Seguro? Toca otra vez' : 'Quitar del entreno'}</button>
+        <button class="chip danger${state.borrar === e.clave ? ' sure' : ''}" data-accion="quitar">Quitar del entreno</button>
       </div>
       <div><span class="label" style="display:block;margin-bottom:8px">Grupo muscular</span>
       <div class="gchips">${[...ses.grupos, ...GRUPOS.map(x => x.id).filter(id => !ses.grupos.includes(id))].map(id => `<button class="gchip sm" data-accion="set-grupo" data-g="${id}" aria-pressed="${g === id}">${GRUPO[id]?.n || id}</button>`).join('')}</div></div>
@@ -1206,6 +1210,7 @@ function pintarCapa() {
   if (c.tipo === 'cal-dia') { el.innerHTML = capaCalDia(c); return; }
   if (c.tipo === 'solic') { el.innerHTML = capaSolicitudes(); return; }
   if (c.tipo === 'metricas') { el.innerHTML = capaMetricas(c); return; }
+  if (c.tipo === 'buscar') { el.innerHTML = capaBuscar(c); return; }
   if (c.tipo === 'salud') { el.innerHTML = capaSalud(c); return; }
   if (c.tipo === 'coms') { el.innerHTML = capaComentarios(c); return; }
   if (c.tipo === 'avisos-conf') { el.innerHTML = capaAvisosConf(c); return; }
@@ -1797,7 +1802,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 127;
+const VERSION = 128;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3320,10 +3325,18 @@ async function comprobarGoogle() {
 /* ---------- toast ---------- */
 let toastT = null;
 function toast(titulo, texto) {
-  const el = $('#toast');
+  const el = $('#toast'); deshacerFn = null; el.classList.remove('con-d');
   el.innerHTML = `<div class="label">${esc(titulo)}</div><b>${esc(texto)}</b>`;
   el.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3200);
+}
+/* aviso con «Deshacer» durante 5 segundos: borrar no pide confirmación, se puede volver atrás */
+let deshacerFn = null;
+function toastDeshacer(texto, fn) {
+  const el = $('#toast');
+  el.innerHTML = `<b>${esc(texto)}</b><button class="t-desh" data-accion="deshacer">Deshacer</button>`;
+  el.classList.add('show', 'con-d'); deshacerFn = fn;
+  clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('show'); deshacerFn = null; }, 5000);
 }
 
 /* ---------- acciones ---------- */
@@ -3512,17 +3525,23 @@ document.addEventListener('click', ev => {
       const e = ses.ejercicios.find(x => x.clave === clave);
       e.grupo = b.dataset.g; guardarSesion(ses); render(true); break;
     }
-    case 'quitar':
-      if (state.borrar !== clave) { state.borrar = clave; render(true); return; }
-      ses.ejercicios = ses.ejercicios.filter(x => x.clave !== clave);
+    case 'quitar': {
+      const i = ses.ejercicios.findIndex(x => x.clave === clave), quitado = ses.ejercicios[i]; if (!quitado) break;
+      ses.ejercicios.splice(i, 1);
       state.borrar = state.menu = state.activo = null;
-      guardarSesion(ses); render(true); break;
+      guardarSesion(ses); render(true);
+      toastDeshacer(`${quitado.nombre} quitado`, () => { const s2 = sesion(); if (!s2 || s2.id !== ses.id) return; s2.ejercicios.splice(i, 0, quitado); state.activo = quitado.clave; guardarSesion(s2); render(true); });
+      break;
+    }
+    case 'deshacer': { const f = deshacerFn; deshacerFn = null; clearTimeout(toastT); $('#toast').classList.remove('show'); f?.(); break; }
     case 'set': { const sel = `${clave}:${b.dataset.k}`; state.setSel = state.setSel === sel ? null : sel; render(true); break; }
     case 'borrar-set': {
       ev.stopPropagation();
-      ses.ejercicios.find(x => x.clave === clave).sets.splice(+b.dataset.k, 1);
+      const e = ses.ejercicios.find(x => x.clave === clave), k = +b.dataset.k, [quitada] = e.sets.splice(k, 1);
       state.setSel = null; state.hint = null;
-      guardarSesion(ses); render(true); break;
+      guardarSesion(ses); render(true);
+      if (quitada) toastDeshacer(`Serie ${k + 1} borrada`, () => { const s2 = sesion(), e2 = s2?.ejercicios.find(x => x.clave === clave); if (!e2) return; e2.sets.splice(k, 0, quitada); guardarSesion(s2); render(true); });
+      break;
     }
     case 'paso': {
       const inp = state.inputs[clave];
@@ -3712,7 +3731,7 @@ document.addEventListener('click', ev => {
     case 'ir-yo':
       state.vista = 'records'; state.recTab = {hist: 'historial', prog: 'objetivos'}[b.dataset.t] || 'resumen'; state.detalle = state.histSel = null;
       render(true); scrollTo(0, 0); break;
-    case 'pestana-explorar': state.vista = 'explorar'; state.amigos.pestana = 'gente'; render(true); scrollTo(0, 0); break;
+    case 'pestana-explorar': abrirBuscar(); break;
     case 'nueva-rutina': state.vista = 'entreno'; state.rutEdit = {id: '', nombre: '', dias: [], ejercicios: []}; render(true); scrollTo(0, 0); break;
     case 'otra-sesion': {
       const s = sesion(); state.vista = 'entreno'; state.inicio = 'libre';
@@ -3874,6 +3893,7 @@ document.addEventListener('click', ev => {
     case 'fuerza-com': fuerzaCom(b.dataset.id, b.dataset.c); break;
     case 'avisos-conf': abrirAvisosConf(); break;
     case 'aviso-tipo': cambiarAvisoTipo(b.dataset.k); break;
+    case 'tema': ls.set('fr_tema', b.dataset.t); aplicarTema(); ev(`tema_${b.dataset.t}`); render(); break;
     case 'pantalla': ls.set('fr_pantalla', ls.get('fr_pantalla', 1) ? 0 : 1); render(); break;
     case 'usar-prop': { const inp = state.inputs[clave] ||= {}; inp.peso = b.dataset.p; inp.reps = b.dataset.r; const fp = $('#in-peso'), fr = $('#in-reps'); if (fp) fp.value = String(b.dataset.p).replace('.', ','); if (fr) fr.value = b.dataset.r; b.classList.add('ok'); break; }
     case 'repetir-serie': { const e = ses?.ejercicios.find(x => x.clave === clave), u = e?.sets.at(-1), f = b.closest('form'); if (!u || !f) break; f.peso.value = String(u.peso).replace('.', ','); f.reps.value = u.reps; const inp = state.inputs[clave] ||= {}; inp.peso = String(u.peso); inp.reps = String(u.reps); if (u.tipo) inp.tipo = u.tipo; apuntar(f); break; }

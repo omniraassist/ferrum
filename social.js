@@ -70,7 +70,7 @@ function mejoresSemana() {
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
   const fechaHoy = (f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/,/g, ''));
-  let h = `<header class="cab ini"><div><span class="label">${esc(fechaHoy)}</span><h1 class="tit">Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</h1></div><span class="cab-b"><button class="ib" data-vista="explorar" aria-label="Buscar gente">${ICON_SEARCH}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>
+  let h = `<header class="cab ini"><div><span class="label">${esc(fechaHoy)}</span><h1 class="tit">Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</h1></div><span class="cab-b"><button class="ib" data-accion="pestana-explorar" aria-label="Buscar">${ICON_SEARCH}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>
     ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   h += avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + tarjetaCuerpo() + tarjetaMes() + avisoAnio() + tiraHoy();
@@ -470,8 +470,8 @@ function graficaArea(ss, desde, dias) {
   let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
   for (let i = 1; i < n; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (x0 + x1) / 2; d += `C${m.toFixed(1)} ${y0.toFixed(1)} ${m.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
   const et = [0, .25, .5, .75, 1].map(f => { const q = parseISO(sumarDias(desde, Math.round(f * (dias - 1)))); return [4 + f * (W - 12), dias <= 100 ? fechaCorta(iso(q)) : q.toLocaleDateString('es-ES', {month: 'short'}).replace('.', ''), f]; });
-  return `<svg class="area" viewBox="0 0 ${W} ${H}" role="img" aria-label="Volumen a lo largo del periodo"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121212" stop-opacity=".22"/><stop offset="1" stop-color="#121212" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d}L${X(n - 1)} ${H - B}L${X(0)} ${H - B}Z" fill="url(#ga)"/><path d="${d}" fill="none" stroke="#121212" stroke-width="2" stroke-linecap="round"/><circle cx="${pts[n - 1][0]}" cy="${pts[n - 1][1]}" r="4" fill="#121212"/>
+  return `<svg class="area" viewBox="0 0 ${W} ${H}" role="img" aria-label="Volumen a lo largo del periodo"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d}L${X(n - 1)} ${H - B}L${X(0)} ${H - B}Z" fill="url(#ga)"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="${pts[n - 1][0]}" cy="${pts[n - 1][1]}" r="4" fill="currentColor"/>
     ${et.map(([x, s, f]) => `<text x="${x}" y="${H - 5}" text-anchor="${f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}">${s}</text>`).join('')}</svg>`;
 }
 function vistaObjetivos() {
@@ -669,7 +669,7 @@ function vistaAjustes() {
   const a = state.amigos, mios = a.bloqueos.filter(b => b.bloqueador === cuenta.uid);
   const f = (acc, t, sub = '', ex = '') => `<button class="fila-l" data-accion="${acc}" ${ex}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ICON_RIGHT}</button>`;
   return `${barraVolver('volver-ajustes', 'Ajustes')}<div class="lista-l">${misGymsStaff().map(g => f('ver-panel', `Panel de ${esc(nombreGym(g))}`, 'Socios, avisos y reto del mes', `data-g="${esc(g)}"`)).join('')}${f('editar-perfil', 'Editar perfil')}${f('ver-emblemas', 'Emblemas y obsequios', '', `data-u="${cuenta.uid}"`)}${f('ir-yo', 'Historial y copia de seguridad', '', 'data-t="hist"')}${f('ver-resumen', 'Tu semana en una story')}${f('compartir-perfil', 'Compartir mi perfil', '', `data-u="${cuenta.uid}"`)}${f('ver-anio', `Tu ${anioResumen()}`, 'El resumen de tu año')}${f('compartir-app', 'Invitar amigos')}<a class="fila-l" href="privacidad.html" target="_blank" rel="noopener"><span><b>Privacidad y normas</b><small>Qué datos guarda gymclub y cómo borrarlos</small></span>${ICON_RIGHT}</a>${''}
-    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${f('avisos-conf', 'Qué avisos te llegan', 'Fuerza, comentarios, seguidores, duelos…')}${(on => `<button class="fila-l" data-accion="cuenta-privada" role="switch" aria-checked="${on}"><span><b>Cuenta privada</b><small>${on ? 'Solo te ve quien aceptas' : 'Cualquiera puede ver tus entrenos publicados'}</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!state.amigos.gente?.find(g => g.id === cuenta.uid)?.privada)}${(on => `<button class="fila-l" data-accion="pantalla" role="switch" aria-checked="${on}"><span><b>Pantalla encendida al entrenar</b><small>El móvil no se bloquea entre series</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!ls.get('fr_pantalla', 1))}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${`<a class="fila-l" href="terminos.html" target="_blank" rel="noopener"><span><b>Términos de uso</b></span>${ICON_RIGHT}</a>` + f('salud-abrir', 'Datos de salud', consSalud() ? 'Permiso dado · peso, medidas y fotos de progreso' : 'Sin permiso · no se guardan')}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
+    ${!ls.get('fr_push', 0) && pushDisponible() ? f('activar-push', 'Activar avisos', 'Fuerza, comentarios y duelos') : ''}${f('avisos-conf', 'Qué avisos te llegan', 'Fuerza, comentarios, seguidores, duelos…')}${(on => `<button class="fila-l" data-accion="cuenta-privada" role="switch" aria-checked="${on}"><span><b>Cuenta privada</b><small>${on ? 'Solo te ve quien aceptas' : 'Cualquiera puede ver tus entrenos publicados'}</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!state.amigos.gente?.find(g => g.id === cuenta.uid)?.privada)}${(t => `<div class="fila-l tema-f"><span><b>Apariencia</b><small>${t === 'auto' ? 'Como el móvil' : t === 'oscuro' ? 'Modo oscuro' : 'Modo claro'}</small></span><span class="seg tema-s" role="group">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Auto']].map(([k, n]) => `<button data-accion="tema" data-t="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</span></div>`)(ls.get('fr_tema', 'claro'))}${(on => `<button class="fila-l" data-accion="pantalla" role="switch" aria-checked="${on}"><span><b>Pantalla encendida al entrenar</b><small>El móvil no se bloquea entre series</small></span><i class="interr${on ? ' on' : ''}"></i></button>`)(!!ls.get('fr_pantalla', 1))}<button class="fila-l" data-accion="recordatorios" role="switch" aria-checked="${ajustes().recordatorios !== 'no'}"><span><b>Recordatorios</b><small>Tu rutina del día a las 9 y tu semana los lunes</small></span><i class="interr${ajustes().recordatorios !== 'no' ? ' on' : ''}"></i></button>${`<a class="fila-l" href="terminos.html" target="_blank" rel="noopener"><span><b>Términos de uso</b></span>${ICON_RIGHT}</a>` + f('salud-abrir', 'Datos de salud', consSalud() ? 'Permiso dado · peso, medidas y fotos de progreso' : 'Sin permiso · no se guardan')}${cuenta.email ? f('cambiar-clave', 'Cambiar contraseña', esc(cuenta.email)) : ''}
     ${cuenta.uid === ADMIN ? f('met-abrir', 'Métricas', 'Activos, retención y qué se usa') + f('abrir-moderacion', 'Moderación', 'Fotos y personas denunciadas') + f('pg-ent-abrir', 'Entrenadores', 'Quién puede publicar programas') + f('admin-abrir', 'Recuperar cuentas') + f('errores-abrir', 'Errores') + f('staff-abrir', 'Staff') : ''}</div>
     ${mios.length ? `<div class="sec-h"><h2>Bloqueados</h2></div><div class="rows">${mios.map(b => `<div class="persona"><span>Usuario bloqueado</span><button class="mini" data-accion="desbloquear" data-u="${esc(b.bloqueado)}">Desbloquear</button></div>`).join('')}</div>` : ''}
     <div class="salir" style="margin-top:22px">${cuenta.email ? `<button class="ghost" style="width:100%" data-accion="cerrar-cuenta">Cerrar sesión</button>` : ''}<button class="chip danger${a.salir ? ' sure' : ''}" data-accion="borrar-cuenta">${a.salir ? '¿Seguro? Se borra para siempre' : 'Borrar mi cuenta'}</button></div><div class="cuenta-txt">gymclub ${VERSION}</div>`;
@@ -725,3 +725,64 @@ function capaSeguidores(c) {
     } else ult = {t: ahora, id};
   });
 })();
+
+/* Inicio: cada minuto mira si hay entrenos nuevos y, si los hay, sale una píldora arriba para verlos (sin recargar de golpe) */
+(() => {
+  let pill = null;
+  const quitar = () => pill?.classList.remove('on');
+  async function mirar() {
+    const a = state.amigos;
+    if (document.hidden || state.vista !== 'amigos' || state.capa || a.cargando || !a.feed?.length || !cuenta?.nombre || a.post || a.perfil) { if (state.vista !== 'amigos') quitar(); return; }
+    const desde = a.feed[0].creado; if (!desde) return;
+    try {
+      const q = consultaFeed().replace(colsPost(), 'select=id,usuario,creado,perfiles(nombre)').replace(/limit=\d+/, 'limit=20') + `&creado=gt.${encodeURIComponent(desde)}`;
+      const r = (await pedir(q)).filter(x => x.usuario !== cuenta.uid && !oculto(x.usuario) && !a.feed.some(p => p.id === x.id));
+      if (!r.length || state.vista !== 'amigos') return quitar();
+      if (!pill) { pill = document.createElement('button'); pill.className = 'nuevos-p'; pill.dataset.accion = 'ver-nuevos'; document.body.append(pill); }
+      const quien = [...new Set(r.map(x => x.usuario))];
+      pill.innerHTML = `<span class="av-pila${quien.length > 1 ? ' dos' : ''}">${quien.slice(0, 2).map(u => avatar(nombreDe(u), u)).join('')}</span><span>${r.length === 1 ? '1 entreno nuevo' : `${r.length} entrenos nuevos`}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
+      pill.classList.add('on');
+    } catch {}
+  }
+  setInterval(mirar, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(mirar, 1500); });
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-accion="ver-nuevos"]')) { quitar(); scrollTo({top: 0, behavior: 'smooth'}); cargarAmigos(); }
+    else if (e.target.closest('[data-vista]')) quitar();
+  });
+  window.mirarNuevos = mirar;
+})();
+
+/* ---------- buscador único: personas, ejercicios, gimnasios y programas desde la misma lupa ---------- */
+function abrirBuscar() { state.capa = {tipo: 'buscar', q: ''}; pintarCapa(); setTimeout(() => $('#in-todo')?.focus(), 250); }
+function resBuscar(texto) {
+  const q = norm(texto || ''), a = state.amigos, sec = (t, l) => l.length ? `<div class="sec-h"><h2>${t}</h2></div><div class="rows">${l.join('')}</div>` : '';
+  const flecha = ICON_RIGHT;
+  if (!q) {
+    const sug = (a.gente || []).filter(g => g.id !== cuenta?.uid && !oculto(g.id) && !sigoA().includes(g.id)).slice(0, 6);
+    return sec('Gente que quizá conozcas', sug.map(g => `<button class="bus-f" data-accion="perfil" data-u="${esc(g.id)}">${avatar(g.nombre, g.id)}<span><b>${esc(g.nombre)}</b><small>${g.arroba ? '@' + esc(g.arroba) : ''}${g.gimnasio ? ` · ${esc(nombreGym(g.gimnasio))}` : ''}</small></span>${flecha}</button>`))
+      + `<div class="sec-h"><h2>Explora</h2></div><div class="bus-ch">${[['ver-biblio', 'Biblioteca de ejercicios'], ['pg-lista', 'Programas'], ['pestana-amigos', 'Gimnasios', 'gimnasios'], ['pestana-amigos', 'Retos', 'retos']].map(([acc, n, t]) => `<button data-accion="${acc}"${t ? ` data-t="${t}"` : ''}>${n}</button>`).join('')}</div>`;
+  }
+  const tiene = s => norm(s).includes(q);
+  const gente = (a.gente || []).filter(g => !oculto(g.id) && (tiene(g.nombre) || tiene(g.arroba || ''))).slice(0, 8)
+    .map(g => `<button class="bus-f" data-accion="perfil" data-u="${esc(g.id)}">${avatar(g.nombre, g.id)}<span><b>${esc(g.nombre)}</b><small>${g.arroba ? '@' + esc(g.arroba) : ''}${g.gimnasio ? ` · ${esc(nombreGym(g.gimnasio))}` : ''}</small></span>${flecha}</button>`);
+  const ejs = (typeof BIBLIO !== 'undefined' ? BIBLIO : []).filter(x => tiene(`${x.n} ${x.alias.join(' ')} ${GRUPO[x.g]?.n}`)).slice(0, 6)
+    .map(x => `<button class="bus-f" data-accion="ver-ficha" data-n="${esc(x.n)}"><span class="bus-i">${figura({[x.g]: 1}, ladoDe(x.g), 'mini-f')}</span><span><b>${esc(x.n)}</b><small>${GRUPO[x.g]?.n} · ${esc(x.mat)}</small></span>${flecha}</button>`);
+  const gyms = GYMS.filter(g => tiene(`${g.n} ${g.d} ${g.c}`)).slice(0, 5)
+    .map(g => `<button class="bus-f" data-accion="ver-gym" data-g="${g.id}"><span class="bus-i">${logoGym(g)}</span><span><b>${esc(g.n)}</b><small>${esc(lugarGym(g))}</small></span>${flecha}</button>`);
+  const pgs = (PG.lista || []).filter(p => p.publicado !== false && tiene(`${p.titulo} ${p.desc || ''}`)).slice(0, 5)
+    .map(p => `<button class="bus-f" data-accion="pg-ver" data-id="${esc(p.id)}"><span class="bus-i bus-pg">${ICON_COPA}</span><span><b>${esc(p.titulo)}</b><small>${+p.semanas ? `${p.semanas} semanas` : 'Programa'}${p.nivel ? ` · ${esc(p.nivel)}` : ''}</small></span>${flecha}</button>`);
+  const h = sec('Personas', gente) + sec('Ejercicios', ejs) + sec('Gimnasios', gyms) + sec('Programas', pgs);
+  return h || `<div class="empty"><b>Sin resultados</b>Prueba con otro nombre, un ejercicio o tu gimnasio.</div>`;
+}
+function capaBuscar(c) {
+  return `<div class="pub bus"><header class="bus-h"><form class="search" data-form="nada">${ICON_SEARCH}<input id="in-todo" value="${esc(c.q || '')}" placeholder="Buscar en gymclub" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="Buscar"></form><button class="bus-x" data-accion="cerrar-capa">Cancelar</button></header>
+    <div id="todo-res">${resBuscar(c.q)}</div></div>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'in-todo' && state.capa?.tipo === 'buscar') { state.capa.q = e.target.value; $('#todo-res').innerHTML = resBuscar(e.target.value); } });
+/* al tocar un resultado se cierra el buscador y se abre lo elegido */
+document.addEventListener('click', e => {
+  if (state.capa?.tipo !== 'buscar' || !e.target.closest('#todo-res [data-accion]')) return;
+  state.capa = null; pintarCapa();
+  if (state.vista !== 'explorar' && e.target.closest('[data-accion="pestana-amigos"]')) state.vista = 'explorar';
+}, true);
