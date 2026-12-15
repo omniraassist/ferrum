@@ -654,6 +654,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="programas.js"></script>
 <script src="historias.js"></script>
 <script src="metricas.js"></script>
+<script src="mensajes.js"></script>
 <script src="mudanza.js"></script>
 <script>
 const GRUPOS = [
@@ -858,8 +859,8 @@ function pintarPantalla(html, misma) {
   morfar(main, t);
 }
 function datosPantalla() {
-  const a = state.amigos, prof = [a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle, state.biblio].filter(Boolean).length + ({lista: 1, ver: 2, editar: 3}[state.prog?.v] || 0);
-  const ahora = {vista: state.vista, prof, clave: [state.vista, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.biblio, state.prog ? `${state.prog.v}:${state.prog.id || state.prog.autor || ''}` : '', state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
+  const a = state.amigos, prof = [a.msj, a.chat, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, state.histSel, state.detalle, state.biblio].filter(Boolean).length + ({lista: 1, ver: 2, editar: 3}[state.prog?.v] || 0);
+  const ahora = {vista: state.vista, prof, clave: [state.vista, a.msj, a.chat, a.reto, a.panel, a.post, a.perfil, a.emblemas, a.gym, a.club, a.ejercicio, a.verAvisos, a.ajustes, a.acceso, state.histSel, state.detalle, state.nutri, state.biblio, state.prog ? `${state.prog.v}:${state.prog.id || state.prog.autor || ''}` : '', state.perfTab, state.recTab, a.pestana, a.filtro].join('|')};
   return ahora;
 }
 /* los primeros elementos de una lista entran uno detrás de otro */
@@ -890,7 +891,7 @@ function render(forzar) {
   if (lado && $('.historias')) $('.historias').scrollLeft = lado;
   document.querySelectorAll('#main .tira').forEach(contarFotos);
   moverIndicador(); transicion(ahora); trasPintar(nueva);
-  document.documentElement.classList.toggle('sin-barra', !!$('.bien'));
+  document.documentElement.classList.toggle('sin-barra', !!$('.bien') || !!$('.chat-f'));
 }
 
 function aplicarPliegues() {
@@ -1816,7 +1817,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 147;
+const VERSION = 148;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2039,7 +2040,7 @@ async function seguir(uid) {
 }
 async function abrirPerfil(uid) {
   const a = state.amigos;
-  a.perfil = uid; a.perfilPosts = null; a.verAvisos = false; delete DIAS_U[uid]; state.calMes = null;
+  a.perfil = uid; a.perfilPosts = null; a.verAvisos = false; a.chat = null; a.msj = false; delete DIAS_U[uid]; state.calMes = null;
   render(true); scrollTo(0, 0);
   if (uid !== cuenta.uid) segDe(uid).then(() => { if (a.perfil === uid) render(); });
   try { const r = await postsDePerfil(uid); if (a.perfil === uid) { a.perfilPosts = r; render(); } }
@@ -3519,7 +3520,7 @@ document.addEventListener('click', ev => {
     scrolls[antes] = scrollY;
     if (misma && antes === 'entreno') { state.biblio = false; state.prog = null; }
     state.vista = b.dataset.vista; state.detalle = null; state.histSel = null; state.edita = null; state.salirSes = false; state.perfLista = null;
-    Object.assign(state.amigos, {ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null, reto: null});
+    Object.assign(state.amigos, {msj: false, chat: null, ejercicio: null, perfil: null, perfilPosts: null, verAvisos: false, club: null, clubPosts: null, gym: null, gymPosts: null, guardaRutina: null, emblemas: null, ajustes: false, editando: null, post: null, postVer: null, panel: null, reto: null});
     render(true);
     if (misma) scrollTo({top: 0, behavior: 'smooth'}); else scrollTo(0, scrolls[state.vista] || 0);
     if (state.vista !== 'entreno' && state.vista !== 'records' && nubeLista()) cargarAmigos();
@@ -3529,6 +3530,7 @@ document.addEventListener('click', ev => {
   const acc = b.dataset.accion;
   if (acc.startsWith('pg-') && accionPrograma(acc, b)) return;
   if (acc.startsWith('hist-') && accionHist(acc, b)) return;
+  if (acc.startsWith('msj-') && accionMsj(acc, b)) return;
   const clave = b.closest('[data-clave]')?.dataset.clave;
   const ses = state.vista === 'entreno' ? sesion() : null;
   switch (acc) {
@@ -4006,6 +4008,7 @@ document.addEventListener('submit', ev => {
   ev.preventDefault();
   const f = ev.target;
   if (formPrograma(f)) return;
+  if (f.dataset.form === 'msj') { enviarMsj(f); return; }
   if (f.dataset.form === 'buscar') empezar(mejorCoincidencia(f.q.value));
   if (f.dataset.form === 'serie') apuntar(f);
   if (f.dataset.form === 'staff-poner') ponerStaff(f.gym.value, f.u.value, true);

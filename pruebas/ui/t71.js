@@ -1,0 +1,21 @@
+const M=require('./simulador.js');
+const u=i=>`00000000-0000-4000-8000-00000000000${i}`,ahora=Date.now(),iso=ms=>new Date(ms).toISOString();
+/* mensajes privados: bandeja con no leídos, chat, enviar sin perder la caja de texto, botón en el perfil */
+global.BANDEJA=[{otro:u(2),nombre:'Gaba',avatar:null,texto:'¿Pierna mañana?',creado:iso(ahora-6e5),mio:false,sin_leer:2},{otro:u(3),nombre:'Sergi Mora',avatar:null,texto:'Bestia',creado:iso(ahora-864e5),mio:true,sin_leer:0}];
+const CHAT=[{id:'m1',de:u(2),para:u(1),texto:'Ey',creado:iso(ahora-9e5),leido:null,historia:null},{id:'m2',de:u(1),para:u(2),texto:'🔥',creado:iso(ahora-8e5),leido:iso(ahora-7e5),historia:'h1'},{id:'m3',de:u(2),para:u(1),texto:'¿Pierna mañana?',creado:iso(ahora-6e5),leido:null,historia:null}];
+global.RUTA=(t,q)=>{if(t==='mensajes'&&q.method()==='GET')return [...CHAT].sort((x,y)=>y.creado.localeCompare(x.creado));if(t==='mensajes'&&q.method()==='POST'){const b=JSON.parse(q.postData());const m={id:'m'+(CHAT.length+1),de:u(1),leido:null,historia:null,creado:iso(Date.now()),...b};CHAT.unshift(m);return [m];}if(t==='mensajes'&&q.method()==='PATCH')return [];};
+(async()=>{let {b,p,errs,log}=await M();
+await p.evaluate(()=>cargarBandeja());await p.waitForTimeout(400);
+console.log('contador',await p.$eval('.msj-b i',e=>e.textContent)==='2');
+await p.click('.msj-b');await p.waitForTimeout(500);
+console.log('bandeja',await p.$$eval('.msj-l .msj-f',l=>l.length)>=2);
+await p.click('.msj-f.nuevo');await p.waitForTimeout(800);
+console.log('chat',await p.$$eval('#chat-l .burb',l=>l.length)===3, await p.evaluate(()=>document.documentElement.classList.contains('sin-barra')));
+console.log('marca leído',log.some(l=>l.startsWith('PATCH mensajes')));
+await p.focus('#in-msj');await p.fill('#in-msj','Vamos a las 7');await p.press('#in-msj','Enter');await p.waitForTimeout(700);
+console.log('enviado',log.some(l=>l.startsWith('POST mensajes')&&l.includes('Vamos a las 7')), await p.$$eval('#chat-l .burb.mio',l=>l.some(x=>x.textContent.includes('Vamos a las 7'))), await p.evaluate(()=>document.activeElement?.id==='in-msj'));
+await p.screenshot({path:'/private/tmp/claude-501/s/432275267337/scratchpad/aud/chat.png'});
+await p.click('[data-accion="msj-volver-chat"]');await p.waitForTimeout(300);await p.click('[data-accion="msj-volver"]');await p.waitForTimeout(300);
+await p.evaluate(x=>abrirPerfil(x),u(2));await p.waitForTimeout(700);
+console.log('botón en el perfil',await p.$$eval('[data-accion="msj-abrir"]',l=>l.length)===1);
+console.log(errs);await b.close()})();
