@@ -660,11 +660,6 @@ async function cambiarAvisoTipo(k) {
   try { await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {avisos_no: c.no}}); } catch { toast('No se ha guardado', 'Revisa la conexión'); }
 }
 /* al tocar una foto de la cuadrícula: sus publicaciones una debajo de otra, empezando por esa y con el entreno desplegado (como en Instagram) */
-/* perfil propio con pocas fotos: huecos que invitan a seguir, en vez de una cuadrícula a medias */
-function huecosRej(n) {
-  const faltan = (n < 3 ? 3 : 6) - n;
-  return [...Array(faltan)].map((_, i) => i === 0 ? `<button class="ig-hueco" data-vista="entreno"><span>${ICON_MAS}</span><small>Tu próximo entreno</small></button>` : '<span class="ig-hueco" aria-hidden="true"></span>').join('');
-}
 function vistaPubsPerfil(uid, posts, nombre) {
   const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).filter(p => (p.medios || []).some(m => urlMedio(m.ruta) && !den.includes(m.id)));
   return `${barraVolver('pubs-volver', 'Publicaciones')}<p class="pubs-de">${esc(nombre)}</p>` + (ps.length ? ps.map(tarjetaPublicacion).join('') : esqPost());
@@ -706,7 +701,7 @@ function vistaPerfil(uid, propio) {
   if (tab === 'cal') return h + calendarioPerfil(uid, propio, racha);
   if (tab === 'fotos') {
     const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
-    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-pubs" data-u="${esc(uid)}" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${p.fijada ? `<i class="ig-pin">${ICON_PIN_F}</i>` : ''}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}${propio && ps.length < 6 ? huecosRej(ps.length) : ''}</div>`
+    return h + (ps.length ? `<div class="rej ig-rej">${ps.map(([p, ms]) => { const m = ms[0]; return `<button data-accion="ver-pubs" data-u="${esc(uid)}" data-id="${esc(p.id)}" data-m="${esc(m.id)}" aria-label="Ver ${m.tipo === 'video' ? 'vídeo' : 'foto'} de ${esc(p.titulo)}">${m.tipo === 'video' ? `<video src="${urlMedio(m.ruta)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${urlMedio(m.ruta)}" alt="" loading="lazy">`}${p.fijada ? `<i class="ig-pin">${ICON_PIN_F}</i>` : ''}${ms.length > 1 ? `<i class="ig-mi">${ICON_VARIAS}</i>` : m.tipo === 'video' ? `<i class="ig-mi">${ICON_VIDEO}</i>` : ''}${(d => `<span class="ig-res"><b>${esc(p.titulo)}</b><small class="num">${[+d.vol ? `${fmt(Math.round(+d.vol))} kg` : '', +d.mins ? minutos(+d.mins) : +d.series ? `${fmt(+d.series)} series` : ''].filter(Boolean).join(' · ')}</small></span>`)(p.datos || {})}</button>`; }).join('')}</div>`
       : posts ? `<div class="empty ig-vacio">${ICON_CAM_V}<b>${propio ? 'Comparte tu primera foto' : 'Sin fotos todavía'}</b>${propio ? 'Añádela al publicar tu próximo entreno.' : 'Cuando suba alguna, la verás aquí.'}</div>` : '<div class="rej ig-rej">' + '<span class="esq"></span>'.repeat(6) + '</div>');
   }
   if (tab === 'marcas') {
