@@ -46,11 +46,10 @@ function masFeed() {
   if (!s || pidiendo || a.finFeed || !a.feed?.length || s.getBoundingClientRect().top > innerHeight + 600) return;
   pidiendo = true;
   const f = a.filtro, n = a.feed.length;
-  pedir(`${consultaFeed()}&offset=${n}`).then(r => {
+  paginaFeed(false).then(({r, fin}) => {
     if (a.filtro !== f || a.feed?.length !== n) return;
-    const ya = new Set(a.feed.map(p => p.id));
-    a.feed = [...a.feed, ...r.filter(p => !ya.has(p.id) && !oculto(p.usuario))];
-    if (r.length < POR_PAGINA) a.finFeed = true;
+    a.feed = [...a.feed, ...r.filter(p => !oculto(p.usuario))];
+    if (fin) a.finFeed = true;
     render();
   }).catch(() => {}).finally(() => { pidiendo = false; });
 }

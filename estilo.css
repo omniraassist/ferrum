@@ -2133,3 +2133,18 @@ html[data-tema="oscuro"] .hito > span{background:#3B1F18;color:#FF8A70}
 .mg-v{flex:none;font-size:15px;font-weight:600}
 .mg-g .rows{padding:0 16px 6px;border-top:1px solid var(--line)}
 .mg-g .prow:last-child{border-bottom:0}
+/* v153: «Para ti» por tandas */
+.al-dia{display:grid;justify-items:center;gap:4px;margin:10px 0 18px;padding:26px 18px;text-align:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.al-ok{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;margin-bottom:6px;background:linear-gradient(135deg,#FF7D60,#FF4D2E);color:#fff;box-shadow:0 8px 20px -8px rgba(255,77,46,.6)}
+.al-ok svg{width:22px;height:22px}
+.al-dia b{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.al-dia small{font-size:14px;color:var(--muted);max-width:300px;line-height:1.4}
+.post-h .sug-s{flex:none;height:32px;padding:0 14px;margin-right:2px;font-size:13px}
+/* v153: el feed, por días */
+.dia-f{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.dia-f span{flex:none;height:28px;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;background:var(--ink);color:#fff;font-size:13px;font-weight:600;letter-spacing:-.005em}
+.dia-f::after{content:"";flex:1;height:1px;background:var(--line)}
+.post + .dia-f{margin-top:18px}
+.post-hd{display:flex;align-items:center;gap:4px;flex:none}
+.post-acts .pa.fin{white-space:nowrap}
+@media (max-width:400px){.post-acts{gap:0!important}.post-acts .pa{padding-left:7px!important;padding-right:7px!important}}

@@ -1823,7 +1823,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 152;
+const VERSION = 153;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1910,6 +1910,26 @@ function ocultarBloqueados() {
   a.desafios = a.desafios.filter(d => ver(d.retador) && ver(d.rival));
 }
 const sigoA = () => state.amigos.seg.filter(x => x.seguidor === cuenta.uid).map(x => x.seguido);
+/* «Para ti» va por tandas: primero lo reciente de la gente que sigues (7 días), luego sugerencias de gente
+   que no sigues y, al final, lo más antiguo de quien sigues. Cada publicación lleva su tanda en _fase. */
+const FASES_FEED = ['sigo', 'sug', 'antes'];
+function consultaFase(f, off) {
+  const ids = [cuenta.uid, ...sigoA()].join(','), d7 = new Date(Date.now() - 7 * 864e5).toISOString(), base = `publicaciones?${colsPost()}&order=creado.desc&limit=${POR_PAGINA}&offset=${off}`;
+  return f === 'sigo' ? `${base}&usuario=in.(${ids})&creado=gte.${d7}` : f === 'sug' ? `${base}&usuario=not.in.(${ids})` : `${base}&usuario=in.(${ids})&creado=lt.${d7}`;
+}
+async function paginaFeed(reset) {
+  const a = state.amigos, ya = new Set(reset ? [] : (a.feed || []).map(p => p.id));
+  if (a.filtro) { const r = await pedir(`${consultaFeed()}&offset=${reset ? 0 : (a.feed || []).length}`); return {r: r.filter(p => !ya.has(p.id)), fin: r.length < POR_PAGINA}; }
+  if (reset) { a.fase = 0; a.faseN = 0; }
+  const out = [];
+  while (a.fase < FASES_FEED.length && out.length < POR_PAGINA) {
+    const f = FASES_FEED[a.fase], r = await pedir(consultaFase(f, a.faseN));
+    for (const p of r) if (!ya.has(p.id)) { ya.add(p.id); p._fase = f; out.push(p); }
+    a.faseN += r.length;
+    if (r.length < POR_PAGINA) { a.fase++; a.faseN = 0; } else break;
+  }
+  return {r: out, fin: a.fase >= FASES_FEED.length};
+}
 const consultaFeed = () => { const a = state.amigos; return `publicaciones?${colsPost()}&order=creado.desc&limit=${POR_PAGINA}${a.filtro === 'sigo' ? `&usuario=in.(${[cuenta.uid, ...sigoA()].join(',')})` : a.filtro === 'gym' ? `&datos->>gym=eq.${encodeURIComponent(gymPor(miGym())?.id || miGym())}` : ''}`; };
 async function cargarAmigos() {
   const a = state.amigos;
@@ -1920,14 +1940,16 @@ async function cargarAmigos() {
   try {
     /* primero lo que se ve al abrir: el feed y quién es quién, todo a la vez */
     const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
-      pedir(consultaFeed()),
+      a.filtro ? pedir(consultaFeed()) : Promise.resolve(null),
       cargarSeg(),
       pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada,portada&order=nombre').catch(() => pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada&order=nombre')).catch(() => pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre')).catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
       pedir('bloqueos?select=*').catch(() => []),
       pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
     ]);
-    Object.assign(a, {feed, seg, gente, bloqueos, ahora, finFeed: feed.length < POR_PAGINA});
+    Object.assign(a, {feed, seg, gente, bloqueos, ahora, finFeed: !!feed && feed.length < POR_PAGINA});
+    /* «Para ti» necesita saber a quién sigues antes de pedir nada */
+    if (!feed) { const x = await paginaFeed(true).catch(() => ({r: [], fin: true})); a.feed = x.r; a.finFeed = x.fin; }
     const yo = gente.find(g => g.id === cuenta.uid); if (yo) ls.set('fr_gym', yo.gimnasio || '');
     ocultarBloqueados(); render();
     /* luego todo lo demás, también a la vez; si una parte falla, el resto sigue */
@@ -3150,7 +3172,7 @@ async function abrirGym(id) {
   try { const r = await pedir(`publicaciones?${colsPost()}&datos->>gym=eq.${id}&order=creado.desc&limit=30`); if (a.gym === id) { a.gymPosts = r; render(); } }
   catch { a.error = 'No he podido conectar. Revisa tu conexión.'; render(); }
 }
-function recargarFeed() { const a = state.amigos, f = a.filtro; a.feed = null; a.finFeed = false; a.error = ''; a.cargando = true; render(true); pedir(consultaFeed()).then(r => { if (a.filtro === f) { a.feed = r; ocultarBloqueados(); } }).catch(() => { a.error = 'No he podido conectar. Revisa tu conexión.'; }).finally(() => { a.cargando = false; render(); }); }
+function recargarFeed() { const a = state.amigos, f = a.filtro; a.feed = null; a.finFeed = false; a.error = ''; a.cargando = true; render(true); paginaFeed(true).then(({r, fin}) => { if (a.filtro === f) { a.feed = r; a.finFeed = fin; ocultarBloqueados(); } }).catch(() => { a.error = 'No he podido conectar. Revisa tu conexión.'; }).finally(() => { a.cargando = false; render(); }); }
 function gymElegido(v) {
   const c = state.capa; state.capa = null; pintarCapa();
   if (c.para === 'mio') { if (gymPor(v)) ponerMiGym(gymPor(v).id).then(recargarFeed); else pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {gimnasio: v || null}}).then(() => { state.amigos.gente = state.amigos.gente.map(g => g.id === cuenta.uid ? {...g, gimnasio: v} : g); recargarFeed(); }).catch(() => toast('Sin conexión', 'No se ha guardado')); return; }

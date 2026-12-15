@@ -72,6 +72,30 @@ function mejoresSemana() {
   }
   return a.mejores.length ? `<div class="sec-h"><h2>Lo mejor de la semana</h2><span class="r">${idGym(miGym()) ? 'tu gimnasio primero' : '7 días'}</span></div>${a.mejores.map(tarjetaPublicacion).join('')}` : '';
 }
+/* separadores entre tandas de «Para ti»: al acabar lo de la gente que sigues, «Ya estás al día» y sugerencias */
+/* «Hoy», «Ayer», «Martes», «12 dic»: etiqueta del día antes del primer entreno de cada día */
+function etiquetaDia(f) {
+  if (f === hoy) return 'Hoy';
+  if (f === sumarDias(hoy, -1)) return 'Ayer';
+  const d = parseISO(f), dias = Math.round((parseISO(hoy) - d) / 864e5);
+  if (dias < 7) { const t = d.toLocaleDateString('es-ES', {weekday: 'long'}); return t[0].toUpperCase() + t.slice(1); }
+  return fechaCorta(f);
+}
+const diaPost = p => p.creado ? iso(new Date(p.creado)) : p.fecha;
+function feedConTandas(feed) {
+  let h = '', antes = '', dia = '';
+  feed.forEach((p, i) => {
+    if (p._fase && p._fase !== antes) { dia = '';
+      if (p._fase === 'sug') h += `<div class="al-dia"><span class="al-ok">${ICON_OK}</span><b>${i ? 'Ya estás al día' : 'Nada nuevo de la gente que sigues'}</b><small>${i ? 'Has visto los entrenos de esta semana de la gente que sigues.' : 'Sigue a más gente y sus entrenos saldrán aquí primero.'}</small></div><div class="sec-h"><h2>Sugerencias para ti</h2><span class="r">Gente que aún no sigues</span></div>`;
+      if (p._fase === 'antes') h += `<div class="sec-h"><h2>Antes, de la gente que sigues</h2></div>`;
+      antes = p._fase;
+    }
+    const d = diaPost(p);
+    if (d && d !== dia) { h += `<div class="dia-f"><span>${esc(etiquetaDia(d))}</span></div>`; dia = d; }
+    h += tarjetaPublicacion(p);
+  });
+  return h;
+}
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
   const fechaHoy = (f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/,/g, ''));
@@ -86,7 +110,7 @@ function vistaFeed() {
   if (!a.filtro && a.gente && sigoA().length < 3) h += tiraSugeridos('Sigue a tu gente');
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
   const feed = a.feed?.filter(p => !p.privada);
-  if (feed?.length) return h + feed.map(tarjetaPublicacion).join('') + (a.finFeed ? '<p class="fin-feed">Ya lo has visto todo</p>' : '<div id="mas-feed" class="empty esq" style="height:120px"></div>');
+  if (feed?.length) return h + feedConTandas(feed) + (a.finFeed ? '<p class="fin-feed">Ya lo has visto todo</p>' : '<div id="mas-feed" class="empty esq" style="height:120px"></div>');
   if (a.feed && a.filtro === 'sigo') return h + `<div class="vacio-sigo"><b>Aquí verás a tu gente</b><span>Sigue a gente de tu gimnasio y sus entrenos aparecerán en esta pestaña.</span></div>` + tiraSugeridos('Empieza por aquí') + mejoresSemana();
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
   return h + (a.cargando ? esqPost() + esqPost() : '');
@@ -158,7 +182,7 @@ function tarjetaPublicacion(p) {
   };
   const dif = isFinite(d.dif) && d.dif !== null ? +d.dif : null;
   const tercera = dif !== null ? `<span><b>${dif > 0 ? '+' : ''}${fmt(dif)} %</b><small>vs. anterior</small></span>` : `<span><b>${fmt(+d.series || 0)}</b><small>Series</small></span>`;
-  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}${(l => l.length ? `<i> ${conLista(l, yo)}</i>` : '')(conQuien(p))}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button><button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button></div>`;
+  const cab = `<div class="post-h"><button class="quien" data-accion="perfil" data-u="${esc(p.usuario)}">${avatar(nombre, p.usuario)}<span class="mid"><b>${esc(nombre)}${(l => l.length ? `<i> ${conLista(l, yo)}</i>` : '')(conQuien(p))}</b><small>${[p.privada ? 'Solo tú' : '', hace(p.creado || p.fecha), nombreGym(d.gym)].filter(Boolean).map(esc).join(' · ')}</small></span></button>${(dots => p._fase === 'sug' && !sigoA().includes(p.usuario) && p.usuario !== cuenta.uid ? `<span class="post-hd">${botonSeguir(p.usuario).replace('class="seguir', 'class="seguir sug-s')}${dots}</span>` : dots)(`<button class="ib" data-accion="post-menu" data-id="${id}" aria-label="Más opciones">${ICON_DOTS}</button>`)}</div>`;
   const cifrasP = `<span class="post-n num"><span><b>${fmt(+d.vol || 0)}</b><small>Volumen (kg)</small></span><span><b>${mins ? minutos(mins) : ejs.length}</b><small>${mins ? 'Duración' : 'Ejercicios'}</small></span>${tercera}</span>`;
   /* con fotos, la foto va a sangre y el resto se apoya encima */
   const encima = m0 && medios.every(m => m.tipo !== 'video'), n = medios.length;
