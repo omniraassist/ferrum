@@ -240,10 +240,13 @@ function pantallaCam(c) {
 async function encenderCam() {
   apagarCam();
   const c = state.capa; if (!camActiva(c)) return;
-  const v = {facingMode: CAM.cara, width: {ideal: 1080}, height: {ideal: 1920}};
+  /* solo el ancho: pedir 1080×1920 hacía que el iPhone recortara el centro del sensor y lo ampliara (zoom de ~3x) */
+  const v = {facingMode: CAM.cara, width: {ideal: 1920}};
   try { CAM.stream = await navigator.mediaDevices.getUserMedia({video: v, audio: true}).catch(() => navigator.mediaDevices.getUserMedia({video: v})); c.camError = false; }
   catch { c.camError = true; pintarCapa(); return; }
   if (state.capa !== c || !camActiva(c)) { apagarCam(); return; }
+  /* el campo de visión más abierto que dé el móvil */
+  try { const t = CAM.stream.getVideoTracks()[0], z = t.getCapabilities?.().zoom; if (z && z.min < (t.getSettings().zoom ?? 1)) await t.applyConstraints({advanced: [{zoom: z.min}]}); } catch {}
   pintarCapa();
 }
 function enlazarCam() { const v = $('#hn-cam'); if (v && CAM.stream && v.srcObject !== CAM.stream) { v.srcObject = CAM.stream; v.play().catch(() => {}); } }
