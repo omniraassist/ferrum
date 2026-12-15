@@ -1203,11 +1203,12 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', 'msj-op', 'msj-fila', 'msj-chat', 'msj-enviar', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
   if (c.tipo === 'menu') { el.innerHTML = capaMenu(c); return; }
+  if (c.tipo.startsWith('msj-')) { el.innerHTML = capaMsj(c); return; }
   if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'anio') { el.innerHTML = capaAnio(c); return; }
   if (c.tipo === 'privacidad') { el.innerHTML = `<div class="hoja campos"><div class="capa-txt"><b>Hemos actualizado las normas</b><span>Ahora hay términos de uso, un permiso aparte para tus datos de salud y una medición anónima del uso de la app. Léelos y acepta para seguir.</span></div><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad</a><a class="ghost" style="display:grid;place-items:center;text-decoration:none" href="terminos.html" target="_blank" rel="noopener">Leer los términos de uso</a><button class="apuntar" data-accion="acepto-privacidad">Tengo 14 años o más y acepto</button></div>`; return; }
@@ -1817,7 +1818,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 148;
+const VERSION = 149;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

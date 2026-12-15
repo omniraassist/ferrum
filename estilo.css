@@ -2004,3 +2004,59 @@ html[data-tema="oscuro"] .hito > span{background:#3B1F18;color:#FF8A70}
 .chat-f input:focus{border-color:var(--ink)}
 .chat-f button{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--brasa,#FF4D2E);color:#fff}
 .chat-f button svg{width:20px;height:20px}
+/* v149: mensajes como en Instagram */
+.msj-car{display:flex;gap:8px;margin:0 0 8px}
+.msj-car button{height:34px;padding:0 14px;border-radius:999px;background:var(--surface-2);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.msj-car button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.msj-car span{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--brasa,#FF4D2E);color:#fff;font-size:11px;font-weight:600;line-height:18px}
+.msj-nota{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4}
+.msj-f > .mini{flex:none;margin-left:auto}
+.mini.oscuro{background:var(--ink)!important;color:#fff!important}
+.mini.hecho{background:var(--surface-2)!important;color:var(--muted)!important}
+.msj-env{max-height:78vh;display:flex;flex-direction:column}
+.msj-env .search{margin:10px 0 6px}
+.msj-env .msj-l{overflow-y:auto;min-height:0}
+.msj-env .msj-f .ava{width:44px;height:44px;font-size:16px}
+.chat-q > span{display:grid;min-width:0;text-align:left}
+.chat-q small{font-size:12px;color:var(--muted);font-weight:500}
+.chat-q small.vivo{color:#2C7A4B}
+.chat-q small.vivo::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#2C7A4B;vertical-align:1px}
+.chat-h{display:grid;grid-template-columns:auto 1fr auto;gap:10px}
+.chat-h .ib{background:none!important}
+.burb{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.burb.con-r{margin-bottom:14px}
+.burb .reac{position:absolute;bottom:-12px;left:10px;padding:1px 5px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 2px var(--bg),0 1px 3px rgba(0,0,0,.12);font-style:normal;font-size:14px;line-height:1.4}
+.burb.mio .reac{left:auto;right:10px}
+.burb.con-r.fin small{margin-top:12px}
+.chat-hist{font-size:12px;color:var(--muted);padding:0 4px}
+.chat-hist-img{width:96px;height:150px;object-fit:cover;border-radius:14px;margin:2px 0}
+.chat-cita{display:grid;gap:1px;max-width:100%;padding:7px 12px;border-radius:14px;background:var(--surface-2);font-size:13px;color:var(--muted);border-left:3px solid var(--line);overflow:hidden}
+.chat-cita small{font-size:11.5px;font-weight:600;color:var(--ink)}
+.burb.mio .chat-cita{border-left:0;border-right:3px solid var(--line);text-align:right}
+.msj-post{display:grid;width:220px;border-radius:18px;overflow:hidden;background:var(--ink);color:#fff;text-align:left}
+.msj-post img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.msj-post > span{display:grid;gap:1px;padding:10px 13px 12px}
+.msj-post small{font-size:12px;opacity:.7}
+.msj-post b{font-size:15px;font-weight:600}
+.msj-post em{font-style:normal;font-size:12.5px;opacity:.8}
+.msj-post.ido{background:var(--surface-2);color:var(--muted);padding:12px 14px;width:auto}
+.chat-sol{display:grid;gap:4px;justify-items:center;margin:6px 0 14px;padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-align:center}
+.chat-sol b{font-size:15px;font-weight:600}
+.chat-sol span{font-size:13px;color:var(--muted)}
+.chat-sol div{display:flex;gap:8px;margin-top:8px}
+.chat-sol:empty,#chat-sol:empty{display:none}
+.chat-v small{font-size:13px;color:var(--muted)}
+.chat-v .mini{margin-top:8px}
+.chat-f{flex-direction:column;gap:8px}
+.chat-fi{display:flex;gap:8px}
+.chat-resp{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:14px;background:var(--surface-2)}
+.chat-resp:empty{display:none}
+.chat-resp span{flex:1;min-width:0;display:grid;font-size:13.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chat-resp small{font-size:12px;color:var(--muted)}
+.chat-resp button{flex:none;width:32px;height:32px;display:grid;place-items:center}
+.chat-resp button svg{width:16px;height:16px}
+.msj-reac{display:flex;justify-content:space-between;padding:4px 6px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.msj-reac button{font-size:30px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;transition:transform .15s}
+.msj-reac button[aria-pressed="true"]{background:var(--surface-2)}
+.msj-reac button:active{transform:scale(1.25)}
+.chat-resp button{background:none!important;color:var(--ink)!important}

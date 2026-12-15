@@ -169,6 +169,7 @@ function tarjetaPublicacion(p) {
       ${recs ? `<span class="post-rec">${ICON_COPA}<span>${r ? `Récord en ${esc(r.nombre)}, <b class="num">${fmt(+r.s[0])} kg × ${fmt(+r.s[1])}</b>${recs > 1 ? ` y ${recs - 1} más` : ''}` : `${recs} récords`}</span></span>` : ''}</button>
     <div class="post-acts"><span class="pa-g"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}</button>${fz.length ? `<button class="pa-n num" data-accion="ver-fuerzas" data-id="${id}" aria-label="Ver quién ha dado fuerza">${fz.length}</button>` : ''}</span>
       <button class="pa" data-accion="ver-coms" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
+      ${p.privada ? '' : `<button class="pa" data-accion="msj-enviar" data-id="${id}" aria-label="Enviar por mensaje">${ICON_MSJ}</button>`}
       ${propia ? `<button class="pa" data-accion="post-story" data-id="${id}" aria-label="Crear story">${ICON_ENVIAR}</button>` : ''}
       <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button>${(g => `<button class="pa guarda${g ? ' on' : ''}" data-accion="guardar-post" data-id="${id}" aria-pressed="${g}" aria-label="${g ? 'Quitar de guardados' : 'Guardar'}">${ICON_GUARDA}</button>`)((ajustes().guardados || []).includes(p.id))}</div>
     <div class="post-body"><div class="post-in">
