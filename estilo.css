@@ -2220,3 +2220,18 @@ html[data-tema="oscuro"] .apuntar::before{background:linear-gradient(105deg,tran
 .rc-tira{overflow:visible;margin:0 16px}
 .rc-tira img:first-of-type,.rc-tira .rc-cargando{border-radius:12px 0 0 12px}.rc-tira img:last-of-type{border-radius:0 12px 12px 0}
 .rc-fuera.iz{border-radius:12px 0 0 12px}.rc-fuera.de{border-radius:0 12px 12px 0}
+/* v160 · reproductor de vídeo, como en Instagram */
+.tira .foto,.ver,.vig-c{position:relative}
+.vig-c{display:block;overflow:hidden;border-radius:inherit}
+.vig-c video{width:100%;height:100%;object-fit:cover;display:block}
+video.vig{cursor:pointer;-webkit-tap-highlight-color:transparent}
+video.vig::-webkit-media-controls{display:none!important}
+video.vig::-webkit-media-controls-start-playback-button{display:none!important}
+.vig-son{position:absolute;right:12px;bottom:14px;z-index:3;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;background:rgba(17,17,17,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.vig-son svg{width:15px;height:15px}
+.vig-son.salta{animation:vig-salta .35s cubic-bezier(.3,1.4,.4,1)}
+@keyframes vig-salta{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.vig-bar{position:absolute;left:0;right:0;bottom:0;z-index:3;height:2.5px;background:rgba(255,255,255,.22);pointer-events:none}
+.vig-bar b{display:block;height:100%;width:0;background:#fff}
+.ver .vig-son{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.ver .vig-bar{bottom:env(safe-area-inset-bottom,0px)}

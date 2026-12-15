@@ -655,6 +655,7 @@ details.mas[open] > div,details.pr-d[open] > .pr{animation:baja .28s cubic-bezie
 <script src="historias.js"></script>
 <script src="metricas.js"></script>
 <script src="recorte.js"></script>
+<script src="video.js"></script>
 <script src="mensajes.js"></script>
 <script src="mudanza.js"></script>
 <script>
@@ -1816,7 +1817,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 159;
+const VERSION = 160;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3021,7 +3022,7 @@ async function enviarRecord() {
 }
 function capaRecord(c) {
   const titulo = `<div class="capa-txt"><b class="num">${fmt(c.peso)} kg × ${fmt(c.reps)}</b><span>${esc(c.nombre)}</span></div>`;
-  if (c.paso === 'revisar') return `<div class="capa-in rec-in">${titulo}<video class="rec-vis" src="${c.url}" playsinline controls autoplay muted loop></video>
+  if (c.paso === 'revisar') return `<div class="capa-in rec-in">${titulo}<span class="vig-c rec-vis"><video class="vig" src="${c.url}" playsinline autoplay muted loop></video>${vigUI()}</span>
     <div class="rec-reps"><span>¿Cuántas te han salido?</span><button class="mini" data-accion="rec-reps" data-d="-1" aria-label="Menos">−</button><b class="num">${fmt(c.reps)}</b><button class="mini" data-accion="rec-reps" data-d="1" aria-label="Más">+</button></div>
     <button class="apuntar" data-accion="rec-enviar" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Enviando…' : 'Apuntar y enviar a validar'}</button>
     <div class="rec-fila"><button class="ghost" data-accion="rec-repetir" ${c.enviando ? 'disabled' : ''}>Repetir</button><button class="ghost" data-accion="rec-cerrar" ${c.enviando ? 'disabled' : ''}>Cancelar</button></div></div>`;
@@ -3051,7 +3052,7 @@ function capaIntento(c) {
   const i = (state.amigos.intentos || []).find(x => x.id === c.id);
   if (!i) return '';
   const vs = votosDe(i.id), si = vs.filter(v => v.valido).length, no = vs.filter(v => !v.valido).length, mio = i.usuario === cuenta.uid, yaVote = vs.some(v => v.votante === cuenta.uid), staff = esStaff(i.gym);
-  const video = c.url ? `<video class="rec-vis" src="${esc(c.url)}" playsinline controls autoplay muted></video>` : !i.ruta || c.sinVideo ? '<div class="empty" style="width:100%">El vídeo ya no está guardado.</div>' : '<div class="empty esq rec-vis"></div>';
+  const video = c.url ? `<span class="vig-c rec-vis"><video class="vig" src="${esc(c.url)}" playsinline autoplay muted loop></video>${vigUI()}</span>` : !i.ruta || c.sinVideo ? '<div class="empty" style="width:100%">El vídeo ya no está guardado.</div>' : '<div class="empty esq rec-vis"></div>';
   let acciones = '';
   if (c.modo) acciones = `<p class="note" style="margin:0">${c.modo === 'no' ? '¿Por qué no es válida?' : '¿Qué pasa con esta marca?'}</p><div class="gchips" style="justify-content:center">${(c.modo === 'no' ? MOTIVOS_NO : MOTIVOS_REP).map(m => `<button class="gchip sm" data-accion="int-motivo" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div><button class="ghost" style="width:100%" data-accion="int-modo" data-m="">Volver</button>`;
   else if (!mio && i.estado === 'pendiente' && !yaVote) acciones = `<div class="rec-fila"><button class="apuntar" data-accion="int-votar">Válida</button><button class="ghost" data-accion="int-modo" data-m="no">No válida</button></div>${staff ? '<p class="note" style="margin:0">Votas como staff: tu voto decide.</p>' : ''}`;
@@ -3811,6 +3812,7 @@ document.addEventListener('click', ev => {
     case 'compartir-app': compartirApp(); break;
     case 'pestana-amigos': state.amigos.pestana = b.dataset.t; render(true); if (!state.amigos.feed) cargarAmigos(); break;
     case 'ver-ranking': state.amigos.ejercicio = b.dataset.clave; state.amigos.perfil = null; render(true); scrollTo(0, 0); break;
+    case 'vig-son': vigSonido(); break;
     case 'usar-recorte': usarRecorte(); break;
     case 'cancelar-recorte': cancelarRecorte(); break;
     case 'pub-recortar': { const c = state.capa, x = itemsPub(c)[+b.dataset.i]?.nuevo; if (x) abrirRecorte(x.f, {vuelve: c, tramo: x.f._tramo, alUsar: t => { x.f._tramo = t; pintarCapa(); }}); break; }
