@@ -1084,8 +1084,9 @@ function bloque(e, i, ses) {
   state.inputs[e.clave] = inp;
   if (pr) h += `<button class="prop" data-accion="usar-prop" data-p="${pr.peso}" data-r="${pr.reps}"><span><span class="label">Objetivo de hoy</span><b class="num">${fmt(pr.peso)} kg × ${pr.reps}</b><small>${esc(pr.por)}</small></span></button>`;
   const ant = !pr && m?.ultima.sets[e.sets.length], rec = puedeIntentar(e, ses);
-  if (ant || rec) h += `
-    <div class="anterior"><span>${ant ? `Anterior: <b class="num">${fmt(ant.peso)} × ${fmt(ant.reps)}</b>` : ''}</span><span class="anterior-b">${rec ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}</span></div>
+  /* ojo: esta línea es opcional, pero el formulario de debajo se pinta SIEMPRE */
+  if (ant || rec) h += `<div class="anterior"><span>${ant ? `Anterior: <b class="num">${fmt(ant.peso)} × ${fmt(ant.reps)}</b>` : ''}</span><span class="anterior-b">${rec ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}</span></div>`;
+  h += `
     <form class="logger" data-form="serie">
       <div class="step"><span class="label">Peso · kg</span>
         <div class="step-row"><button type="button" data-accion="paso" data-c="peso" data-d="-2.5" aria-label="Menos peso">−</button>
@@ -1815,7 +1816,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 143;
+const VERSION = 144;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
