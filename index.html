@@ -1203,7 +1203,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', 'msj-op', 'msj-fila', 'msj-chat', 'msj-enviar', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', 'msj-op', 'msj-fila', 'msj-chat', 'msj-enviar', 'msj-retar', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1818,7 +1818,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 150;
+const VERSION = 151;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

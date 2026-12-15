@@ -9,6 +9,7 @@ create table public.seguimientos(seguidor uuid, seguido uuid, aceptado boolean n
 create table public.bloqueos(bloqueador uuid, bloqueado uuid);
 create function public.hay_bloqueo(otro uuid) returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.bloqueos b where (b.bloqueador = (select auth.uid()) and b.bloqueado = otro) or (b.bloqueado = (select auth.uid()) and b.bloqueador = otro)); $$;
 create table public.publicaciones(id uuid primary key default gen_random_uuid(), usuario uuid);
+create table public.retos(id uuid primary key default gen_random_uuid(), creador uuid, titulo text);
 create table public.historias(id uuid primary key default gen_random_uuid(), usuario uuid);
 create table public.historia_vistas(historia uuid, usuario uuid default auth.uid(), creado timestamptz default now(), fuerza boolean default false, primary key(historia, usuario));
 create table public.enviados(u uuid, t text);
@@ -20,6 +21,8 @@ const sql=fs.readFileSync(new URL('../../supabase-v148.sql', import.meta.url).pa
 await db.exec(sql); await db.exec(sql); // se puede pegar dos veces
 const sql149=fs.readFileSync(new URL('../../supabase-v149.sql', import.meta.url).pathname,'utf8').replace(/notify pgrst[^;]*;/,'');
 await db.exec(sql149); await db.exec(sql149);
+const sql151=fs.readFileSync(new URL('../../supabase-v151.sql', import.meta.url).pathname,'utf8').replace(/notify pgrst[^;]*;/,'');
+await db.exec(sql151); await db.exec(sql151);
 await db.exec(`grant usage on schema public to authenticated; grant select, insert, delete on all tables in schema public to authenticated; grant update(leido, reaccion) on public.mensajes to authenticated; grant update on public.historia_vistas to authenticated;`);
 const como = async (u, q) => { try { await db.exec(`set role authenticated; set yo.uid='${u}'`); return (await db.query(q)).rows; } catch(e) { return 'ERROR: '+e.message; } finally { await db.exec('reset role'); } };
 const ok = (c, m) => { console.log(c ? 'ok ' : 'MAL', m); if (!c) process.exitCode = 1; };
@@ -53,3 +56,10 @@ ok(String(await como(C, `insert into public.mensajes(para,texto) values('${A}','
 ok(Array.isArray(await como(A, `insert into public.mensajes(para,texto,responde) values('${C}','¿qué tal?','${m1}') returning id`)), 'responder a un mensaje');
 const bc = (await como(A, `select * from public.bandeja()`)).find(x => x.otro === C);
 ok(bc && bc.contestado === true, 'la bandeja sabe si has contestado');
+// v151: retos por el chat
+await db.exec(`insert into public.retos(id,creador,titulo) values('30000000-0000-4000-8000-000000000001','${C}','Banca')`);
+const antesAv = (await db.query('select count(*)::int n from public.enviados')).rows[0].n;
+ok(Array.isArray(await como(C, `insert into public.mensajes(para,texto,reto) values('${A}','','30000000-0000-4000-8000-000000000001') returning id`)), 'el creador envía su reto por el chat');
+ok((await db.query('select count(*)::int n from public.enviados')).rows[0].n === antesAv, 'el mensaje del reto no avisa dos veces');
+ok(String(await como(A, `insert into public.mensajes(para,texto,reto) values('${C}','','30000000-0000-4000-8000-000000000001')`)).startsWith('ERROR'), 'nadie envía un reto que no es suyo');
+ok((await como(A, `select * from public.bandeja()`)).find(x => x.otro === C)?.reto === '30000000-0000-4000-8000-000000000001', 'la bandeja sabe que lo último es un reto');

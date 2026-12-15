@@ -15,7 +15,6 @@ function hace(t) {
   if (m < 10080) return `hace ${Math.round(m / 1440)} d`;
   return fechaCorta(iso(new Date(t)));
 }
-const ICON_ETIQ = svg('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="12" cy="10" r="2.8"/><path d="M7.2 17.8c1.1-2.2 2.8-3.2 4.8-3.2s3.7 1 4.8 3.2"/>');
 const avatar = (n, uid) => {
   const u = urlMedio(state.amigos.gente?.find(g => g.id === uid)?.avatar || ''), c = uid ? ` mc${marcoDe(nivelDe(uid))}${claseHist(uid)}` : '';
   /* sin foto: la inicial sobre uno de cuatro tonos de la marca, siempre el mismo para cada persona */
@@ -171,6 +170,7 @@ function tarjetaPublicacion(p) {
     <div class="post-acts"><span class="pa-g"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}</button>${fz.length ? `<button class="pa-n num" data-accion="ver-fuerzas" data-id="${id}" aria-label="Ver quién ha dado fuerza">${fz.length}</button>` : ''}</span>
       <button class="pa" data-accion="ver-coms" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
       ${p.privada ? '' : `<button class="pa" data-accion="msj-enviar" data-id="${id}" aria-label="Enviar por mensaje">${ICON_MSJ}</button>`}
+      ${propia ? '' : `<button class="pa pa-reto" data-accion="msj-retar" data-u="${esc(p.usuario)}" data-id="${id}" aria-label="Retar a ${esc(p.perfiles?.nombre || 'esta persona')}">${ICON_RETO}</button>`}
       ${propia ? `<button class="pa" data-accion="post-story" data-id="${id}" aria-label="Crear story">${ICON_ENVIAR}</button>` : ''}
       <button class="pa fin" data-accion="post" data-id="${id}">Ver entreno</button>${(g => `<button class="pa guarda${g ? ' on' : ''}" data-accion="guardar-post" data-id="${id}" aria-pressed="${g}" aria-label="${g ? 'Quitar de guardados' : 'Guardar'}">${ICON_GUARDA}</button>`)((ajustes().guardados || []).includes(p.id))}</div>
     <div class="post-body"><div class="post-in">
@@ -696,11 +696,10 @@ function vistaPerfil(uid, propio) {
         : `${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}${puedoEscribir(uid) ? `<button class="suave ig-sq" data-accion="msj-abrir" data-u="${esc(uid)}" aria-label="Enviar un mensaje">${ICON_MSJ}</button>` : `<button class="suave ig-sq" data-accion="compartir-perfil" data-u="${esc(uid)}" aria-label="Compartir perfil">${ICON_ENVIAR}</button>`}`}</div>
     </section>
     ${progs.length ? `<button class="pf-pg" data-accion="${progs.length === 1 ? 'pg-ver' : 'pg-de'}" data-id="${esc(progs[0].id)}" data-u="${esc(uid)}"><span><b>${progs.length === 1 ? esc(progs[0].titulo) : `${progs.length} programas`}</b><small>${progs.length === 1 ? `Programa de ${progs[0].semanas} semanas` : 'Planes para seguir día a día'}</small></span>${ICON_RIGHT}</button>` : ''}
-    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['cal', ICON_CAL, 'Calendario'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas'], ['etiq', ICON_ETIQ, 'Etiquetas'], ...(propio ? [['guardados', ICON_GUARDA, 'Guardados']] : [])].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}">${ic}<span>${t}</span></button>`).join('')}</div>`;
+    <div class="ig-tabs" role="group">${[['fotos', ICON_REJ, 'Fotos'], ['cal', ICON_CAL, 'Calendario'], ['act', ICON_LISTA, 'Actividad'], ['marcas', ICON_COPA_T, 'Marcas'], ...(propio ? [['guardados', ICON_GUARDA, 'Guardados']] : [])].map(([k, ic, t]) => `<button data-accion="perf-tab" data-t="${k}" aria-pressed="${tab === k}">${ic}<span>${t}</span></button>`).join('')}</div>`;
   const cerrado = !propio && g?.privada && !a.seg.some(x => x.seguidor === cuenta.uid && x.seguido === uid && x.aceptado !== false);
   if (cerrado) return h.replace(/<div class="ig-tabs"[\s\S]*$/, '') + `<div class="priv">${ICON_CANDADO_G}<b>Esta cuenta es privada</b><span>Síguela para ver sus entrenos, fotos y su calendario.</span></div>`;
   if (tab === 'guardados' && propio) return h + vistaGuardados();
-  if (tab === 'etiq') return h + vistaEtiquetado(uid, propio);
   if (tab === 'cal') return h + calendarioPerfil(uid, propio, racha);
   if (tab === 'fotos') {
     const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).map(p => [p, (p.medios || []).filter(m => urlMedio(m.ruta) && !den.includes(m.id))]).filter(x => x[1].length);
