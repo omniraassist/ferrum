@@ -2148,3 +2148,41 @@ html[data-tema="oscuro"] .hito > span{background:#3B1F18;color:#FF8A70}
 .post-hd{display:flex;align-items:center;gap:4px;flex:none}
 .post-acts .pa.fin{white-space:nowrap}
 @media (max-width:400px){.post-acts{gap:0!important}.post-acts .pa{padding-left:7px!important;padding-right:7px!important}}
+
+/* =====================================================================
+   v155 · Botones de cristal, como la barra de abajo
+   Secundarios: cristal claro con el canto blanco fino de la barra.
+   Principales: cristal negro con brillo arriba.
+   Un reflejo blanco pasa de vez en cuando por los botones grandes.
+   ===================================================================== */
+:root{
+  --vidrio:linear-gradient(115deg,rgba(255,255,255,.72),rgba(255,255,255,.42) 40%,rgba(255,255,255,.6)),rgba(242,241,236,.5);
+  --vidrio-s:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1px 0 rgba(255,255,255,.95),0 6px 18px -10px rgba(17,17,17,.28),0 1px 4px -1px rgba(17,17,17,.1);
+  --vidrio-n:linear-gradient(180deg,#2c2b29,#111);
+  --vidrio-ns:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.22),0 10px 22px -10px rgba(17,17,17,.55);
+}
+.ghost,.finbtn,.suave,.seguir.ya,.mini,.gchip,.chip,.datepill,.step-row button,.cab-ini .ib,.go{
+  background:var(--vidrio);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:var(--vidrio-s);color:var(--ink);border:0}
+.apuntar,.negro,.seguir:not(.ya),.step-row button[data-d^="2"],.step-row button[data-d="1"],
+.gchip[aria-pressed="true"],.chip[aria-pressed="true"],.mini[aria-pressed="true"],.mini.oscuro,.msj-car button[aria-pressed="true"]{
+  background:var(--vidrio-n);color:#fff;box-shadow:var(--vidrio-ns);border:0}
+.apuntar:disabled{opacity:.5}
+/* que se hundan un poco al tocar */
+.apuntar,.negro,.seguir,.ghost,.finbtn,.suave,.mini,.gchip,.chip,.datepill,.go{transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background-color .2s}
+:is(.apuntar,.negro,.seguir,.ghost,.finbtn,.suave,.mini,.gchip,.chip,.datepill,.go):active{transform:scale(.965)}
+/* el reflejo que pasa, solo en los botones grandes */
+.apuntar,.ghost,.finbtn,.suave{position:relative;isolation:isolate;overflow:hidden}
+.apuntar::before,.ghost::before,.finbtn::before,.suave::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.6) 48%,transparent 64%);background-size:250% 100%;background-position:120% 0;animation:reflejo 4.2s cubic-bezier(.2,.8,.2,1) infinite}
+.apuntar::before{z-index:0;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.16) 48%,transparent 64%);background-size:250% 100%}
+.apuntar > *{position:relative;z-index:1}
+.ghost::before,.suave::before{animation-delay:1.1s}
+@keyframes reflejo{0%,45%{background-position:120% 0}100%{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){.apuntar::before,.ghost::before,.finbtn::before,.suave::before{animation:none;opacity:0}}
+/* de noche: cristal ahumado */
+html[data-tema="oscuro"]{--vidrio:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.09)),rgba(30,30,29,.7);
+  --vidrio-s:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -10px rgba(0,0,0,.6);
+  --vidrio-n:linear-gradient(180deg,#F4F3EF,#DCDAD3);--vidrio-ns:inset 0 0 0 1px rgba(255,255,255,.6),inset 0 1px 0 #fff,0 10px 22px -10px rgba(0,0,0,.6)}
+html[data-tema="oscuro"] :is(.ghost,.finbtn,.suave,.seguir.ya,.mini,.gchip,.chip,.datepill,.step-row button,.cab-ini .ib,.go){color:var(--ink)}
+html[data-tema="oscuro"] :is(.apuntar,.negro,.seguir:not(.ya),.gchip[aria-pressed="true"],.chip[aria-pressed="true"],.mini[aria-pressed="true"],.mini.oscuro){color:#111}
+html[data-tema="oscuro"] .apuntar::before{background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.7) 48%,transparent 64%);background-size:250% 100%}
