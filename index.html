@@ -1339,7 +1339,7 @@ function pintarCapa() {
     el.innerHTML = `<div class="capa-in"><div class="giro"></div><div class="capa-txt"><b>${esc(c.texto)}</b><span>Puede tardar lo que dura el vídeo. No bloquees el móvil ni salgas de la app.</span></div>${c.n > 1 ? `<div class="pg-barra sube" role="progressbar" aria-valuenow="${c.i}" aria-valuemax="${c.n}"><i style="width:${(c.i / c.n * 100).toFixed(0)}%"></i></div>` : ''}</div>`;
     return;
   }
-  if (c.tipo === 'recorte') { el.innerHTML = capaRecorte(c); requestAnimationFrame(pintarVentana); return; }
+  if (c.tipo === 'recorte') { el.innerHTML = capaRecorte(c); prepararVistaRecorte(); requestAnimationFrame(pintarVentana); return; }
 }
 
 function buscador(ses) {
@@ -1817,7 +1817,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 162;
+const VERSION = 163;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

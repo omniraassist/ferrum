@@ -2235,3 +2235,12 @@ video.vig::-webkit-media-controls-start-playback-button{display:none!important}
 .vig-bar b{display:block;height:100%;width:0;background:#fff}
 .ver .vig-son{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .ver .vig-bar{bottom:env(safe-area-inset-bottom,0px)}
+.rc-nov{display:none;position:absolute;inset:auto 20px 50%;transform:translateY(50%);text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
+.rc-v.sin-vista video{opacity:0}.rc-v.sin-vista .rc-nov{display:block}
+/* v163: tira deslizable con vídeos largos */
+.rc-scroll{margin:0 -18px;padding:0 34px;overflow-x:auto;overflow-y:visible;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rc-scroll::-webkit-scrollbar{display:none}
+.rc-scroll .rc-tira{margin:0;touch-action:pan-x}
+.rc-scroll .rc-ven,.rc-scroll .rc-asa{touch-action:none}
+.rc-pista{margin:-6px 0 0;text-align:center;font-size:12.5px;color:rgba(255,255,255,.5)}
+.rc-scroll{align-self:stretch;box-sizing:border-box;width:calc(100% + 36px);min-width:0;max-width:none;flex:none}

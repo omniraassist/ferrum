@@ -12,6 +12,7 @@ const ini=await p.evaluate(()=>state.capa.ini);console.log('mover la ventana',in
 const de=await (await p.$('.rc-asa.de')).boundingBox();
 await p.mouse.move(de.x+de.width/2,de.y+de.height/2);await p.mouse.down();await p.mouse.move(de.x-80,de.y+de.height/2,{steps:6});await p.mouse.up();await p.waitForTimeout(300);
 console.log('acortar con el asa',await p.evaluate(()=>state.capa.largo<40));
+await p.waitForTimeout(700);console.log('ventana a la vista',await p.evaluate(()=>{const a=$('#rc-scroll')?.getBoundingClientRect()||{left:0,right:innerWidth},b=$('#rc-ven').getBoundingClientRect();return b.left>=a.left-1&&b.right<=a.right+1}));
 await p.screenshot({path:'/private/tmp/claude-501/s/432275267337/scratchpad/aud/recorte.png'});
 await p.click('[data-accion="usar-recorte"]');await p.waitForTimeout(400);
 console.log('vuelve a publicar con el tramo',await p.evaluate(()=>state.capa?.tipo==='publicar'&&!!state.capa.fotos[0].f._tramo), await p.$$eval('[data-accion="pub-recortar"]',l=>l[0]?.textContent.startsWith('Recortado')));

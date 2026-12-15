@@ -6,10 +6,21 @@ const RC = {fotos: {}, arrastre: null};
 /* abre el recortador; al terminar vuelve a la hoja de antes (publicar, historia…) y llama a alUsar({desde, hasta}) */
 async function abrirRecorte(file, {vuelve = null, alUsar, alCancelar, tramo} = {}) {
   const v = await leerVideo(file).catch(() => null); if (!v) { toast('No puedo abrir el vídeo', 'Prueba con otro'); return; }
-  const total = await duracionReal(v); if (!total) { toast('No puedo leer el vídeo', 'Prueba con otro'); return; }
+  const total = await duracionReal(v); soltarVideo(v); if (!total) { toast('No puedo leer el vídeo', 'Prueba con otro'); return; }
   const largo = Math.min(VIDEO_MAX, total), desde = Math.min(tramo?.desde || 0, Math.max(0, total - 3));
-  state.capa = {tipo: 'recorte', file, url: v.src, total, ini: desde, largo: Math.min(tramo ? tramo.hasta - tramo.desde : largo, total - desde), vuelve, alUsar, alCancelar};
-  pintarCapa(); fotogramas(file, v.src, total);
+  /* cada reproductor con su propio enlace al archivo: en el iPhone, compartirlo puede dejar el vídeo en negro */
+  const url = URL.createObjectURL(file);
+  state.capa = {tipo: 'recorte', file, url, total, ini: desde, largo: Math.min(tramo ? tramo.hasta - tramo.desde : largo, total - desde), vuelve, alUsar, alCancelar};
+  pintarCapa(); fotogramas(file, url, total);
+}
+/* libera un vídeo que ya no hace falta (el iPhone tiene pocos reproductores a la vez) */
+function soltarVideo(v) { try { v.pause(); const u = v.src; v.removeAttribute('src'); v.load(); if (u.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(u), 1000); } catch {} }
+/* el vídeo de arriba: salta al inicio del tramo al cargar y, si falla, se reintenta con un enlace nuevo */
+function prepararVistaRecorte(reintento) {
+  const c = state.capa, v = $('#rc-video'); if (c?.tipo !== 'recorte' || !v) return;
+  v.onloadedmetadata = () => { try { v.currentTime = c.ini; } catch {} v.play().catch(() => {}); };
+  v.onerror = () => { if (reintento) { $('.rc-v')?.classList.add('sin-vista'); return; } c.url = URL.createObjectURL(c.file); v.src = c.url; v.load(); prepararVistaRecorte(true); };
+  v.load();
 }
 /* el iPhone a veces da la duración como «infinita» (vídeos grabados en el móvil): se busca saltando al final */
 async function duracionReal(v) {
@@ -17,13 +28,16 @@ async function duracionReal(v) {
   await new Promise(ok => { const fin = () => { v.removeEventListener('durationchange', mira); ok(); }, mira = () => { if (isFinite(v.duration)) fin(); }; v.addEventListener('durationchange', mira); setTimeout(fin, 4000); v.currentTime = 1e7; });
   const d = isFinite(v.duration) ? v.duration : 0; v.currentTime = 0; return d;
 }
+/* con vídeos largos la tira es más ancha que la pantalla y se desliza: así 45 s ocupan casi todo el ancho */
+const escalaRecorte = c => Math.max(1, c.total / (VIDEO_MAX * 1.5));
 function capaRecorte(c) {
-  const f = RC.fotos[c.url];
-  return `<div class="capa-in recorte rc2"><div class="capa-txt"><b>Recorta tu vídeo</b><span>Dura ${mmss(c.total)}. Arrastra la ventana o sus bordes: hasta ${VIDEO_MAX} segundos.</span></div>
-    <div class="rc-v"><video id="rc-video" src="${c.url}#t=${c.ini.toFixed(1)}" muted playsinline autoplay preload="auto"></video><span class="rc-dur num" id="rc-dur">${Math.round(c.largo)} s</span></div>
-    <div class="rc-tira" id="rc-tira">${f ? f.map(u => `<img src="${u}" alt="">`).join('') : '<i class="rc-cargando"></i>'}
+  const f = RC.fotos[c.url], esc = escalaRecorte(c);
+  return `<div class="capa-in recorte rc2"><div class="capa-txt"><b>Recorta tu vídeo</b><span>Dura ${mmss(c.total)}. Mueve la ventana y estira sus bordes: hasta ${VIDEO_MAX} s.</span></div>
+    <div class="rc-v"><video id="rc-video" src="${c.url}" muted playsinline autoplay preload="auto"></video><span class="rc-nov">No puedo enseñarte el vídeo aquí, pero el tramo se recorta igual.</span><span class="rc-dur num" id="rc-dur">${Math.round(c.largo)} s</span></div>
+    <div class="rc-scroll${esc > 1 ? ' larga' : ''}" id="rc-scroll"><div class="rc-tira" id="rc-tira" style="width:${(esc * 100).toFixed(1)}%">${f ? f.map(u => `<img src="${u}" alt="">`).join('') : '<i class="rc-cargando"></i>'}
       <span class="rc-fuera iz" id="rc-fi"></span><span class="rc-fuera de" id="rc-fd"></span>
-      <div class="rc-ven" id="rc-ven"><span class="rc-asa iz" data-asa="iz"></span><span class="rc-asa de" data-asa="de"></span><i class="rc-cab" id="rc-cab"></i></div></div>
+      <div class="rc-ven" id="rc-ven"><span class="rc-asa iz" data-asa="iz"></span><span class="rc-asa de" data-asa="de"></span><i class="rc-cab" id="rc-cab"></i></div></div></div>
+    ${esc > 1 ? '<p class="rc-pista">Desliza la tira para ver todo el vídeo</p>' : ''}
     <p class="rc-t num" id="rc-t">${mmss(c.ini)} – ${mmss(c.ini + c.largo)}</p>
     <button class="apuntar" data-accion="usar-recorte">Usar este tramo</button>
     <button class="ghost" style="width:100%" data-accion="cancelar-recorte">Cancelar</button></div>`;
@@ -44,18 +58,25 @@ async function fotogramas(file, url, total) {
   try {
     /* el iPhone no decodifica imágenes de un vídeo que no se reproduce: se reproduce en silencio, oculto, y se para */
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(v); v.src = url;
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(v); v.src = URL.createObjectURL(file);
     await new Promise((ok, mal) => { v.onloadeddata = ok; v.onerror = mal; setTimeout(ok, 6000); v.play().then(() => v.pause()).catch(() => {}); });
     if (!v.videoWidth) throw new Error('sin imagen');
-    const n = 8, cv = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight);
+    const c0 = state.capa, n = Math.min(28, Math.round(8 * (c0?.tipo === 'recorte' ? escalaRecorte(c0) : 1))), cv = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight);
     cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
     const ctx = cv.getContext('2d'), l = [];
+    /* esperar a que la imagen esté pintada de verdad; si sale negra, se reintenta un poco más allá */
+    const listo = () => new Promise(ok => { let hecho = false; const fin = () => { if (!hecho) { hecho = true; ok(); } };
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => fin()); v.onseeked = () => setTimeout(fin, 120); setTimeout(fin, 1800); });
+    const negra = () => { const d = ctx.getImageData(0, 0, cv.width, cv.height).data; let suma = 0; for (let i = 0; i < d.length; i += 400) suma += d[i] + d[i + 1] + d[i + 2]; return suma / (d.length / 400) < 12; };
     for (let i = 0; i < n; i++) {
-      v.currentTime = Math.min(total - .1, (i + .5) * total / n);
-      await new Promise(ok => { v.onseeked = () => requestAnimationFrame(ok); setTimeout(ok, 1500); });
-      ctx.drawImage(v, 0, 0, cv.width, cv.height); l.push(cv.toDataURL('image/jpeg', .6));
+      for (let intento = 0; intento < 2; intento++) {
+        v.currentTime = Math.min(total - .1, (i + .5) * total / n + intento * .4);
+        await listo(); ctx.drawImage(v, 0, 0, cv.width, cv.height);
+        if (!negra()) break;
+      }
+      l.push(cv.toDataURL('image/jpeg', .6));
     }
-    v.remove(); RC.fotos[url] = l;
+    soltarVideo(v); v.remove(); RC.fotos[url] = l;
     const c = state.capa; if (c?.tipo === 'recorte' && c.url === url) { const t = $('#rc-tira'); t.querySelector('.rc-cargando')?.replaceWith(...l.map(u => Object.assign(document.createElement('img'), {src: u, alt: ''}))); }
   } catch {}
 }
@@ -64,7 +85,7 @@ function bucleRecorte() {
   const c = typeof state !== 'undefined' && state.capa, v = c?.tipo === 'recorte' && $('#rc-video');
   /* la ventana se coloca en cuanto la tira tiene medida (al abrir, la hoja aún está entrando) */
   if (c?.tipo === 'recorte') {
-    const ven = $('#rc-ven'), w = $('#rc-tira')?.clientWidth; if (ven && w && +ven.dataset.w !== w) { ven.dataset.w = w; pintarVentana(); }
+    const ven = $('#rc-ven'), w = $('#rc-tira')?.clientWidth; if (ven && w && +ven.dataset.w !== w) { ven.dataset.w = w; pintarVentana(); const sc = $('#rc-scroll'); if (sc) sc.scrollLeft = Math.max(0, c.ini / c.total * w - 24); }
     /* plan B: si la tira sigue vacía, se llena con lo que se ve del propio vídeo mientras se reproduce */
     const tv = $('#rc-video'), hueco = $('#rc-tira .rc-cargando');
     if (hueco && tv?.readyState >= 2 && tv.videoWidth && !tv.paused && performance.now() - (RC.planB || 0) > 400) {
@@ -72,7 +93,7 @@ function bucleRecorte() {
       try {
         const cv = document.createElement('canvas'), k = 120 / Math.max(tv.videoWidth, tv.videoHeight); cv.width = Math.round(tv.videoWidth * k); cv.height = Math.round(tv.videoHeight * k);
         cv.getContext('2d').drawImage(tv, 0, 0, cv.width, cv.height); const u = cv.toDataURL('image/jpeg', .6);
-        if (!RC.fotos[c.url]) hueco.replaceWith(...Array.from({length: 8}, () => Object.assign(document.createElement('img'), {src: u, alt: ''})));
+        if (!RC.fotos[c.url]) hueco.replaceWith(...Array.from({length: Math.round(8 * escalaRecorte(c))}, () => Object.assign(document.createElement('img'), {src: u, alt: ''})));
       } catch {}
     }
   }
@@ -88,7 +109,7 @@ addEventListener('pointerdown', e => {
   const ven = e.target.closest?.('#rc-ven'), tira = e.target.closest?.('#rc-tira'); if (!tira) return;
   const w = $('#rc-tira').clientWidth, asa = e.target.dataset?.asa;
   /* tocar fuera de la ventana la lleva allí */
-  if (!ven) { const r = $('#rc-tira').getBoundingClientRect(), t = (e.clientX - r.left) / w * c.total; c.ini = Math.max(0, Math.min(c.total - c.largo, t - c.largo / 2)); pintarVentana(); }
+  if (!ven) { if (escalaRecorte(c) > 1) return; const r = $('#rc-tira').getBoundingClientRect(), t = (e.clientX - r.left) / w * c.total; c.ini = Math.max(0, Math.min(c.total - c.largo, t - c.largo / 2)); pintarVentana(); }
   RC.arrastre = {x: e.clientX, ini: c.ini, largo: c.largo, asa: asa || 'mover', seg: c.total / w};
   e.preventDefault();
 }, {passive: false});
@@ -101,7 +122,14 @@ addEventListener('pointermove', e => {
   pintarVentana();
   const v = $('#rc-video'); if (v) { v.pause(); v.currentTime = a.asa === 'de' ? c.ini + c.largo : c.ini; }
 });
-const soltarRecorte = () => { if (!RC.arrastre) return; RC.arrastre = null; const v = $('#rc-video'), c = state.capa; if (v && c?.tipo === 'recorte') { v.currentTime = c.ini; v.play().catch(() => {}); } };
+/* la tira sigue a la ventana: que no quede ningún borde fuera de la pantalla */
+function seguirVentana() {
+  const sc = $('#rc-scroll'), ven = $('#rc-ven'); if (!sc || !ven) return;
+  const a = {left: 0, right: innerWidth}, b = ven.getBoundingClientRect(), m = 30;
+  if (b.left < a.left + m) sc.scrollBy({left: b.left - a.left - m, behavior: 'smooth'});
+  else if (b.right > a.right - m) sc.scrollBy({left: b.right - a.right + m, behavior: 'smooth'});
+}
+const soltarRecorte = () => { if (!RC.arrastre) return; RC.arrastre = null; seguirVentana(); const v = $('#rc-video'), c = state.capa; if (v && c?.tipo === 'recorte') { v.currentTime = c.ini; v.play().catch(() => {}); } };
 addEventListener('pointerup', soltarRecorte); addEventListener('pointercancel', soltarRecorte);
 addEventListener('resize', pintarVentana);
 
@@ -115,8 +143,8 @@ function cancelarRecorte() { const c = state.capa; state.capa = c.vuelve; pintar
 async function recortarLargos(files, vuelve, alHecho) {
   for (const f of files) {
     if (!f.type.startsWith('video') || f._tramo) continue;
-    const v = await leerVideo(f).catch(() => null);
-    if (!v || v.duration <= VIDEO_MAX + 1) continue;
+    const v = await leerVideo(f).catch(() => null), d = v ? await duracionReal(v) : 0; if (v) soltarVideo(v);
+    if (!d || d <= VIDEO_MAX + 1) continue;
     await new Promise(ok => abrirRecorte(f, {vuelve, alUsar: t => { f._tramo = t; ok(); }, alCancelar: () => { f._tramo = {desde: 0, hasta: VIDEO_MAX}; ok(); }}));
   }
   alHecho?.();
