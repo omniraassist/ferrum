@@ -1816,7 +1816,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 144;
+const VERSION = 145;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1985,6 +1985,10 @@ async function cargarAvisos() {
   if (!HI.falta) {
     const hf = await pedir(`historia_vistas?select=fuerza_en,usuario,perfiles(nombre),historias!inner(usuario,ruta)&historias.usuario=eq.${u}&fuerza=eq.true&usuario=neq.${u}&order=fuerza_en.desc&limit=30`).catch(() => []);
     l.push(...hf.map(x => ({t: Date.parse(x.fuerza_en), k: 'hfuerza', uid: x.usuario, nombre: x.perfiles?.nombre, img: x.historias?.ruta, hist: true})));
+    if (!HI.sinResp) {
+      const hr = await pedir(`historia_vistas?select=respuesta,respuesta_en,usuario,perfiles(nombre),historias!inner(usuario,ruta)&historias.usuario=eq.${u}&respuesta=not.is.null&usuario=neq.${u}&order=respuesta_en.desc&limit=30`).catch(e => { if (/respuesta|PGRST|42703/.test(`${e.code} ${e.message}`) && e.code) HI.sinResp = true; return []; });
+      l.push(...hr.map(x => ({t: Date.parse(x.respuesta_en), k: 'hresp', uid: x.usuario, nombre: x.perfiles?.nombre, img: x.historias?.ruta, hist: true, texto: `ha respondido a tu historia: «${String(x.respuesta).slice(0, 120)}»`})));
+    }
   }
   a.avisos = l.filter(x => x.t).sort((x, y) => y.t - x.t).slice(0, 80);
   a.solic = await pedir(`seguimientos?select=seguidor,creado,perfiles!seguimientos_seguidor_fkey(nombre)&seguido=eq.${u}&aceptado=eq.false&order=creado.desc&limit=100`).catch(() => []);
@@ -4032,6 +4036,7 @@ document.addEventListener('submit', ev => {
   if (f.dataset.form === 'quedar') guardarQuedada(f);
   if (f.dataset.form === 'reto-nuevo') crearReto(f);
   if (f.dataset.form === 'aviso-gym') publicarAvisoGym(f);
+  if (f.dataset.form === 'hist-resp') { const t = f.t.value.trim(); if (t) { f.t.value = ''; document.activeElement?.blur(); responderHist(t); } }
   if (f.dataset.form === 'reto-gym') guardarRetoGym(f);
   if (f.dataset.form === 'comida') {
     const nombre = f.nombre.value.trim(), kcal = num(f.kcal.value), prot = num(f.prot.value) || 0;

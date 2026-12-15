@@ -103,7 +103,7 @@ async function abrirPost(id) {
 }
 function vistaPost() {
   const a = state.amigos;
-  return barraVolver('volver-post', 'Entreno') + (a.postVer?.length ? a.postVer.map(tarjetaPublicacion).join('') : a.postVer ? '<div class="empty"><b>Ya no está</b>Este entreno se ha borrado o es privado.</div>' : '<div class="empty esq"></div>');
+  return barraVolver('volver-post', 'Entreno') + (a.postVer?.length ? a.postVer.map(tarjetaPublicacion).join('') : a.postVer ? '<div class="empty"><b>Ya no está</b>Este entreno se ha borrado o es privado.</div>' : esqPost());
 }
 function vistaPublica() {
   const {t, d} = state.amigos.publico;

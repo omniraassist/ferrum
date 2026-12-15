@@ -1931,3 +1931,43 @@ details.otra[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
 .ig-hueco small{font-size:12px;font-weight:500}
 .ig-rej .ig-hueco{background:var(--surface)!important}
 .ig-rej .ig-hueco::before,.ig-rej .ig-hueco::after{display:none!important}
+/* v144: hitos de Progreso en frases */
+.hitos{display:grid;gap:0;margin:0 0 8px}
+.hito{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.hito:last-child{border-bottom:0}
+.hito > span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FBE3DC;color:#C2361C}
+.hito p{margin:0;font-size:16px;font-weight:500;line-height:1.3}
+.hito p b{font-weight:600}
+.hito small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+html[data-tema="oscuro"] .hito > span{background:#3B1F18;color:#FF8A70}
+/* v144: esqueletos con forma y un brillo suave al cargar */
+@keyframes esq-brillo{0%{background-position:120% 0}100%{background-position:-20% 0}}
+.esq,.esq-post i,.esq-filas i{background:linear-gradient(100deg,var(--surface-2) 30%,color-mix(in srgb,var(--surface-2) 55%,#fff) 50%,var(--surface-2) 70%) var(--surface-2);background-size:250% 100%;animation:esq-brillo 1.4s linear infinite}
+@media (prefers-reduced-motion:reduce){.esq,.esq-post i,.esq-filas i{animation:none}}
+.esq-post{margin:0 -18px 18px;padding:0 0 4px}
+.esq-post > div{display:flex;align-items:center;gap:10px;padding:0 18px 12px}
+.esq-post i{display:block;border-radius:8px}
+.esq-post .c,.esq-filas .c{flex:none;width:38px;height:38px;border-radius:50%}
+.esq-post span{display:grid;gap:7px;flex:1}
+.esq-post span i{height:11px;width:42%}.esq-post span i + i{width:28%;height:9px}
+.esq-post .f{height:340px;border-radius:0}
+.esq-post > span{padding:14px 18px 0}.esq-post > span i{width:60%;height:14px}.esq-post > span i + i{width:85%;height:10px}
+.esq-filas{display:grid}
+.esq-filas > div{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.esq-filas i{display:block;border-radius:7px}
+.esq-filas span{flex:1;display:grid;gap:7px}.esq-filas span i{height:12px;width:46%}.esq-filas span i + i{height:9px;width:30%}
+.esq-filas .v{width:64px;height:14px}
+/* v145: responder a una historia */
+.hv-pie:has(.hv-r),.hv-pie:has(.hv-ok){gap:10px;justify-content:flex-start;align-items:center;flex-wrap:wrap}
+.hv-r{flex:1;min-width:0}
+.hv-r input{width:100%;height:46px;padding:0 18px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(0,0,0,.18);color:#fff;font:inherit;font-size:15px;outline:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hv-r input::placeholder{color:rgba(255,255,255,.8)}
+.hv-r input:focus{border-color:#fff}
+.hv-pie .hv-f{margin-left:0;flex:none}
+.hv-ok{flex:1;min-width:0;font-size:14px;font-weight:500;color:#fff;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hv-emo{display:none;order:-1;flex-basis:100%;justify-content:space-between;padding:0 4px 10px}
+.hv.escribe .hv-emo{display:flex}
+.hv-emo button{font-size:30px;line-height:1;padding:6px;transition:transform .15s}
+.hv-emo button:active{transform:scale(1.25)}
+.hv-vuela{position:absolute;left:50%;bottom:120px;z-index:5;font-size:64px;font-style:normal;transform:translateX(-50%);animation:hv-vuela .9s cubic-bezier(.2,.8,.2,1) forwards;pointer-events:none}
+@keyframes hv-vuela{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}25%{opacity:1;transform:translate(-50%,-30px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-220px) scale(1)}}

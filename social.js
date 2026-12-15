@@ -21,6 +21,9 @@ const avatar = (n, uid) => {
   const t = [...String(uid || n || '')].reduce((x, ch) => (x * 31 + ch.charCodeAt(0)) >>> 0, 7) % 4;
   return u ? `<span class="ava${c}" style="background-image:url(${u})"></span>` : `<span class="ava${c} ini${t}">${esc(String(n || '?')[0].toUpperCase())}</span>`;
 };
+/* esqueletos con la forma de lo que va a salir, no bloques grises */
+const esqPost = () => '<div class="esq-post" aria-hidden="true"><div><i class="c"></i><span><i></i><i></i></span></div><i class="f"></i><span><i></i><i></i></span></div>';
+const esqFilas = n => '<div class="esq-filas" aria-hidden="true">' + '<div><i class="c"></i><span><i></i><i></i></span><i class="v"></i></div>'.repeat(n) + '</div>';
 const compacto = n => n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(n);
 
 /* ---------- bienvenida ---------- */
@@ -86,7 +89,7 @@ function vistaFeed() {
   if (feed?.length) return h + feed.map(tarjetaPublicacion).join('') + (a.finFeed ? '<p class="fin-feed">Ya lo has visto todo</p>' : '<div id="mas-feed" class="empty esq" style="height:120px"></div>');
   if (a.feed && a.filtro === 'sigo') return h + `<div class="vacio-sigo"><b>Aquí verás a tu gente</b><span>Sigue a gente de tu gimnasio y sus entrenos aparecerán en esta pestaña.</span></div>` + tiraSugeridos('Empieza por aquí') + mejoresSemana();
   if (a.feed) return h + `<div class="empty"><b>${a.filtro === 'gym' ? 'Nadie ha publicado aquí todavía' : 'Aún no hay publicaciones'}</b>${a.filtro === 'sigo' ? 'Sigue a alguien en Comunidad y verás aquí sus entrenos.' : 'Termina un entreno y publícalo.'}<button class="apuntar" ${a.filtro === 'sigo' ? 'data-accion="pestana-explorar"' : 'data-accion="compartir-app"'}>${a.filtro === 'sigo' ? 'Buscar gente' : 'Invitar amigos'}</button></div>`;
-  return h + (a.cargando ? '<div class="empty esq"></div><div class="empty esq" style="margin-top:14px"></div>' : '');
+  return h + (a.cargando ? esqPost() + esqPost() : '');
 }
 const COM_TABS = [['ranking', 'Kilos'], ['puntos', 'Puntos'], ['marcas', 'Marcas'], ['retos', 'Retos'], ['duelos', 'Duelos'], ['gente', 'Personas'], ['gimnasios', 'Gimnasios'], ['clubs', 'Clubs'], ['rutinas', 'Rutinas']];
 const COM_GRUPOS = [['rk', 'Ranking', ['ranking', 'puntos', 'marcas']], ['retos', 'Retos', ['retos', 'duelos']], ['gente', 'Gente', ['gente', 'gimnasios', 'clubs', 'rutinas']]];
@@ -99,7 +102,7 @@ function vistaComunidad() {
     <div class="tabs" role="group">${arriba.map(([k, n, g]) => `<button data-accion="pestana-amigos" data-t="${k}" aria-pressed="${g === grupo[0]}">${n}</button>`).join('')}</div>
     ${subs.length > 1 ? `<div class="subtabs" role="group">${subs.map(([k, n]) => `<button data-accion="pestana-amigos" data-t="${k}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>` : ''}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
-  if (!a.gente) return h + (a.cargando ? '<div class="empty esq"></div>' : '');
+  if (!a.gente) return h + (a.cargando ? esqFilas(6) : '');
   const busca = (id, ph, v) => `<form class="search" data-form="nada" style="margin-bottom:12px">${ICON_SEARCH}<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(v || '')}" aria-label="${ph}"></form>`;
   if (t === 'ranking') return h + vistaClasif();
   if (t === 'puntos') return h + tarjetaRival() + vistaPuntos();
@@ -480,10 +483,25 @@ function vistaResumen() {
     <section class="volu"><span class="label">Volumen total</span><div><b class="num">${A.vol >= 1e5 ? `${fmt(Math.round(A.vol / 1000))}<small>toneladas</small>` : `${fmt(Math.round(A.vol))}<small>kg</small>`}</b>${dif(A.vol, B.vol)}</div></section>
     ${graficaArea(act, desde, dias)}
     <div class="tres"><div><span class="label">Entrenos</span><b class="num">${A.ses}</b>${dif(A.ses, B.ses)}</div><div><span class="label">Tiempo</span><b class="num">${A.mins >= 60 ? `${Math.round(A.mins / 60)} h` : `${A.mins} min`}</b>${dif(A.mins, B.mins)}</div><div><span class="label">Récords</span><b class="num">${A.recs}</b>${dif(A.recs, B.recs)}</div></div>
+    ${hitosProgreso(desde)}
     ${lg.length ? `<div class="sec-h"><h2>Grupos musculares</h2></div><div class="grupos">${mapaMuscular(grupos)}<div>${lg.slice(0, 8).map(([g, n]) => `<div class="gr"><span>${GRUPO[g]?.n || g}</span><span class="barra"><i style="width:${(n / mx * 100).toFixed(1)}%"></i></span><span class="num">${Math.round(n / sum * 100)} %</span></div>`).join('')}</div></div>` : ''}
     <button class="fila-l" data-accion="ver-resumen"><span><b>Tu semana en una story</b><small>O el mes entero, listo para Instagram</small></span>${ICON_RIGHT}</button><button class="fila-l" data-accion="ver-anio"><span><b>Tu ${anioResumen()}</b><small>El resumen de tu año</small></span>${ICON_RIGHT}</button>
     <div class="sec-h"><h2>Ejercicios</h2></div><form class="search" data-form="nada">${ICON_SEARCH}<input id="in-busca-prog" placeholder="Buscar ejercicio" autocomplete="off" value="${esc(state.buscaProg)}" aria-label="Buscar ejercicio"></form>
     ${presentes.length > 1 ? `<div class="filters"><button class="gchip sm" data-accion="filtro" data-g="" aria-pressed="${!state.filtroGrupo}">Todos</button>${presentes.map(g => `<button class="gchip sm" data-accion="filtro" data-g="${g.id}" aria-pressed="${state.filtroGrupo === g.id}">${g.n}</button>`).join('')}</div>` : '<div style="height:12px"></div>'}<div id="prog-list">${listaProgreso()}</div>`;
+}
+/* lo avanzado, en frases: «+15 kg en sentadilla desde junio» */
+function hitosProgreso(desde) {
+  const mes = f => parseISO(f).toLocaleDateString('es-ES', {month: 'long'}), l = [];
+  for (const c of catalogo().values()) {
+    const h = c.hist.filter(x => x.fecha >= desde && x.fecha <= hoy && x.sets?.length);
+    if (h.length < 3) continue;
+    const top = x => Math.max(...x.sets.map(s => +s.peso || 0)), reps = x => Math.max(...x.sets.map(s => +s.reps || 0));
+    const a = h[0], z = h.at(-1), mx = Math.max(...h.slice(1).map(top));
+    if (top(a) > 0 && mx > top(a)) l.push({v: (mx - top(a)) / top(a), t: `<b class="num">+${fmt(mx - top(a))} kg</b> en ${esc(c.nombre.toLowerCase())}`, d: `de ${fmt(top(a))} a ${fmt(mx)} kg desde ${mes(a.fecha)}`});
+    else if (!top(a) && reps(z) > reps(a)) l.push({v: (reps(z) - reps(a)) / reps(a), t: `<b class="num">+${reps(z) - reps(a)} repeticiones</b> en ${esc(c.nombre.toLowerCase())}`, d: `de ${reps(a)} a ${reps(z)} desde ${mes(a.fecha)}`});
+  }
+  if (!l.length) return '';
+  return `<div class="sec-h"><h2>Lo que has avanzado</h2></div><div class="hitos">${l.sort((x, y) => y.v - x.v).slice(0, 4).map(x => `<div class="hito"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span><p>${x.t}<small>${x.d}</small></p></div>`).join('')}</div>`;
 }
 function graficaArea(ss, desde, dias) {
   const n = dias <= 31 ? 5 : dias <= 100 ? 13 : dias <= 200 ? 13 : 12, tramo = dias / n, v = Array(n).fill(0), t0 = parseISO(desde).getTime();
@@ -649,7 +667,7 @@ function huecosRej(n) {
 }
 function vistaPubsPerfil(uid, posts, nombre) {
   const den = ls.get('fr_denunciados', []), ps = ordenFijadas(posts || []).filter(p => (p.medios || []).some(m => urlMedio(m.ruta) && !den.includes(m.id)));
-  return `${barraVolver('pubs-volver', 'Publicaciones')}<p class="pubs-de">${esc(nombre)}</p>` + (ps.length ? ps.map(tarjetaPublicacion).join('') : '<div class="empty esq"></div>');
+  return `${barraVolver('pubs-volver', 'Publicaciones')}<p class="pubs-de">${esc(nombre)}</p>` + (ps.length ? ps.map(tarjetaPublicacion).join('') : esqPost());
 }
 function vistaPerfil(uid, propio) {
   propio = propio || uid === cuenta.uid;
@@ -676,7 +694,7 @@ function vistaPerfil(uid, propio) {
       ${g?.bio ? `<p class="ig-bio">${esc(g.bio)}</p>` : ''}
       ${g?.gimnasio ? (gymP ? `<button class="ig-gym" data-accion="ver-gym" data-g="${gymP.id}">${ICON_PIN}<span>${esc(gymP.n)}</span></button>` : `<span class="ig-gym">${ICON_PIN}<span>${esc(g.gimnasio)}</span></span>`) : ''}
       ${mutuos.length ? `<button class="ig-mut" data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"><span class="ig-pila">${mutuos.slice(0, 3).map(x => avatar(nombreDe(x), x)).join('')}</span><span>Le siguen <b>${esc(nombreDe(mutuos[0]))}</b>${mutuos.length > 1 ? `${mutuos.length > 2 ? ', ' : ' y '}<b>${esc(nombreDe(mutuos[1]))}</b>` : ''}${mutuos.length > 2 ? ` y ${mutuos.length - 2} más` : ''}</span></button>` : ''}
-      <div class="ig-n pf3-n">${cifra(nses, nses === 1 ? 'entreno' : 'entrenos', `data-accion="perf-tab" data-t="act"`)}${cifra(compacto(seg('seguido')), seg('seguido') === 1 ? 'seguidor' : 'seguidores', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"`)}${cifra(compacto(seg('seguidor')), 'siguiendo', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="siguiendo"`)}</div>
+      <div class="ig-n pf3-n">${cifra(nses, nses === 1 ? 'entreno' : 'entrenos', `data-accion="perf-tab" data-t="act"`)}${cifra(a.gente ? compacto(seg('seguido')) : '–', seg('seguido') === 1 ? 'seguidor' : 'seguidores', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="seguidores"`)}${cifra(a.gente ? compacto(seg('seguidor')) : '–', 'siguiendo', `data-accion="ver-seg" data-u="${esc(uid)}" data-t="siguiendo"`)}</div>
       <div class="ig-acc">${propio ? (a.perfilOk ? `<button class="suave pf3-p" data-accion="editar-perfil">Editar perfil</button>` : '') + `<button class="suave" data-accion="compartir-perfil" data-u="${esc(uid)}">Compartir perfil</button>`
         : `${botonSeguir(uid)}${a.parejasOk ? (pareja ? `<span class="suave">${pareja.estado === 'activa' ? `Racha juntos: ${rachaPareja(pareja).n}` : 'Racha pendiente'}</span>` : `<button class="suave" data-accion="invitar-pareja" data-u="${esc(uid)}">Hacer racha</button>`) : ''}<button class="suave ig-sq" data-accion="compartir-perfil" data-u="${esc(uid)}" aria-label="Compartir perfil">${ICON_ENVIAR}</button>`}</div>
     </section>
@@ -695,7 +713,7 @@ function vistaPerfil(uid, propio) {
     const ms = (a.marcas || []).filter(r => r.usuario === uid), l = lideres();
     return h + logrosPerfil(uid, propio, n) + `<div class="sec-h"><h2>Marcas</h2></div><div class="tres"><div><span class="label">Racha</span><b class="num">${propio ? rachaSemanas() : +g?.resumen?.racha || 0} sem</b></div><div><span class="label">Coronas</span><b class="num">${l.coronas.filter(r => r.usuario === uid).length}</b></div><div><span class="label">Duelos</span><b class="num">${b.v}–${b.l}</b></div></div>` + (ms.length ? `<div class="rows">${ms.slice(0, 12).map(r => `<button class="prow rec" data-accion="ver-ranking" data-clave="${esc(r.clave)}"><span class="nm">${esc(r.nombre)}<span class="sub num">${fmt(r.peso)} kg × ${fmt(r.reps)}</span></span><span class="kg num">${kgRm(r)}<small>kg</small></span></button>`).join('')}</div>` : '<div class="empty">Aún no hay marcas.</div>') + seccionVerifPerfil(uid, propio);
   }
-  return h + (posts?.length ? ordenFijadas(posts).map(tarjetaPublicacion).join('') : posts ? `<div class="empty"><b>Nada publicado</b>${propio ? 'Cuando publiques un entreno lo verás aquí.' : 'Aún no ha compartido entrenos.'}</div>` : '<div class="empty esq"></div>');
+  return h + (posts?.length ? ordenFijadas(posts).map(tarjetaPublicacion).join('') : posts ? `<div class="empty"><b>Nada publicado</b>${propio ? 'Cuando publiques un entreno lo verás aquí.' : 'Aún no ha compartido entrenos.'}</div>` : esqPost());
 }
 function capaFoto(c) {
   const p = postsDe(c.id)[0], m = p?.medios?.find(x => x.id === c.m);

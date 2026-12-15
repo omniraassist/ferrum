@@ -1,5 +1,5 @@
 /* GymClub · historias de 24 horas dentro de la app: un aro en tu foto, se ven a pantalla completa y se pasan tocando. */
-const HI = {l: [], vistas: new Set(), fuerzas: new Set(), ok: false, falta: false, cargando: null};
+const HI = {l: [], vistas: new Set(), fuerzas: new Set(), resp: new Map(), ok: false, falta: false, cargando: null};
 const HIST_FOTO_MS = 5000;
 
 async function cargarHistorias() {
@@ -98,15 +98,15 @@ function capaHist(c) {
     ${pegatinaHtml(h.pegatina, 'en-hist')}
     <button class="hv-z iz" data-accion="hist-ant" aria-label="Anterior"></button><button class="hv-z de" data-accion="hist-sig" aria-label="Siguiente"></button>
     <div class="hv-pie">${mia ? `<button class="hv-p" data-accion="hist-vistos">${ICON_OJO}<span>Vistas</span></button><button class="hv-p" data-accion="hist-nueva">${ICON_MAS}<span>Añadir</span></button><button class="hv-p" data-accion="hist-borrar">${ICON_BASURA}<span>${c.borrar ? '¿Seguro?' : 'Borrar'}</span></button>`
-      : `<button class="hv-f${HI.fuerzas.has(h.id) ? ' on' : ''}" data-accion="hist-fuerza" aria-pressed="${HI.fuerzas.has(h.id)}" aria-label="Dar fuerza">${ICON_LIKE}</button>`}</div>
+      : `<div class="hv-emo" aria-label="Responder con un emoji">${HIST_EMOJIS.map(e => `<button data-accion="hist-emoji" data-e="${e}">${e}</button>`).join('')}</div>${HI.resp.has(h.id) ? `<span class="hv-ok">Respondido: ${esc(HI.resp.get(h.id))}</span>` : `<form class="hv-r" data-form="hist-resp"><input name="t" maxlength="200" placeholder="Responder a ${esc(n.split(' ')[0])}…" autocomplete="off" enterkeyhint="send" aria-label="Responder a la historia"></form>`}<button class="hv-f${HI.fuerzas.has(h.id) ? ' on' : ''}" data-accion="hist-fuerza" aria-pressed="${HI.fuerzas.has(h.id)}" aria-label="Dar fuerza">${ICON_LIKE}</button>`}</div>
     ${nv ? `<div class="hv-vis"><div class="hv-vis-h"><b>${nv.length} ${nv.length === 1 ? 'vista' : 'vistas'}</b><button class="mini" data-accion="hist-vistos-x">Cerrar</button></div>
-      <div class="hv-vis-l">${nv.map(x => `<button class="persona" data-accion="hist-perfil" data-u="${esc(x.usuario)}"><span class="quien">${avatar(x.perfiles?.nombre || 'A', x.usuario)}<span class="mid"><b>${esc(x.perfiles?.nombre || 'Alguien')}</b><small>${esc(hace(x.creado))}</small></span></span>${x.fuerza ? `<i class="hv-vf">${ICON_LIKE}</i>` : ''}</button>`).join('') || '<p class="note" style="text-align:center;margin:20px 0">Aún no la ha visto nadie.</p>'}</div></div>` : ''}
+      <div class="hv-vis-l">${nv.map(x => `<button class="persona" data-accion="hist-perfil" data-u="${esc(x.usuario)}"><span class="quien">${avatar(x.perfiles?.nombre || 'A', x.usuario)}<span class="mid"><b>${esc(x.perfiles?.nombre || 'Alguien')}</b><small>${x.respuesta ? `«${esc(x.respuesta)}»` : esc(hace(x.creado))}</small></span></span>${x.fuerza ? `<i class="hv-vf">${ICON_LIKE}</i>` : ''}</button>`).join('') || '<p class="note" style="text-align:center;margin:20px 0">Aún no la ha visto nadie.</p>'}</div></div>` : ''}
   </div>`;
 }
 async function vistosHist() {
   const c = state.capa, h = histActual(c); if (!h) return;
   c.vistos = []; pintarCapa();
-  try { c.vistos = await pedir(`historia_vistas?select=usuario,creado,fuerza,perfiles(nombre)&historia=eq.${h.id}&order=creado.desc&limit=500`); } catch { c.vistos = []; }
+  try { c.vistos = await pedir(`historia_vistas?select=${!HI.sinResp ? 'respuesta,' : ''}usuario,creado,fuerza,perfiles(nombre)&historia=eq.${h.id}&order=creado.desc&limit=500`); } catch { c.vistos = []; }
   if (state.capa === c) pintarCapa();
 }
 async function fuerzaHist() {
@@ -117,6 +117,18 @@ async function fuerzaHist() {
   try { await pedir('historia_vistas?on_conflict=historia,usuario', {method: 'POST', body: {historia: h.id, usuario: cuenta.uid, fuerza: on, fuerza_en: on ? new Date().toISOString() : null}, prefer: 'resolution=merge-duplicates,return=minimal'}); }
   catch { on ? HI.fuerzas.delete(h.id) : HI.fuerzas.add(h.id); toast('Sin conexión', 'Inténtalo otra vez'); }
 }
+/* responder a una historia: un emoji de un toque o un mensaje corto; le llega como aviso al dueño */
+const HIST_EMOJIS = ['🔥', '💪', '👏', '😂', '😮', '🙌'];
+async function responderHist(texto) {
+  const c = state.capa, h = c?.tipo === 'hist' && histActual(c); if (!h) return;
+  HI.resp.set(h.id, texto); c.pausa = false; pintarCapa();
+  if (!quieto.matches && HIST_EMOJIS.includes(texto)) { const v = document.createElement('i'); v.className = 'hv-vuela'; v.textContent = texto; $('#hv')?.append(v); setTimeout(() => v.remove(), 900); }
+  try { await pedir('historia_vistas?on_conflict=historia,usuario', {method: 'POST', body: {historia: h.id, usuario: cuenta.uid, respuesta: texto, respuesta_en: new Date().toISOString()}, prefer: 'resolution=merge-duplicates,return=minimal'}); toast('Respuesta enviada', `A ${nombreDe(h.usuario)}`); }
+  catch (e) { HI.resp.delete(h.id); if (state.capa === c) pintarCapa(); toast('No se ha enviado', /respuesta|PGRST204|42703/.test(`${e.code} ${e.message}`) ? 'Falta un paso en Supabase' : 'Revisa tu conexión'); }
+}
+/* mientras escribes, la historia se para */
+addEventListener('focusin', e => { if (e.target.closest?.('.hv-r') && state.capa?.tipo === 'hist') { state.capa.pausa = true; $('#hv')?.classList.add('escribe'); } });
+addEventListener('focusout', e => { if (e.target.closest?.('.hv-r')) setTimeout(() => { if (state.capa?.tipo === 'hist' && !document.activeElement?.closest?.('.hv-r')) { state.capa.pausa = false; $('#hv')?.classList.remove('escribe'); } }, 250); });
 async function borrarHist() {
   const c = state.capa, h = histActual(c); if (!h) return;
   if (!c.borrar) { c.borrar = true; c.pausa = true; pintarCapa(); return; }
@@ -184,6 +196,7 @@ function accionHist(acc, b) {
     case 'hist-sig': if (HI.larga) { HI.larga = false; break; } sigHist(); break;
     case 'hist-ant': if (HI.larga) { HI.larga = false; break; } antHist(); break;
     case 'hist-fuerza': fuerzaHist(); break;
+    case 'hist-emoji': document.activeElement?.blur(); responderHist(b.dataset.e); break;
     case 'hist-vistos': vistosHist(); break;
     case 'hist-vistos-x': state.capa.vistos = null; pintarCapa(); break;
     case 'hist-borrar': borrarHist(); break;

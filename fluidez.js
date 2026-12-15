@@ -184,3 +184,34 @@ setInterval(pantallaEncendida, 15000);
   };
   addEventListener('pointerup', fin, true); addEventListener('pointercancel', fin, true);
 })();
+
+/* volver atrás deslizando desde el borde izquierdo, como en una app nativa.
+   Solo con la app instalada: en Safari ese gesto ya es el «atrás» del navegador. */
+(() => {
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!instalada) return;
+  let x0 = 0, y0 = 0, dx = 0, activo = false, boton = null;
+  const main = () => document.getElementById('main');
+  const atras = () => (state.capa ? null : document.querySelector('#main .bv-b[data-accion], #main [aria-label="Volver"][data-accion]'));
+  addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    if (e.touches.length !== 1 || t.clientX > 24 || e.target.closest?.('.tabbar') || !(boton = atras())) return;
+    x0 = t.clientX; y0 = t.clientY; dx = 0; activo = true;
+  }, {passive: true});
+  addEventListener('touchmove', e => {
+    if (!activo) return;
+    const t = e.touches[0]; dx = Math.max(0, t.clientX - x0);
+    if (Math.abs(t.clientY - y0) > 40 && dx < 30) { activo = false; main().style.transform = ''; return; }
+    const m = main(); m.style.transition = 'none'; m.style.transform = `translate3d(${dx * .9}px,0,0)`; m.style.boxShadow = '-10px 0 30px rgba(0,0,0,.08)';
+  }, {passive: true});
+  addEventListener('touchend', () => {
+    if (!activo) return; activo = false;
+    const m = main(), vale = dx > innerWidth * .28;
+    m.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
+    m.style.transform = vale ? `translate3d(${innerWidth}px,0,0)` : '';
+    setTimeout(() => {
+      if (vale) { m.style.transition = 'none'; m.style.transform = ''; boton?.click(); }
+      m.style.boxShadow = ''; m.style.transition = '';
+    }, 220);
+  }, {passive: true});
+})();
