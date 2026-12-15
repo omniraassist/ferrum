@@ -6,9 +6,16 @@ const RC = {fotos: {}, arrastre: null};
 /* abre el recortador; al terminar vuelve a la hoja de antes (publicar, historia…) y llama a alUsar({desde, hasta}) */
 async function abrirRecorte(file, {vuelve = null, alUsar, alCancelar, tramo} = {}) {
   const v = await leerVideo(file).catch(() => null); if (!v) { toast('No puedo abrir el vídeo', 'Prueba con otro'); return; }
-  const total = v.duration, largo = Math.min(VIDEO_MAX, total), desde = Math.min(tramo?.desde || 0, Math.max(0, total - 3));
+  const total = await duracionReal(v); if (!total) { toast('No puedo leer el vídeo', 'Prueba con otro'); return; }
+  const largo = Math.min(VIDEO_MAX, total), desde = Math.min(tramo?.desde || 0, Math.max(0, total - 3));
   state.capa = {tipo: 'recorte', file, url: v.src, total, ini: desde, largo: Math.min(tramo ? tramo.hasta - tramo.desde : largo, total - desde), vuelve, alUsar, alCancelar};
   pintarCapa(); fotogramas(file, v.src, total);
+}
+/* el iPhone a veces da la duración como «infinita» (vídeos grabados en el móvil): se busca saltando al final */
+async function duracionReal(v) {
+  if (isFinite(v.duration) && v.duration > 0) return v.duration;
+  await new Promise(ok => { const fin = () => { v.removeEventListener('durationchange', mira); ok(); }, mira = () => { if (isFinite(v.duration)) fin(); }; v.addEventListener('durationchange', mira); setTimeout(fin, 4000); v.currentTime = 1e7; });
+  const d = isFinite(v.duration) ? v.duration : 0; v.currentTime = 0; return d;
 }
 function capaRecorte(c) {
   const f = RC.fotos[c.url];
@@ -24,27 +31,31 @@ function capaRecorte(c) {
 /* coloca la ventana según el tramo y deja el vídeo dentro de él */
 function pintarVentana() {
   const c = state.capa; if (c?.tipo !== 'recorte') return;
-  const t = $('#rc-tira'), w = t?.clientWidth; if (!w) return;
-  const x0 = c.ini / c.total * w, x1 = (c.ini + c.largo) / c.total * w, ven = $('#rc-ven');
-  ven.style.left = `${x0}px`; ven.style.width = `${x1 - x0}px`;
-  $('#rc-fi').style.width = `${x0}px`; $('#rc-fd').style.width = `${w - x1}px`;
+  const ven = $('#rc-ven'); if (!ven || !(c.total > 0)) return;
+  /* en porcentajes: no depende de medir la tira (en el iPhone, al abrir, aún no tiene medida) */
+  const p0 = c.ini / c.total * 100, p1 = Math.min(100, (c.ini + c.largo) / c.total * 100);
+  ven.style.left = `${p0}%`; ven.style.width = `${p1 - p0}%`;
+  $('#rc-fi').style.width = `${p0}%`; $('#rc-fd').style.width = `${100 - p1}%`;
   $('#rc-t').textContent = `${mmss(c.ini)} – ${mmss(c.ini + c.largo)}`; $('#rc-dur').textContent = `${Math.round(c.largo)} s`;
 }
 /* fotogramas para la tira (8, en segundo plano); si el móvil no deja, la tira queda lisa */
 async function fotogramas(file, url, total) {
   if (RC.fotos[url]) return;
   try {
-    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-    await new Promise((ok, mal) => { v.onloadeddata = ok; v.onerror = mal; setTimeout(mal, 8000); });
+    /* el iPhone no decodifica imágenes de un vídeo que no se reproduce: se reproduce en silencio, oculto, y se para */
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(v); v.src = url;
+    await new Promise((ok, mal) => { v.onloadeddata = ok; v.onerror = mal; setTimeout(ok, 6000); v.play().then(() => v.pause()).catch(() => {}); });
+    if (!v.videoWidth) throw new Error('sin imagen');
     const n = 8, cv = document.createElement('canvas'), k = 120 / Math.max(v.videoWidth, v.videoHeight);
     cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
     const ctx = cv.getContext('2d'), l = [];
     for (let i = 0; i < n; i++) {
       v.currentTime = Math.min(total - .1, (i + .5) * total / n);
-      await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 1500); });
+      await new Promise(ok => { v.onseeked = () => requestAnimationFrame(ok); setTimeout(ok, 1500); });
       ctx.drawImage(v, 0, 0, cv.width, cv.height); l.push(cv.toDataURL('image/jpeg', .6));
     }
-    RC.fotos[url] = l;
+    v.remove(); RC.fotos[url] = l;
     const c = state.capa; if (c?.tipo === 'recorte' && c.url === url) { const t = $('#rc-tira'); t.querySelector('.rc-cargando')?.replaceWith(...l.map(u => Object.assign(document.createElement('img'), {src: u, alt: ''}))); }
   } catch {}
 }
@@ -52,7 +63,19 @@ async function fotogramas(file, url, total) {
 function bucleRecorte() {
   const c = typeof state !== 'undefined' && state.capa, v = c?.tipo === 'recorte' && $('#rc-video');
   /* la ventana se coloca en cuanto la tira tiene medida (al abrir, la hoja aún está entrando) */
-  if (c?.tipo === 'recorte') { const ven = $('#rc-ven'), w = $('#rc-tira')?.clientWidth; if (ven && w && +ven.dataset.w !== w) { ven.dataset.w = w; pintarVentana(); } }
+  if (c?.tipo === 'recorte') {
+    const ven = $('#rc-ven'), w = $('#rc-tira')?.clientWidth; if (ven && w && +ven.dataset.w !== w) { ven.dataset.w = w; pintarVentana(); }
+    /* plan B: si la tira sigue vacía, se llena con lo que se ve del propio vídeo mientras se reproduce */
+    const tv = $('#rc-video'), hueco = $('#rc-tira .rc-cargando');
+    if (hueco && tv?.readyState >= 2 && tv.videoWidth && !tv.paused && performance.now() - (RC.planB || 0) > 400) {
+      RC.planB = performance.now();
+      try {
+        const cv = document.createElement('canvas'), k = 120 / Math.max(tv.videoWidth, tv.videoHeight); cv.width = Math.round(tv.videoWidth * k); cv.height = Math.round(tv.videoHeight * k);
+        cv.getContext('2d').drawImage(tv, 0, 0, cv.width, cv.height); const u = cv.toDataURL('image/jpeg', .6);
+        if (!RC.fotos[c.url]) hueco.replaceWith(...Array.from({length: 8}, () => Object.assign(document.createElement('img'), {src: u, alt: ''})));
+      } catch {}
+    }
+  }
   if (c?.tipo === 'recorte' && v && v.readyState > 1 && !RC.arrastre) {
     if (v.currentTime < c.ini - .2 || v.currentTime > c.ini + c.largo) { v.currentTime = c.ini; v.play().catch(() => {}); }
     const cab = $('#rc-cab'); if (cab) cab.style.left = `${Math.max(0, Math.min(1, (v.currentTime - c.ini) / c.largo)) * 100}%`;
