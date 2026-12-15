@@ -1817,7 +1817,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 160;
+const VERSION = 161;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2387,20 +2387,34 @@ function leerVideo(file) {
     v.src = URL.createObjectURL(file);
   });
 }
-/* reduce a 720p volviendo a grabar el vídeo; el iPhone no da otra forma de comprimir en una web. El clip queda sin sonido */
+/* reduce a 720p volviendo a grabar el vídeo (el iPhone no da otra forma de comprimir en una web).
+   El sonido se copia aparte: va del vídeo a la grabación por Web Audio, sin salir por el altavoz */
 async function comprimirVideo(v, tramo) {
   const desde = tramo?.desde || 0, hasta = tramo?.hasta || v.duration;
-  const tipo = ['video/mp4;codecs=avc1.42E01E', 'video/mp4'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
+  const tipo = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E', 'video/mp4'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
   const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
   if (!tipo || !c.captureStream) throw new Error('sin compresión');
   c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
   const ctx = c.getContext('2d'), trozos = [];
-  const rec = new MediaRecorder(c.captureStream(30), {mimeType: tipo, videoBitsPerSecond: 2500000});
+  const flujo = c.captureStream(30);
+  let ac = null;
+  try {
+    ac = audioListo();
+    if (ac) {
+      v.muted = false; v.volume = 1;
+      const fuente = ac.createMediaElementSource(v), destino = ac.createMediaStreamDestination();
+      fuente.connect(destino); /* sin conectar a ac.destination: no suena mientras se prepara */
+      await ac.resume().catch(() => {});
+      destino.stream.getAudioTracks().forEach(t => flujo.addTrack(t));
+    }
+  } catch { v.muted = true; }
+  const rec = new MediaRecorder(flujo, {mimeType: tipo, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000});
   rec.ondataavailable = e => { if (e.data.size) trozos.push(e.data); };
   const parado = new Promise(ok => { rec.onstop = ok; });
   if (desde) { v.currentTime = desde; await new Promise(ok => { v.onseeked = ok; }); }
   rec.start(1000);
-  await v.play();
+  /* con sonido si el móvil lo deja; si no, sin sonido antes que quedarse sin vídeo */
+  await v.play().catch(async () => { v.muted = true; await v.play(); });
   await new Promise(ok => {
     const limite = setTimeout(ok, ((hasta - desde) * 2 + 5) * 1000);
     const paso = () => { ctx.drawImage(v, 0, 0, c.width, c.height); if (v.ended || v.currentTime >= hasta) { clearTimeout(limite); ok(); } else requestAnimationFrame(paso); };
@@ -2410,6 +2424,14 @@ async function comprimirVideo(v, tramo) {
   return new Blob(trozos, {type: 'video/mp4'});
 }
 const VIDEO_MAX = 45;
+/* un único contexto de audio, desbloqueado con el primer toque (el iPhone solo deja sonar tras un toque) */
+let AUDIO_CTX = null;
+function audioListo() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  AUDIO_CTX ||= new AC(); if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume().catch(() => {});
+  return AUDIO_CTX;
+}
+addEventListener('pointerdown', () => { if (!AUDIO_CTX || AUDIO_CTX.state === 'suspended') audioListo(); }, {capture: true, passive: true});
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 async function prepararVideo(file, tramo) {
   const v = await leerVideo(file);
@@ -2419,7 +2441,8 @@ async function prepararVideo(file, tramo) {
     return {b, ext: 'mp4'};
   }
   const original = file.type === 'video/quicktime' ? {b: file, ext: 'mov'} : file.type === 'video/mp4' ? {b: file, ext: 'mp4'} : null;
-  if (original && file.size < 6e6) return original;
+  /* sin recortar y hasta 15 MB, tal cual: conserva el sonido y la calidad */
+  if (original && file.size < 15e6) return original;
   const peque = await comprimirVideo(v).catch(() => null);
   if (peque?.size && (!original || peque.size < file.size)) return {b: peque, ext: 'mp4'};
   if (original && file.size < 30e6) return original;
