@@ -245,8 +245,8 @@ async function encenderCam() {
   try { CAM.stream = await navigator.mediaDevices.getUserMedia({video: v, audio: true}).catch(() => navigator.mediaDevices.getUserMedia({video: v})); c.camError = false; }
   catch { c.camError = true; pintarCapa(); return; }
   if (state.capa !== c || !camActiva(c)) { apagarCam(); return; }
-  /* el campo de visión más abierto que dé el móvil */
-  try { const t = CAM.stream.getVideoTracks()[0], z = t.getCapabilities?.().zoom; if (z && z.min < (t.getSettings().zoom ?? 1)) await t.applyConstraints({advanced: [{zoom: z.min}]}); } catch {}
+  /* vista normal, 1x: ni zoom ni gran angular (el mínimo en iPhone es la lente de 0,5x y sale con ojo de pez) */
+  try { const t = CAM.stream.getVideoTracks()[0], z = t.getCapabilities?.().zoom, ya = t.getSettings().zoom; if (z && ya !== undefined && ya !== 1 && z.min <= 1 && z.max >= 1) await t.applyConstraints({advanced: [{zoom: 1}]}); } catch {}
   pintarCapa();
 }
 function enlazarCam() { const v = $('#hn-cam'); if (v && CAM.stream && v.srcObject !== CAM.stream) { v.srcObject = CAM.stream; v.play().catch(() => {}); } }
