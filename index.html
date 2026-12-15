@@ -1195,7 +1195,7 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena'].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
@@ -1207,6 +1207,7 @@ function pintarCapa() {
   if (c.tipo === 'reto-inv') { el.innerHTML = `<div class="hoja">${chipsCon(c.sel)}<button class="apuntar" style="width:100%;margin-top:14px" data-accion="reto-inv-ok">Invitar</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'ficha') { el.innerHTML = capaFicha(c); return; }
   if (c.tipo === 'fuerzas') { el.innerHTML = capaFuerzas(c); return; }
+  if (c.tipo === 'portada') { const tiene = !!state.amigos.gente?.find(g => g.id === cuenta.uid)?.portada; el.innerHTML = `<div class="hoja"><div class="capa-txt"><b>Portada</b><span>La foto de arriba de tu perfil. Mejor horizontal.</span></div><label class="op" style="cursor:pointer">${tiene ? 'Cambiar foto' : 'Elegir foto'}<input id="in-portada" class="fileinp" type="file" accept="image/*"></label>${tiene ? '<button class="op rojo" data-accion="portada-quitar">Quitar portada</button>' : ''}<button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'elegir') { el.innerHTML = capaElegir(c); return; }
   if (c.tipo === 'moderar') { el.innerHTML = capaModerar(c); return; }
   if (c.tipo === 'seg') { el.innerHTML = capaSeguidores(c); return; }
@@ -1808,7 +1809,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 139;
+const VERSION = 140;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -1907,7 +1908,7 @@ async function cargarAmigos() {
     const [feed, seg, gente, bloqueos, ahora] = await Promise.all([
       pedir(consultaFeed()),
       cargarSeg(),
-      pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada&order=nombre').catch(() => pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre')).catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
+      pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada,portada&order=nombre').catch(() => pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo,privada&order=nombre')).catch(() => pedirTodo('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado,cuerpo&order=nombre')).catch(() => pedir('perfiles?select=id,nombre,resumen,avatar,bio,gimnasio,objetivo,arroba,creado&order=nombre&limit=500')).then(r => { a.perfilOk = true; const yo = r.find(g => g.id === cuenta?.uid); if (yo?.cuerpo) ls.set('fr_cuerpo', yo.cuerpo); return r; })
         .catch(() => { a.perfilOk = false; return pedir('perfiles?select=id,nombre,resumen&order=nombre&limit=500'); }),
       pedir('bloqueos?select=*').catch(() => []),
       pedir(`entrenando?select=*&visto=gt.${new Date(Date.now() - 2 * 36e5).toISOString()}&order=inicio.desc`).catch(() => []),
@@ -2586,6 +2587,27 @@ async function guardarFoto() {
     else a.gente = a.gente.map(g => g.id === cuenta.uid ? {...g, avatar: ruta} : g);
     toast('Foto guardada', club ? club.nombre : cuenta.nombre);
   } catch { toast('No se ha subido', 'Revisa tu conexión'); }
+  state.capa = null; pintarCapa(); render(true);
+}
+/* portada del perfil: una foto tuya en la banda de arriba, en lugar del negro con «gymclub» */
+async function guardarPortada(file) {
+  const a = state.amigos;
+  try {
+    state.capa = {tipo: 'espera', texto: 'Guardando tu portada'}; pintarCapa();
+    const b = await prepararFoto(file), ruta = `${cuenta.uid}/${Date.now().toString(36)}portada.jpg`, vieja = a.gente?.find(g => g.id === cuenta.uid)?.portada;
+    const r = await fetch(`${NUBE.url}/storage/v1/object/media/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'image/jpeg'}, body: b});
+    if (!r.ok) { await errorSubida(r, 'portada'); throw new Error('foto'); }
+    await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {portada: ruta}});
+    if (vieja) borrarArchivos([vieja]).catch(() => {});
+    a.gente = a.gente.map(g => g.id === cuenta.uid ? {...g, portada: ruta} : g);
+    toast('Portada guardada', 'Así te verán en tu perfil');
+  } catch (e) { toast('No se ha guardado', /portada|PGRST204/.test(`${e.code} ${e.message}`) ? 'Falta un paso en Supabase' : 'Revisa tu conexión'); }
+  state.capa = null; pintarCapa(); render(true);
+}
+async function quitarPortada() {
+  const a = state.amigos, vieja = a.gente?.find(g => g.id === cuenta.uid)?.portada;
+  try { await pedir(`perfiles?id=eq.${cuenta.uid}`, {method: 'PATCH', prefer: 'return=minimal', body: {portada: null}}); if (vieja) borrarArchivos([vieja]).catch(() => {}); a.gente = a.gente.map(g => g.id === cuenta.uid ? {...g, portada: null} : g); }
+  catch { toast('Sin conexión', 'Inténtalo otra vez'); }
   state.capa = null; pintarCapa(); render(true);
 }
 async function bloquear(uid) {
@@ -3700,6 +3722,8 @@ document.addEventListener('click', ev => {
     case 'ficha-anadir': state.capa = null; pintarCapa(); state.biblio = false; empezar(b.dataset.n); break;
     case 'post-menu': { const t = b.closest('.post').querySelector('.tira'); state.capa = {tipo: 'menu', id: b.dataset.id, m: t?.children[Math.round(t.scrollLeft / t.clientWidth)]?.id.slice(2)}; pintarCapa(); break; }
     case 'perfil-menu': state.amigos.bloquear = false; state.capa = {tipo: 'menu-u', u: b.dataset.u}; pintarCapa(); break;
+    case 'portada': state.capa = {tipo: 'portada'}; pintarCapa(); break;
+    case 'portada-quitar': quitarPortada(); break;
     case 'ver-fuerzas': state.capa = {tipo: 'fuerzas', id: b.dataset.id}; pintarCapa(); break;
     case 'ver-pubs': {
       const id = b.dataset.id; state.perfLista = {uid: b.dataset.u, id, y: scrollY}; state.amigos.abiertos.add(id); render(true);
@@ -3718,7 +3742,7 @@ document.addEventListener('click', ev => {
     case 'st-copiar': copiarStory(); break;
     case 'ver-emblemas': state.capa = null; state.vista = state.vista === 'explorar' || state.vista === 'amigos' ? state.vista : 'yo'; state.amigos.emblemas = b.dataset.u; render(true); scrollTo(0, 0); break;
     case 'volver-emblemas': state.amigos.emblemas = null; render(true); scrollTo(0, 0); break;
-    case 'ver-emblema': state.capa = {tipo: 'emblema', f: b.dataset.f}; pintarCapa(); break;
+    case 'ver-emblema': state.capa = {tipo: 'emblema', f: b.dataset.f, u: b.dataset.u}; pintarCapa(); break;
     case 'seguir-emblemas': state.capa = state.cola?.length ? {tipo: 'emblema', f: state.cola.shift(), nuevo: true} : null; pintarCapa(); if (!state.capa) render(true); break;
     case 'poner-titulo': guardarAjustes({premios: {titulo: b.dataset.t}}); render(true); if (nubeLista()) subirMarcas().catch(() => {}); break;
     case 'acceso': state.amigos.modo = b.dataset.m; state.amigos.acceso = true; state.amigos.error = ''; render(true); scrollTo(0, 0); break;
@@ -4063,6 +4087,7 @@ document.addEventListener('change', ev => {
   if (ev.target.id === 'in-progreso' && ev.target.files?.[0]) { if (!consSalud()) { ev.target.value = ''; abrirSalud(); return; } subirFotoProgreso(ev.target.files[0]); }
   if (ev.target.id === 'in-fondo') { state.capa.fondo = ev.target.value; pintarStory(); }
   if ((ev.target.id === 'in-hist' || ev.target.id === 'in-hist-cam') && ev.target.files?.[0]) { ponerHist(ev.target.files[0]); return; }
+  if (ev.target.id === 'in-portada' && ev.target.files?.[0]) { guardarPortada(ev.target.files[0]); return; }
   if ((ev.target.id === 'in-pub' || ev.target.id === 'in-pub-cam') && ev.target.files?.[0]) { const fs = [...ev.target.files]; if (state.capa.cam) { state.capa.cam = false; pintarCapa(); } state.capa.texto = $('#in-pub-t')?.value ?? state.capa.texto; ponerFotos(fs); }
   if (ev.target.id === 'in-medio') { const fs = ev.target.files, sub = state.amigos.subida; if (sub && !sub.ejercicio && fs?.length > 1) subirVarios(sub.post, fs); else subirMedio(fs?.[0]); }
   if (ev.target.dataset.fotos) fotosDeSesion(ev.target.dataset.fotos, [...ev.target.files]);

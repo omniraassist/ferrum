@@ -1842,3 +1842,46 @@ html[data-tema="oscuro"] .tabbar{background:linear-gradient(115deg,rgba(255,255,
 html[data-tema="oscuro"] .tabbar::before{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 @media (prefers-reduced-motion:reduce){.tabbar::before{transition:none}}
 .tab svg{padding:0!important;border-radius:0!important;box-sizing:content-box}
+/* las fotos de perfil siempre centradas y a tamaño (algunas reglas con «background:» borraban el ajuste y se veía una esquina de la foto) */
+.ava[style*="background-image"]{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+.ley-1 .ava{background-color:rgba(255,255,255,.22)}
+/* ===== niveles premium: cada rango con su metal en el aro de la foto y en la tarjeta de nivel =====
+   Novato hierro · Aprendiz bronce · Atleta plata · Guerrero oro · Élite platino · Titán brasa */
+:root{--r1:linear-gradient(135deg,#9A9A96,#4A4A48);--r2:linear-gradient(135deg,#E0A574,#9A6236 50%,#5E3618);--r3:linear-gradient(135deg,#F2F4F6,#8E959C 50%,#E9EDF0);
+  --r4:linear-gradient(135deg,#FFE7A0,#B88A2E 50%,#F4D27A);--r5:linear-gradient(135deg,#E8F7FC,#6F8C98 45%,#D8EEF5 70%,#9DBCF7);--r6:conic-gradient(from 200deg,#FF4D2E,#FFB199,#FFE3A3,#FF8FB8,#FF4D2E)}
+.ava[class*="mc"]::after{inset:-3.5px;border:0!important;box-shadow:none!important;padding:2.5px;border-radius:50%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ava.mc1::after{background:var(--r1)}.ava.mc2::after{background:var(--r2)}.ava.mc3::after{background:var(--r3)}
+.ava.mc4::after{background:var(--r4)}.ava.mc5::after{background:var(--r5)}.ava.mc6::after{background:var(--r6);padding:3px}
+.pf3-av .ava[class*="mc"]::after{inset:-6px;padding:3.5px}
+/* la tarjeta de nivel toma el metal de tu rango */
+.nivel-g{position:relative;overflow:hidden}
+.nivel-g::before{content:"";position:absolute;inset:0;opacity:.28;background:var(--rango,var(--r1));pointer-events:none}
+.nivel-g > *{position:relative}
+.nivel-g[data-r="1"]{--rango:var(--r1)}.nivel-g[data-r="2"]{--rango:var(--r2)}.nivel-g[data-r="3"]{--rango:var(--r3)}.nivel-g[data-r="4"]{--rango:var(--r4)}.nivel-g[data-r="5"]{--rango:var(--r5)}.nivel-g[data-r="6"]{--rango:var(--r6)}
+.nivel-g .barra i{background:var(--rango,var(--brasa))}
+/* rango bajo el nombre del perfil: con el color de su metal y tocable */
+.pf3-cat{border-radius:999px;padding:4px 12px 4px 10px;margin-top:6px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.pf3-cat i{background:var(--rango,var(--brasa))!important;width:10px;height:10px}
+.pf3-cat[data-r="1"]{--rango:var(--r1)}.pf3-cat[data-r="2"]{--rango:var(--r2)}.pf3-cat[data-r="3"]{--rango:var(--r3)}.pf3-cat[data-r="4"]{--rango:var(--r4)}.pf3-cat[data-r="5"]{--rango:var(--r5)}.pf3-cat[data-r="6"]{--rango:var(--r6)}
+.pf3-cat svg{width:14px;height:14px;color:var(--muted);margin-left:2px}
+/* explicación de un emblema */
+.emb-h{display:grid;gap:14px}
+.emb-hh{display:flex;align-items:center;gap:14px}
+.emb-gr{width:72px;flex:none}
+.emb-hh .label{color:var(--muted)}
+.emb-hh b{display:block;font-size:24px;line-height:28px;font-weight:500;letter-spacing:-.035em}
+.emb-q{margin:0;font-size:16px;line-height:24px}
+.emb-h .barra{height:8px;border-radius:999px;background:var(--surface-2)}.emb-h .barra i{background:var(--brasa);border-radius:999px}
+.emb-h .emb-p{font-size:13px;color:var(--muted);margin-top:6px}
+.emb-l{display:grid;max-height:38vh;overflow-y:auto}
+.emb-g2{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.emb-g2:last-child{border-bottom:0}
+.emb-g2 > span:first-child{width:34px;flex:none}
+.emb-g2 > span:nth-child(2){flex:1;display:grid}
+.emb-g2 b{font-size:14px;font-weight:600}.emb-g2 small{font-size:13px;color:var(--muted)}
+.emb-g2:not(.ok){opacity:.55}
+.emb-g2 > svg{width:18px;height:18px;color:var(--brasa)}
+/* portada con foto */
+.pf3-banda.con-foto{background:linear-gradient(180deg,rgba(17,17,17,.55),rgba(17,17,17,.05) 45%,rgba(17,17,17,.35)),var(--portada) center/cover no-repeat,#111}
+.pf3-port{position:absolute;left:max(20px,calc((100vw - 560px) / 2 + 20px));bottom:10px;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600}
+.pf3-port svg{width:15px;height:15px}

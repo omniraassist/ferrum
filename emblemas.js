@@ -88,11 +88,30 @@ function emblemasNuevos(ses) {
 }
 const METAL = ['#8F8F8F', '#7A7A7A', '#8F8F8F', '#A6A6A6', '#BDBDBD', '#D4D4D4', '#E6E6E6', '#F2F2F2', '#FFFFFF', '#FFFFFF'];
 const HEX = 'M30 2.800a4 4 0 0 1 4 0l22.5 13a4 4 0 0 1 2 3.460v25.480a4 4 0 0 1-2 3.460l-22.5 13a4 4 0 0 1-4 0l-22.5-13a4 4 0 0 1-2-3.460V19.260a4 4 0 0 1 2-3.460z';
+/* grados con materiales cada vez más valiosos: hierro, bronce, plata, oro, platino, esmeralda, zafiro, rubí y brasa */
+/* qué mide cada emblema, en una frase */
+const QUE_ES = {constancia: 'Cuenta cada entreno que terminas. Premia venir, no machacarse.', racha: 'Semanas seguidas con al menos un entreno. Si una semana fallas, vuelve a cero.',
+  tonelaje: 'La suma de todos los kilos que has levantado (peso × repeticiones) desde que usas gymclub.', records: 'Cada vez que superas tu mejor marca en un ejercicio.',
+  series: 'Todas las series que has apuntado. Mide el trabajo acumulado.', duelos: 'Duelos ganados al retar la sesión de otra persona y superarla.',
+  misiones: 'Misiones semanales cumplidas: pequeños objetivos que cambian cada lunes.', alba: 'Para quien entrena temprano: un entreno empezado antes de las 9 de la mañana.', noche: 'Para quien entrena tarde: un entreno empezado después de las 21 h.'};
+const GRADOS = [null,
+  {n: 'Hierro', a: '#4A4A48', b: '#2A2A29', l: '#9A9A96', i: '#D6D6D2'},
+  {n: 'Bronce', a: '#9A6236', b: '#5E3618', l: '#E0A574', i: '#F6D2B2'},
+  {n: 'Plata', a: '#8E959C', b: '#4D5359', l: '#E9EDF0', i: '#FFFFFF'},
+  {n: 'Oro', a: '#B88A2E', b: '#6E4F12', l: '#F4D27A', i: '#FFF1C8'},
+  {n: 'Platino', a: '#6F8C98', b: '#2F4650', l: '#D8EEF5', i: '#FFFFFF'},
+  {n: 'Esmeralda', a: '#1E7A56', b: '#0B3B29', l: '#7FE0B4', i: '#D8FFEC'},
+  {n: 'Zafiro', a: '#2A55A8', b: '#0F2552', l: '#9DBCF7', i: '#E4EEFF'},
+  {n: 'Rubí', a: '#A3243A', b: '#4E0B17', l: '#FF97A6', i: '#FFE1E6'},
+  {n: 'Brasa', a: '#FF4D2E', b: '#7A1508', l: '#FFC2A8', i: '#FFFFFF'}];
+const gradoEstilo = g => GRADOS[Math.max(1, Math.min(9, g))];
+let hexN = 0;
 function hexEmblema(f, grado, cls = '') {
-  const on = grado > 0, c = METAL[Math.min(METAL.length - 1, grado)];
-  return `<svg class="hex ${cls}${on ? '' : ' no'}" viewBox="0 0 64 64" aria-hidden="true"><path class="hx-f" d="${HEX}"/>
-    <path class="hx-b" d="${HEX}" transform="translate(32 32) scale(.86) translate(-32 -32)"${on ? ` style="stroke:${c}"` : ''}/>
-    <g class="hx-i" transform="translate(32 32) scale(1.35) translate(-12 -12)"${on ? ` style="stroke:${grado > 2 ? c : '#DADADA'}"` : ''}>${f.i}</g></svg>`;
+  const on = grado > 0, m = on ? gradoEstilo(grado) : null, id = `hg${++hexN}`;
+  const relleno = on ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.a}"/><stop offset=".55" stop-color="${m.b}"/><stop offset="1" stop-color="${m.a}"/></linearGradient>${grado >= 9 ? `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB199"/><stop offset=".5" stop-color="#FFE3A3"/><stop offset="1" stop-color="#FF8FB8"/></linearGradient>` : ''}</defs>` : '';
+  return `<svg class="hex ${cls}${on ? ` g${Math.min(9, grado)}` : ' no'}" viewBox="0 0 64 64" aria-hidden="true">${relleno}<path class="hx-f" d="${HEX}"${on ? ` style="fill:url(#${id})"` : ''}/>
+    <path class="hx-b" d="${HEX}" transform="translate(32 32) scale(.86) translate(-32 -32)"${on ? ` style="stroke:${grado >= 9 ? `url(#${id}h)` : m.l}"` : ''}/>
+    <g class="hx-i" transform="translate(32 32) scale(1.35) translate(-12 -12)"${on ? ` style="stroke:${m.i}"` : ''}>${f.i}</g></svg>`;
 }
 
 /* ---------- nivel ---------- */
@@ -139,10 +158,10 @@ function vistaEmblemas(uid) {
   const max = FAMILIAS.reduce((a, f) => a + f.niveles.length, 0), p = propio ? progresoNivel() : null;
   const sinDatos = !propio && typeof state.amigos.gente?.find(g => g.id === uid)?.resumen?.em !== 'string';
   let h = `${barraVolver('volver-emblemas', propio ? 'Emblemas' : `Emblemas de ${nombre}`)}
-    <section class="nivel-g"><div class="nivel-n"><b class="num">${n}</b><span>Nivel</span></div><div><b>${rangoDe(n)}</b>
+    <section class="nivel-g" data-r="${marcoDe(n)}"><div class="nivel-n"><b class="num">${n}</b><span>Nivel</span></div><div><b>${rangoDe(n)}</b>
       ${p ? `<div class="barra"><i style="width:${p.pct.toFixed(1)}%"></i></div><small class="num">${fmt(p.falta)} XP para el nivel ${n + 1}</small>` : `<small class="num">${total} de ${max} grados</small>`}</div></section>`;
   if (sinDatos) h += `<p class="note">Sus emblemas aparecerán cuando abra esta versión de gymclub.</p>`;
-  h += `<div class="hexes">${lista.map(x => `<button class="hexb" ${propio ? `data-accion="ver-emblema" data-f="${x.f.id}"` : 'disabled'}>${hexEmblema(x.f, x.grado)}<b>${x.f.n}</b><small>${x.grado ? (x.f.niveles.length > 1 ? `Grado ${ROMANOS[x.grado]}` : 'Conseguido') : 'Sin conseguir'}</small></button>`).join('')}</div>`;
+  h += `<div class="hexes">${lista.map(x => `<button class="hexb" data-accion="ver-emblema" data-f="${x.f.id}"${propio ? '' : ` data-u="${esc(uid)}"`}>${hexEmblema(x.f, x.grado)}<b>${x.f.n}</b><small>${x.grado ? (x.f.niveles.length > 1 ? `${gradoEstilo(x.grado).n} · ${ROMANOS[x.grado]}` : 'Conseguido') : 'Sin conseguir'}</small></button>`).join('')}</div>`;
   if (!propio) return h;
   const tit = titulosDe(n), puesto = tituloDe(uid);
   h += `<div class="sec-h"><h2>Obsequios</h2></div><p class="note" style="margin:0 0 6px">Se abren al subir de nivel. Aquí no hay suerte: solo entrenos.</p>
@@ -151,8 +170,18 @@ function vistaEmblemas(uid) {
   return h;
 }
 function capaEmblema(c) {
+  if (c.u && c.u !== cuenta?.uid) { const y = emblemasDeUid(c.u).find(z => z.f.id === c.f); if (!y) return '';
+    const f = y.f, lista2 = f.niveles.map((m, i) => `<div class="emb-g2${i < y.grado ? ' ok' : ''}"><span>${hexEmblema(f, i < y.grado ? i + 1 : 0)}</span><span><b>${f.niveles.length > 1 ? `${gradoEstilo(i + 1).n} · ${ROMANOS[i + 1]}` : f.n}</b><small>${esc(f.t(m))}</small></span>${i < y.grado ? ICON_OK : ''}</div>`).join('');
+    return `<div class="hoja emb-h"><div class="emb-hh"><span class="emb-gr">${hexEmblema(f, y.grado)}</span><div><span class="label">${y.grado ? (f.niveles.length > 1 ? `${gradoEstilo(y.grado).n} · grado ${ROMANOS[y.grado]}` : 'Conseguido') : 'Sin conseguir'}</span><b>${f.n}</b></div></div>
+      <p class="emb-q">${esc(QUE_ES[f.id] || '')}</p><div class="emb-l">${lista2}</div><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cerrar</button></div>`; }
   const x = emblemasDe().lista.find(y => y.f.id === c.f), f = x.f, g = Math.max(1, x.grado), meta = c.nuevo ? f.niveles[x.grado - 1] : x.sig ?? f.niveles.at(-1), v = Math.min(x.v, meta);
   const sube = c.nuevo;
+  const lista2 = f.niveles.map((m, i) => `<div class="emb-g2${i < x.grado ? ' ok' : ''}"><span>${hexEmblema(f, i < x.grado ? i + 1 : 0)}</span><span><b>${f.niveles.length > 1 ? `${gradoEstilo(i + 1).n} · ${ROMANOS[i + 1]}` : f.n}</b><small>${esc(f.t(m))}</small></span>${i < x.grado ? ICON_OK : ''}</div>`).join('');
+  if (!sube) return `<div class="hoja emb-h"><div class="emb-hh"><span class="emb-gr">${hexEmblema(f, x.grado)}</span><div><span class="label">${x.grado ? (f.niveles.length > 1 ? `${gradoEstilo(x.grado).n} · grado ${ROMANOS[x.grado]}` : 'Conseguido') : 'Sin conseguir'}</span><b>${f.n}</b></div></div>
+    <p class="emb-q">${esc(QUE_ES[f.id] || f.t(meta))}</p>
+    ${x.sig !== undefined || x.grado < f.niveles.length ? `<div style="width:100%"><div class="barra"><i style="width:${Math.min(100, v / meta * 100).toFixed(1)}%"></i></div><p class="emb-p num">${fmt(Math.round(v))} / ${fmt(meta)} · ${esc(f.t(meta))}</p></div>` : ''}
+    <div class="emb-l">${lista2}</div>
+    <button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cerrar</button></div>`;
   return `<div class="capa-in emb-v">${sube ? '<span class="label">Emblema conseguido</span>' : ''}<div class="emb-g${sube ? ' entra' : ''}">${hexEmblema(f, x.grado)}</div>
     <div class="capa-txt"><b>${f.n}${f.niveles.length > 1 ? ` ${ROMANOS[sube ? x.grado : x.sig ? x.grado + 1 : g]}` : ''}</b><span>${f.t(meta)}</span></div>
     <div style="width:100%"><div class="barra"><i style="width:${Math.min(100, v / meta * 100).toFixed(1)}%"></i></div><p class="emb-p num">${fmt(Math.round(v))} / ${fmt(meta)}</p></div>
