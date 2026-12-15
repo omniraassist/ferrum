@@ -165,19 +165,20 @@ function capaHistNueva(c) {
   return `<div class="hn"><header class="hn-h"><button class="bv-t" data-accion="cerrar-capa">Cancelar</button><b>Tu historia</b><button class="claro" data-accion="hist-subir" ${c.url && !c.enviando ? '' : 'disabled'}>${c.enviando ? 'Subiendo…' : 'Compartir'}</button></header>
     <div class="hn-v">${media}${c.url && c.peg && p ? pegatinaHtml(p, 'en-hist') : ''}</div>
     ${c.url ? `<div class="hn-op">${p ? `<button class="hn-t" role="switch" aria-checked="${!!c.peg}" data-accion="hist-peg"><span><b>Pegatina del entreno</b><small>${esc(p.t)}${p.hoy ? ', hoy' : ''}</small></span><i class="interr${c.peg ? ' on' : ''}"></i></button>` : ''}
-      ${c.sinCam ? '<label class="hn-c">Cambiar<input id="in-hist" class="fileinp" type="file" accept="image/*,video/*"></label>' : '<button class="hn-c" data-accion="hist-repetir">Repetir</button>'}</div>` : ''}</div>`;
+      ${c.video ? `<button class="hn-c" data-accion="hist-recortar">${c.f?._tramo ? `Recortado ${textoTramo(c.f._tramo)}` : 'Recortar'}</button>` : ''}${c.sinCam ? '<label class="hn-c">Cambiar<input id="in-hist" class="fileinp" type="file" accept="image/*,video/*"></label>' : '<button class="hn-c" data-accion="hist-repetir">Repetir</button>'}</div>` : ''}</div>`;
 }
 function ponerHist(f) {
   const c = state.capa; if (c?.tipo !== 'hist-nueva' || !f || !/^(image|video)\//.test(f.type)) return;
   if (c.url) URL.revokeObjectURL(c.url);
   c.f = f; c.url = URL.createObjectURL(f); c.video = f.type.startsWith('video'); pintarCapa();
+  if (c.video) recortarLargos([f], c, () => { if (state.capa === c) pintarCapa(); });
 }
 async function subirHist() {
   const c = state.capa; if (!c?.f || c.enviando) return;
   c.enviando = true; pintarCapa();
   try {
     const v = c.video ? await leerVideo(c.f).catch(() => null) : null;
-    const {b, ext} = c.video ? await prepararVideo(c.f, v && v.duration > VIDEO_MAX + 1 ? {desde: 0, hasta: VIDEO_MAX} : null) : {b: await prepararFoto(c.f), ext: 'jpg'};
+    const {b, ext} = c.video ? await prepararVideo(c.f, c.f._tramo || (v && v.duration > VIDEO_MAX + 1 ? {desde: 0, hasta: VIDEO_MAX} : null)) : {b: await prepararFoto(c.f), ext: 'jpg'};
     const ruta = `${cuenta.uid}/h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
     const r = await fetch(`${NUBE.url}/storage/v1/object/media/${ruta}`, {method: 'POST', headers: {apikey: NUBE.key, Authorization: 'Bearer ' + await token(), 'Content-Type': ext === 'jpg' ? 'image/jpeg' : ext === 'mov' ? 'video/quicktime' : 'video/mp4'}, body: b});
     if (!r.ok) { await errorSubida(r, 'historia'); throw Object.assign(new Error('subida'), {aviso: r.status === 413 ? 'Ese archivo pesa demasiado.' : 'No se ha podido subir.'}); }
@@ -205,6 +206,7 @@ function accionHist(acc, b) {
     case 'hist-peg': state.capa.peg = !state.capa.peg; pintarCapa(); break;
     case 'hist-subir': subirHist(); break;
     case 'hist-repetir': { const c = state.capa; if (c.url) URL.revokeObjectURL(c.url); c.url = ''; c.f = null; pintarCapa(); encenderCam(); break; }
+    case 'hist-recortar': { const c = state.capa; abrirRecorte(c.f, {vuelve: c, tramo: c.f._tramo, alUsar: t => { c.f._tramo = t; pintarCapa(); }}); break; }
     case 'hist-girar': CAM.cara = CAM.cara === 'user' ? 'environment' : 'user'; encenderCam(); break;
     default: return false;
   }
