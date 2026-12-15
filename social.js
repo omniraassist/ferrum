@@ -459,8 +459,8 @@ const RANGOS_T = [['1m', '1M', 30], ['3m', '3M', 91], ['6m', '6M', 182], ['1a', 
 function vistaRecords() {
   if (state.detalle) return vistaDetalle(state.detalle);
   if (state.recTab === 'historial' && state.histSel) return vistaSesion(state.histSel);
-  const t = state.recTab;
-  const h = `<header class="cab"><h1 class="tit">Progreso</h1></header>${pestanas('rec-tab', [['resumen', 'Resumen'], ['marcas', 'Récords'], ['nutricion', 'Nutrición'], ['objetivos', 'Objetivos'], ['historial', 'Historial']], t)}`;
+  const t = state.recTab === 'nutricion' ? 'resumen' : state.recTab; /* nutrición, oculta por ahora */
+  const h = `<header class="cab"><h1 class="tit">Progreso</h1></header>${pestanas('rec-tab', [['resumen', 'Resumen'], ['marcas', 'Récords'], ['objetivos', 'Objetivos'], ['historial', 'Historial']], t)}`;
   return h + (t === 'marcas' ? vistaMarcas() : t === 'objetivos' ? vistaObjetivos() : t === 'nutricion' ? vistaNutri() : t === 'historial' ? vistaHistorial() : vistaResumen());
 }
 function vistaResumen() {
@@ -660,7 +660,7 @@ function vistaPerfil(uid, propio) {
   const avHtml = histDe(uid).length ? `<button class="ig-avb" data-accion="hist-ver" data-u="${esc(uid)}" aria-label="Ver historia">${avatar(nombre, uid)}</button>` : propio && HI.ok ? `<button class="ig-avb" data-accion="hist-nueva" aria-label="Crear historia">${avatar(nombre, uid)}<i class="hc-mas">${ICON_MAS}</i></button>` : `<span class="ig-avb">${avatar(nombre, uid)}</span>`;
   /* cabecera de marca: banda Brasa con «gymclub», foto centrada encima y todo lo demás centrado debajo */
   const portada = (g?.portada || (propio && a.gente?.find(x => x.id === cuenta.uid)?.portada)) ? urlMedio(g?.portada || a.gente.find(x => x.id === cuenta.uid).portada) : '';
-  let h = `<div class="pf3-banda${portada ? ' con-foto' : ''}"${portada ? ` style="--portada:url(${portada})"` : ''}><header class="bv pf-b ig-top pf3-bar">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b>${esc(arroba || nombre)}${entr ? ICON_VERIF : ''}</b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>${portada ? '' : '<span class="pf3-marca" aria-hidden="true">gymclub</span>'}${propio && !dentro ? `<button class="pf3-port" data-accion="portada" aria-label="Cambiar portada">${ICON_CAM_B}<span>Portada</span></button>` : ''}</div>
+  let h = `<div class="pf3-banda${portada ? ' con-foto' : ''}"${portada ? ` style="--portada:url(${portada})"` : ''}><header class="bv pf-b ig-top pf3-bar">${dentro ? `<button class="bv-b" data-accion="volver-perfil" aria-label="Volver">${ICON_ATRAS}</button>` : '<span></span>'}<b></b><span>${propio ? (dentro ? '' : `<button class="ib" data-accion="abrir-ajustes" aria-label="Ajustes">${ICON_AJUSTES}</button>`) : `<button class="ib" data-accion="perfil-menu" data-u="${esc(uid)}" aria-label="Más opciones">${ICON_DOTS}</button>`}</span></header>${portada ? '' : '<span class="pf3-marca" aria-hidden="true">gymclub</span>'}${propio && !dentro ? `<button class="pf3-port" data-accion="portada" aria-label="Cambiar portada">${ICON_CAM_B}<span>Portada</span></button>` : ''}</div>
     <section class="ig-h pf3">
       <div class="pf3-av">${avHtml}</div>
       <h1 class="ig-nom">${esc(nombre)}</h1>

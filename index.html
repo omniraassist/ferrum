@@ -1079,7 +1079,7 @@ function bloque(e, i, ses) {
   const pr = !e.sets.some(x => !previa(x)) ? propuesta(e, m) : null, ult = e.sets.at(-1);
   if (pr) h += `<button class="prop" data-accion="usar-prop" data-p="${pr.peso}" data-r="${pr.reps}"><span><span class="label">Hoy prueba</span><b class="num">${fmt(pr.peso)} kg × ${pr.reps}</b><small>${esc(pr.por)}</small></span><i>Usar</i></button>`;
   h += `
-    <div class="anterior"><span>${(a => a ? `Anterior: <b class="num">${fmt(a.peso)} × ${fmt(a.reps)}</b>` : 'Sin serie anterior')(m?.ultima.sets[e.sets.length])}</span><span class="anterior-b">${puedeIntentar(e, ses) ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}<button type="button" class="mini" data-accion="discos">Discos</button></span></div>
+    <div class="anterior"><span>${(a => a ? `Anterior: <b class="num">${fmt(a.peso)} × ${fmt(a.reps)}</b>` : 'Sin serie anterior')(m?.ultima.sets[e.sets.length])}</span><span class="anterior-b">${puedeIntentar(e, ses) ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}</span></div>
     <form class="logger" data-form="serie">
       <div class="step"><span class="label">Peso · kg</span>
         <div class="step-row"><button type="button" data-accion="paso" data-c="peso" data-d="-2.5" aria-label="Menos peso">−</button>
@@ -1809,7 +1809,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 141;
+const VERSION = 142;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3656,7 +3656,7 @@ document.addEventListener('click', ev => {
     case 'imp-deshacer': if (!state.impSeguro) { state.impSeguro = true; render(true); break; } state.impSeguro = false; deshacerImportacion(); break;
     case 'clave-olvidada': pedirClave(b.closest('form')); break;
     case 'acepto-privacidad': aceptarPrivacidad(); break;
-    case 'ver-nutri': state.vista = 'records'; state.recTab = 'nutricion'; state.detalle = state.histSel = null; render(true); scrollTo(0, 0); break;
+    case 'ver-nutri': state.vista = 'records'; state.recTab = 'resumen'; state.detalle = state.histSel = null; render(true); scrollTo(0, 0); break;
     case 'nutri-dia': state.nutriDia = b.dataset.f; render(true); break;
     case 'comer': anadirComida(b.dataset.n, +b.dataset.k, +b.dataset.p); toast('Añadido', b.dataset.n); break;
     case 'comida-quitar': { const f = state.nutriDia || hoy, x = dia(f); x.e.splice(+b.dataset.i, 1); guardarDia(f, x); render(true); break; }
