@@ -146,7 +146,7 @@ function tiraHoy() {
   const hc = circulosHist();
   if (!a.quedOk && !l.length && !hc.mio) return '';
   return `<div class="ahora"><span class="label">Hoy</span><div>${hc.mio}${hc.otros}${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${diaQuedada(mia.fecha, true)}${mia.hora}` : 'Voy hoy'}</small></button>` : ''}
-    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido${q.fecha > hoy ? ' luego' : ''}" data-accion="ver-quedada" data-id="${esc(q.id)}">${avatar(n, q.usuario)}<small class="num">${esc(diaQuedada(q.fecha, true) + q.hora)}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="ver-entrena" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
+    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido${q.fecha > hoy ? ' luego' : ''}" data-accion="ver-quedada" data-id="${esc(q.id)}"><span class="q-av">${avatar(n, q.usuario)}<em class="num">${esc(diaQuedada(q.fecha, true) + q.hora)}</em></span><small>${esc(n.split(' ')[0])}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="ver-entrena" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
 }
 /* «Hoy», «Mañana», «Jue 18»… para los avisos de entrenar */
 const DSEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];

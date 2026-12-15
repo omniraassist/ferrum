@@ -11,7 +11,7 @@ const misGymsStaff = () => { const a = state.amigos, mio = idGym(miGym()); const
 /* avisos del gimnasio de cada uno, arriba del inicio hasta que los cierra */
 function avisosInicio() {
   const id = idGym(miGym()), vistos = ls.get('fr_avisos_gym', []);
-  return avisosDeGym(id).filter(x => !vistos.includes(x.id)).slice(0, 2).map(x => `<section class="aviso-gym"><div><span>${esc(nombreGym(x.gym))}</span><button class="ib" data-accion="cerrar-aviso-gym" data-id="${esc(x.id)}" aria-label="Cerrar aviso">${ICON_X}</button></div><p>${esc(x.texto)}</p><small>${hace(x.creado)}</small></section>`).join('');
+  return avisosDeGym(id).filter(x => !vistos.includes(x.id)).slice(0, 2).map(x => `<section class="aviso-ini"><i aria-hidden="true"></i><p><span>${esc(nombreGym(x.gym))} · ${hace(x.creado)}</span>${esc(x.texto)}</p><button class="ib" data-accion="cerrar-aviso-gym" data-id="${esc(x.id)}" aria-label="Cerrar aviso">${ICON_X}</button></section>`).join('');
 }
 /* semanas (lunes) en que entrenó alguien */
 const semanasDe = uid => new Set(uid === cuenta?.uid ? misSemanas() : state.amigos.gente?.find(g => g.id === uid)?.resumen?.semanas || []);

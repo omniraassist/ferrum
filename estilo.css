@@ -1890,3 +1890,44 @@ html[data-tema="oscuro"] .tabbar::before{background:linear-gradient(180deg,rgba(
 .ava.hist::after{display:block!important;background:var(--brasa)!important;padding:2.5px!important;inset:-4px}
 .ava.hist.visto::after{background:var(--line)!important;padding:1.5px!important}
 .pf3-av .ava.hist::after,.ig-r1 .ava.hist::after{inset:-6px;padding:3px!important}
+/* v143: los nombres largos del feed pasan a dos líneas en lugar de cortarse */
+.portada b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance}
+/* v143: aviso del gimnasio en Inicio, en una línea fina */
+.aviso-ini{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 6px 10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.aviso-ini i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent,#FF4D2E)}
+.aviso-ini p{flex:1;min-width:0;margin:0;font-size:14px;font-weight:500;line-height:1.35}
+.aviso-ini p span{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.aviso-ini .ib{flex:none;width:34px;height:34px;background:none!important}.aviso-ini .ib svg{width:16px;height:16px}
+/* v143: en las quedadas, el nombre debajo y la hora en una pastilla sobre la foto */
+.ahora .q-av{position:relative;display:block}
+.ahora .q-av em{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);padding:2px 6px;border-radius:999px;background:var(--ink,#111);color:#fff;font-style:normal;font-size:10.5px;font-weight:600;line-height:1.3;white-space:nowrap;box-shadow:0 0 0 2px var(--bg)}
+.ahora .ido.luego .q-av em{background:var(--surface-2);color:var(--ink)}
+/* v143: iniciales con tonos de la marca en lugar de todas en gris */
+.ava.ini0{background:#111!important;color:#fff!important}
+.ava.ini1{background:#FBE3DC!important;color:#C2361C!important}
+.ava.ini2{background:#E4E2DB!important;color:#111!important}
+.ava.ini3{background:#FF4D2E!important;color:#fff!important}
+html[data-tema="oscuro"] .ava.ini0{background:#2A2926!important}
+html[data-tema="oscuro"] .ava.ini2{background:#3A3935!important;color:#F2F1EC!important}
+html[data-tema="oscuro"] .ava.ini1{background:#3B1F18!important;color:#FF8A70!important}
+/* v143: racha en una línea y el resto de formas de empezar, plegadas */
+.racha-p{display:inline-flex;align-items:center;gap:5px;color:var(--brasa,#FF4D2E);font-weight:600}
+.racha-p svg{width:14px;height:14px}
+details.otra{margin:0 0 14px}
+details.otra > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;border-radius:var(--r-l,18px);background:var(--surface);border:1px solid var(--line);font-size:16px;font-weight:500;cursor:pointer}
+details.otra > summary::-webkit-details-marker{display:none}
+details.otra > summary::after{content:"";width:8px;height:8px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+details.otra[open] > summary{margin-bottom:12px}
+details.otra[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
+/* v143: pestañas del perfil con nombre debajo del icono */
+.ig-tabs button{gap:3px;min-height:58px;padding:8px 0 7px}
+.ig-tabs button svg{width:21px;height:21px}
+.ig-tabs button span{font-size:11.5px;font-weight:500;letter-spacing:0}
+.ig-tabs button[aria-pressed="true"] span{font-weight:600}
+/* v143: huecos de la cuadrícula del perfil propio */
+.ig-hueco{display:grid;place-content:center;justify-items:center;gap:6px;aspect-ratio:3/4;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.ig-hueco span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff}
+.ig-hueco span svg{width:16px;height:16px}
+.ig-hueco small{font-size:12px;font-weight:500}
+.ig-rej .ig-hueco{background:var(--surface)!important}
+.ig-rej .ig-hueco::before,.ig-rej .ig-hueco::after{display:none!important}

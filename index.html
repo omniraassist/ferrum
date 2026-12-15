@@ -675,7 +675,8 @@ const GRUPO = Object.fromEntries(GRUPOS.map(g => [g.id, g]));
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 2});
-const fmt = n => nf.format(n);
+/* punto de miles también con cuatro cifras (8.420), para que todas las cifras se lean igual */
+const fmt = n => nf.format(n).replace(/^(-?\d)(\d{3})(?=$|,)/, '$1.$2');
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : null; };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const parseISO = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
@@ -959,7 +960,9 @@ function inicioRapido() {
   const ultimas = state.sesiones.filter(conSets).slice(-3).reverse(), deHoy = lista.find(r => r.dias?.includes(hoyN));
   const tile = (k, ic, t, sub) => `<button class="tile" data-accion="inicio" data-i="${k}" aria-pressed="${modo === k}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></i><span>${t}<small>${esc(sub)}</small></span></button>`;
   const pg = tarjetaPrograma();
-  let h = `${pg || botonToca(deHoy)}<div class="bento">
+  /* lo que toca, arriba y solo; las demás formas de empezar, plegadas en «Otra sesión» */
+  const principal = pg || botonToca(deHoy), plegar = !!principal && !state.inicio;
+  let h = `${principal}${principal ? `<details class="otra"${plegar ? '' : ' open'}><summary>Otra sesión</summary>` : ''}<div class="bento">
     ${tile('rutina', '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', 'Mi rutina', deHoy ? `Hoy: ${deHoy.nombre}` : rs.length ? `${rs.length} guardadas` : 'Crea la tuya')}
     ${tile('replicar', '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>', 'Replicar', ultimas[0] ? ultimas[0].titulo : 'Aún sin sesiones')}
     ${tile('libre', '<path d="M12 5v14M5 12h14"/>', 'Libre', 'Elige los grupos')}</div>`;
@@ -974,6 +977,7 @@ function inicioRapido() {
   if (modo === 'replicar') h += ultimas.length ? `<section class="card">${ultimas.map(x => `<button class="fila" data-accion="replicar-sesion" data-id="${esc(x.id)}"><span class="fila-a"><b>${esc(x.titulo)}</b>
       <small>${fechaCorta(x.fecha)} · ${esc(x.ejercicios.filter(e => e.sets.length).map(e => e.nombre).join(' · '))}</small></span>${ICON_RIGHT}</button>`).join('')}
     <p class="note" style="margin:8px 0 0">Durante el entreno puedes cambiar cualquier ejercicio.</p></section>` : `<div class="empty"><b>Aún sin sesiones</b>Cuando entrenes, podrás repetir tus sesiones desde aquí.</div>`;
+  if (principal) h += `</details>`;
   h += `<button class="fila-l biblio-e" data-accion="ver-biblio"><span><b>Biblioteca de ejercicios</b><small>Cómo se hace cada uno, en corto</small></span>${ICON_RIGHT}</button>${filaProgramas()}`;
   return h;
 }
@@ -1074,12 +1078,14 @@ function bloque(e, i, ses) {
     });
     h += `</div>`;
   }
-  const inp = state.inputs[e.clave] || prefill(e, m);
-  state.inputs[e.clave] = inp;
   const pr = !e.sets.some(x => !previa(x)) ? propuesta(e, m) : null, ult = e.sets.at(-1);
-  if (pr) h += `<button class="prop" data-accion="usar-prop" data-p="${pr.peso}" data-r="${pr.reps}"><span><span class="label">Hoy prueba</span><b class="num">${fmt(pr.peso)} kg × ${pr.reps}</b><small>${esc(pr.por)}</small></span><i>Usar</i></button>`;
-  h += `
-    <div class="anterior"><span>${(a => a ? `Anterior: <b class="num">${fmt(a.peso)} × ${fmt(a.reps)}</b>` : 'Sin serie anterior')(m?.ultima.sets[e.sets.length])}</span><span class="anterior-b">${puedeIntentar(e, ses) ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}</span></div>
+  /* una sola cifra a seguir: si hay objetivo de hoy, los campos ya vienen con él */
+  const inp = state.inputs[e.clave] || (pr ? {peso: String(pr.peso), reps: String(pr.reps)} : prefill(e, m));
+  state.inputs[e.clave] = inp;
+  if (pr) h += `<button class="prop" data-accion="usar-prop" data-p="${pr.peso}" data-r="${pr.reps}"><span><span class="label">Objetivo de hoy</span><b class="num">${fmt(pr.peso)} kg × ${pr.reps}</b><small>${esc(pr.por)}</small></span></button>`;
+  const ant = !pr && m?.ultima.sets[e.sets.length], rec = puedeIntentar(e, ses);
+  if (ant || rec) h += `
+    <div class="anterior"><span>${ant ? `Anterior: <b class="num">${fmt(ant.peso)} × ${fmt(ant.reps)}</b>` : ''}</span><span class="anterior-b">${rec ? '<button type="button" class="mini rec-b" data-accion="ir-record"><i></i>Récord</button>' : ''}</span></div>
     <form class="logger" data-form="serie">
       <div class="step"><span class="label">Peso · kg</span>
         <div class="step-row"><button type="button" data-accion="paso" data-c="peso" data-d="-2.5" aria-label="Menos peso">−</button>
@@ -1347,7 +1353,7 @@ function buscador(ses) {
     <form class="search" data-form="buscar">
       ${ICON_SEARCH}
       <input id="in-busca" name="q" placeholder="Ej. Jalón al pecho" autocomplete="off" autocapitalize="sentences" enterkeyhint="go" value="${esc(state.busca)}" aria-label="Nombre del ejercicio">
-      <button class="go" type="submit">Empezar</button>
+      <button class="go" type="submit">${solo ? 'Empezar' : 'Añadir'}</button>
     </form>
     <button class="explorar-ej" data-accion="abrir-elegir"><span><b>¿No sabes cómo se llama?</b><small>Búscalo por músculo y por máquina</small></span>${ICON_RIGHT}</button>
     <div class="res" id="res">${resultados()}</div>
@@ -1422,9 +1428,9 @@ function resultados(texto = state.busca, accion = 'empezar') {
     const m = marcas(clave, {excluir: ses.id});
     let sub = tipo === 'nuevo' ? 'Aún no lo has hecho: hoy empieza tu marca'
       : m ? `Última · ${fechaCorta(m.ultima.fecha)}: ${m.ultima.sets.slice(0, 4).map(x => `${fmt(x.peso)}×${fmt(x.reps)}`).join(' · ')}`
-      : 'Aún sin registros';
-    if (motivo) sub = `${motivo} · ${sub}`;
-    if (enSesion.has(clave)) sub = `Ya está en el entreno de hoy · ${sub}`;
+      : (f => f ? [MAT[f.mat], GRUPO[f.g]?.n].filter(Boolean).join(' · ') : '')(typeof fichaDe === 'function' && fichaDe(nombre));
+    if (motivo) sub = sub ? `${motivo} · ${sub}` : motivo;
+    if (enSesion.has(clave)) sub = sub ? `Ya está en el entreno de hoy · ${sub}` : 'Ya está en el entreno de hoy';
     return `<button class="hit${tipo === 'nuevo' ? ' nuevo' : ''}" data-accion="${accion}" data-nombre="${esc(nombre)}">
       <span class="n">${tipo === 'nuevo' ? `Nuevo: ${esc(nombre)}` : marcar(nombre, q)}<span class="s num">${sub}</span></span>
       <span class="b num">${m ? `<small class="rl">Récord</small>${fmt(m.max.peso)} kg<small>× ${fmt(m.max.reps)} · ${fechaCorta(m.max.fecha)}</small>` : ''}</span>
@@ -1678,8 +1684,8 @@ function listaProgreso() {
     const m = marcas(c.clave);
     return `<button class="prow" data-accion="detalle" data-clave="${esc(c.clave)}">
       <span class="nm">${esc(c.nombre)}<span class="sub">${c.grupo ? GRUPO[c.grupo].n + ' · ' : ''}${m.n} ${m.n === 1 ? 'sesión' : 'sesiones'} · última ${fechaCorta(m.ultima.fecha)}</span></span>
-      <span class="kg num">${fmt(m.max.peso)}<small>kg</small></span>
-      ${sparkline(c.hist.slice(-8).map(x => Math.max(...x.sets.map(s => s.peso))))}
+      ${m.max.peso ? `<span class="kg num">${fmt(m.max.peso)}<small>kg</small></span>` : `<span class="kg num">${fmt(Math.max(...m.ultima.sets.map(s => s.reps)))}<small>reps</small></span>`}
+      ${sparkline(c.hist.slice(-8).map(x => m.max.peso ? Math.max(...x.sets.map(s => s.peso)) : Math.max(...x.sets.map(s => s.reps))))}
     </button>`;
   }).join('')}</div>`;
 }
@@ -1809,7 +1815,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 142;
+const VERSION = 143;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3413,7 +3419,7 @@ function replicar(grupos, copias) {
   Object.assign(state, {actual: ses, fecha: hoy, nueva: false, editGrupos: false, plan: null, vista: 'entreno', detalle: null, histSel: null,
     activo: ejercicios[0].clave, menu: null, cambiando: null, setSel: null, hint: null, busca: ''});
   guardarSesion(ses); render(true); scrollTo(0, 0);
-  toast('Sesión replicada', ses.titulo);
+  /* sin aviso: el título de la sesión ya dice cuál es y la pastilla tapaba la cabecera */
 }
 function replicarPublicacion(p) {
   const d = p.datos || {};
