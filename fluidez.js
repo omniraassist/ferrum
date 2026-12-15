@@ -149,3 +149,38 @@ async function pantallaEncendida() {
 document.addEventListener('visibilitychange', pantallaEncendida);
 document.addEventListener('click', () => setTimeout(pantallaEncendida, 300), true);
 setInterval(pantallaEncendida, 15000);
+
+/* barra inferior: deslizar el dedo por encima mueve la lente y, al soltar, cambia de pantalla (como Instagram) */
+(() => {
+  let ini = null, movido = false, sobre = null, ignorarHasta = 0;
+  addEventListener('click', ev => { if (ev.isTrusted && Date.now() < ignorarHasta && ev.target.closest('.tabbar')) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  const bar = () => $('.tabbar');
+  const tabEn = x => [...document.querySelectorAll('.tabbar .tab')].find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+  addEventListener('pointerdown', e => {
+    const b = e.target.closest('.tabbar'); if (!b) return;
+    ini = {x: e.clientX, id: e.pointerId}; movido = false; sobre = tabEn(e.clientX);
+  }, true);
+  addEventListener('pointermove', e => {
+    if (!ini || e.pointerId !== ini.id) return;
+    const b = bar(); if (!b) return;
+    if (!movido && Math.abs(e.clientX - ini.x) < 8) return;
+    movido = true; b.classList.add('arrastra');
+    const rb = b.getBoundingClientRect(), w = parseFloat(getComputedStyle(b).getPropertyValue('--w')) || 64;
+    const x = Math.max(5, Math.min(rb.width - w - 5, e.clientX - rb.left - w / 2));
+    b.style.setProperty('--x', x + 'px');
+    const t = tabEn(e.clientX);
+    if (t !== sobre) { sobre?.classList.remove('toca-dedo'); sobre = t; t?.classList.add('toca-dedo'); navigator.vibrate?.(6); }
+  }, true);
+  const fin = e => {
+    if (!ini) return;
+    const b = bar(); b?.classList.remove('arrastra'); document.querySelectorAll('.tab.toca-dedo').forEach(t => t.classList.remove('toca-dedo'));
+    if (movido) {
+      const t = e.type === 'pointerup' ? tabEn(e.clientX) : null;
+      /* el clic que llega justo después no debe repetir el cambio */
+      ignorarHasta = Date.now() + 450;
+      setTimeout(() => { if (t && t.dataset.vista !== state.vista) t.click(); else moverIndicador(); }, 0);
+    }
+    ini = null; movido = false;
+  };
+  addEventListener('pointerup', fin, true); addEventListener('pointercancel', fin, true);
+})();

@@ -267,13 +267,14 @@ function capaPublicar(c) {
     ${n ? `<div class="cp-mini" role="list" aria-label="Fotos del carrusel">${it.map((x, i) => `<button class="cp-m${i === sel ? ' on' : ''}" data-accion="pub-sel" data-i="${i}" aria-label="${x.video ? 'Vídeo' : 'Foto'} ${i + 1}" aria-current="${i === sel}">${medio(x, i, true)}<span class="num">${i + 1}</span></button>`).join('')}
         ${n < PUB_MAX ? (hayCam() ? `<button class="cp-m cp-mas" data-accion="pub-cam" aria-label="Añadir más">${ICON_MAS}</button>` : `<label class="cp-m cp-mas" aria-label="Añadir más">${ICON_MAS}<input id="in-pub" class="fileinp" type="file" accept="image/*,video/*" multiple></label>`) : ''}</div>
       <div class="cp-acc"><span class="num">${n} de ${PUB_MAX}${editar && n > nEx ? ` · ${n - nEx} ${n - nEx === 1 ? 'nueva' : 'nuevas'}` : ''}</span><span>${accSel(sel)}</span></div>` : ''}
-    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${!editar && state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${editar ? '' : desplegable(c.ses, !!c.privada)}</div>`;
+    <textarea class="pub-t" id="in-pub-t" maxlength="280" rows="3" placeholder="¿Cómo ha ido?" aria-label="Texto de la publicación">${esc(c.texto || '')}</textarea>${state.amigos.etiqOk ? chipsCon(c.con ||= new Set()) : ''}${editar ? '' : desplegable(c.ses, !!c.privada)}</div>`;
 }
 /* editar una publicación que ya existe: sus fotos, las nuevas y el texto, en el mismo panel */
 function abrirEditar(post) {
   if (state.amigos.subiendo) { toast('Espera', 'Ya hay una subida en marcha'); return; }
   const p = postsDe(post)[0]; if (!p) return;
-  state.capa = {tipo: 'publicar', post, ses: p.sesion, texto: p.datos?.texto || '', fotos: [], exist: (p.medios || []).filter(m => m.usuario === cuenta.uid && urlMedio(m.ruta)).map(m => ({...m}))}; pintarCapa();
+  const ya = (p.etiquetas || []).map(x => x.usuario);
+  state.capa = {tipo: 'publicar', post, ses: p.sesion, texto: p.datos?.texto || '', fotos: [], exist: (p.medios || []).filter(m => m.usuario === cuenta.uid && urlMedio(m.ruta)).map(m => ({...m})), con: new Set(ya), conAntes: ya}; pintarCapa();
 }
 function quitarPub(i) {
   const c = state.capa, it = itemsPub(c)[i]; if (!it) return;
@@ -292,6 +293,14 @@ async function guardarEdicionPost(c) {
       const s = state.sesiones.find(x => x.id === p.sesion); if (s) { if (texto) s.texto = texto; else delete s.texto; guardarSesion(s); }
     }
     for (const m of fuera) await borrarMedio(c.post, m.id);
+    /* con quién entrenaste: se puede añadir o quitar gente después de publicar */
+    if (c.con && state.amigos.etiqOk) {
+      const antes = c.conAntes || [], ahora = [...c.con];
+      if (ahora.length !== antes.length || ahora.some(u => !antes.includes(u))) {
+        await guardarCon(c.post, antes, c.con);
+        for (const x of postsDe(c.post)) x.etiquetas = ahora.map(usuario => ({usuario}));
+      }
+    }
   } catch { c.enviando = false; pintarCapa(); toast('Sin conexión', 'No se ha guardado'); return; }
   state.capa = null; pintarCapa();
   if (fs.length) { await subirVarios(c.post, fs); c.fotos.forEach(x => URL.revokeObjectURL(x.url)); }
