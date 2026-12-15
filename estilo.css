@@ -2186,3 +2186,16 @@ html[data-tema="oscuro"]{--vidrio:linear-gradient(115deg,rgba(255,255,255,.14),r
 html[data-tema="oscuro"] :is(.ghost,.finbtn,.suave,.seguir.ya,.mini,.gchip,.chip,.datepill,.step-row button,.cab-ini .ib,.go){color:var(--ink)}
 html[data-tema="oscuro"] :is(.apuntar,.negro,.seguir:not(.ya),.gchip[aria-pressed="true"],.chip[aria-pressed="true"],.mini[aria-pressed="true"],.mini.oscuro){color:#111}
 html[data-tema="oscuro"] .apuntar::before{background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.7) 48%,transparent 64%);background-size:250% 100%}
+
+/* v157 · el cristal de los botones, idéntico al de la barra de abajo (mismo fondo, mismo reflejo tenue y misma sombra) */
+:root{
+  --vidrio:linear-gradient(100deg,rgba(255,77,46,.07),rgba(120,160,255,.07) 35%,rgba(255,220,140,.08) 65%,rgba(255,77,46,.05)),linear-gradient(115deg,rgba(255,255,255,.55),rgba(255,255,255,.3) 40%,rgba(255,255,255,.45)),rgba(242,241,236,.42);
+  --vidrio-s:inset 0 0 0 1px rgba(255,255,255,.65),inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px -10px rgba(17,17,17,.28),0 2px 6px -2px rgba(17,17,17,.12);
+}
+.ghost,.finbtn,.suave,.seguir.ya,.mini,.gchip,.chip,.datepill,.step-row button,.cab-ini .ib,.go{-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+/* los redondos de arriba en Inicio: como la barra, y con el reflejo que pasa */
+.cab-ini .ib{position:relative;isolation:isolate;overflow:hidden;background:var(--vidrio)!important;box-shadow:var(--vidrio-s)!important}
+.cab-ini .ib::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.75) 48%,transparent 66%);background-size:260% 100%;background-position:120% 0;animation:reflejo 4.2s cubic-bezier(.2,.8,.2,1) infinite}
+.cab-ini .cab-l .ib:nth-child(2)::before{animation-delay:.25s}.cab-ini .cab-r .ib:nth-child(1)::before{animation-delay:.5s}.cab-ini .cab-r .ib:nth-child(2)::before{animation-delay:.75s}
+.cab-ini .ib.dot{overflow:visible}
+@media (prefers-reduced-motion:reduce){.cab-ini .ib::before{animation:none;opacity:0}}
