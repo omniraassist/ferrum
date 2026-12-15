@@ -214,11 +214,27 @@ async function quitarmeDe(post) {
   try { await pedir(`etiquetas?publicacion=eq.${post}&usuario=eq.${cuenta.uid}`, {method: 'DELETE'}); for (const p of postsDe(post)) p.etiquetas = (p.etiquetas || []).filter(x => x.usuario !== cuenta.uid); const a = state.amigos; a.yoPosts = a.yoPosts?.filter(p => String(p.id) !== post || p.usuario === cuenta.uid); state.capa = null; pintarCapa(); render(true); toast('Etiqueta quitada', 'Ya no sale en tu perfil'); }
   catch { toast('Sin conexión', 'Inténtalo otra vez'); }
 }
-/* entrenos de un perfil: los suyos y en los que sale etiquetado */
+/* entrenos de un perfil: solo los suyos; en los que sale etiquetado van aparte, en la pestaña «Etiquetas» */
 async function postsDePerfil(uid) {
-  let f = `&usuario=eq.${uid}`;
-  if (ls.get('fr_etiq', 0)) { const ids = (await pedir(`etiquetas?select=publicacion&usuario=eq.${uid}&order=creado.desc&limit=30`).catch(() => [])).map(x => x.publicacion); if (ids.length) f = `&or=(usuario.eq.${uid},id.in.(${ids.join(',')}))`; }
-  return pedir(`publicaciones?${colsPost()}${f}&order=creado.desc&limit=30`);
+  return pedir(`publicaciones?${colsPost()}&usuario=eq.${uid}&order=creado.desc&limit=30`);
+}
+const ETQ = {};
+function vistaEtiquetado(uid, propio) {
+  const e = ETQ[uid];
+  if (!e || (!e.cargando && Date.now() - e.t > 6e4)) {
+    ETQ[uid] = {cargando: true, t: Date.now(), l: e?.l || null};
+    (async () => {
+      let l = [];
+      try {
+        const ids = (await pedir(`etiquetas?select=publicacion&usuario=eq.${uid}&order=creado.desc&limit=60`)).map(x => x.publicacion);
+        if (ids.length) { const orden = new Map(ids.map((x, i) => [x, i])); l = (await pedir(`publicaciones?${colsPost()}&id=in.(${ids.join(',')})`)).filter(p => p.usuario !== uid && !p.privada).sort((x, y) => orden.get(x.id) - orden.get(y.id)); }
+      } catch {}
+      ETQ[uid] = {cargando: false, t: Date.now(), l}; const a = state.amigos; a.postVer = [...(a.postVer || []), ...l]; render();
+    })();
+  }
+  const l = ETQ[uid].l;
+  if (!l) return esqPost();
+  return l.length ? l.map(tarjetaPublicacion).join('') : `<div class="empty ig-vacio">${ICON_ETIQ}<b>${propio ? 'Aún no te han etiquetado' : 'Sin etiquetas'}</b>${propio ? 'Los entrenos que hagas con alguien y te etiquete saldrán aquí, no en tus fotos.' : 'Aquí saldrán los entrenos en los que le etiqueten.'}</div>`;
 }
 
 /* ---------- importar de Hevy o Strong ---------- */
