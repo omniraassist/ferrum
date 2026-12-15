@@ -98,11 +98,9 @@ function feedConTandas(feed) {
 }
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
-  const fechaHoy = (f => f[0].toUpperCase() + f.slice(1))(new Date().toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/,/g, ''));
   /* cabecera de marca, estilo Strava: dos botones a cada lado y «gymclub» en el centro con la letra del logo */
   let h = `<header class="cab-ini"><span class="cab-l"><button class="ib" data-accion="hist-nueva" aria-label="Subir una historia">${ICON_CAM_B}</button><button class="ib" data-accion="pestana-explorar" aria-label="Buscar">${ICON_SEARCH}</button></span><h1 class="marca-ini">gymclub</h1><span class="cab-r"><button class="ib msj-b" data-accion="msj-bandeja" aria-label="Mensajes${MS.sinLeer ? `, ${MS.sinLeer} sin leer` : ''}">${ICON_MSJ}${MS.sinLeer ? `<i class="num">${MS.sinLeer > 9 ? '9+' : MS.sinLeer}</i>` : ''}</button><button class="ib${n ? ' dot' : ''}" data-accion="ver-avisos" aria-label="Avisos${n ? `, ${n} nuevos` : ''}">${ICON_CAMPANA}</button></span></header>`;
-  h += `<p class="hola-ini">${esc(fechaHoy)} · Hola, ${esc((cuenta?.nombre || '').split(' ')[0] || 'colega')}</p>
-    ${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
+  h += `${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   /* las historias, lo primero, como en cualquier red social; los avisos, después y en pequeño */
   h += tiraHoy() + avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + tarjetaCuerpo() + tarjetaMes() + avisoAnio();
