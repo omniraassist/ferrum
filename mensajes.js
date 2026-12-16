@@ -3,13 +3,13 @@
    responder a un mensaje concreto, anular el envío, enviar un entreno del feed y respuestas a historias.
    Se puede escribir a cualquiera salvo que haya un bloqueo; lo de gente que no sigues entra como solicitud. */
 const MS = {band: null, falta: false, chats: {}, sinLeer: 0, cargando: false, carpeta: 'principal', busca: '', resp: null, basico: false};
-const ICON_MSJ = svg('<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>', 22, 1.9);
+const ICON_MSJ = ph('paper-plane-tilt', 22);
 const REAC = ['❤️', '😂', '😮', '😢', '🔥', '👏'];
 const yoMsj = () => cuenta?.uid;
 const COLS_MSJ_V2 = 'id,de,para,texto,historia,creado,leido,reaccion,responde,publicacion,historias(ruta,expira),publicaciones(id,titulo,usuario,datos,medios(ruta,tipo))';
 const COLS_MSJ_V1 = 'id,de,para,texto,historia,creado,leido';
 const COLS_MSJ = COLS_MSJ_V2 + ',reto,retos(id,titulo,tipo,ejercicio,inicio,fin,creador,reto_gente(usuario,estado))';
-const ICON_RETO = svg('<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/>', 22, 1.9);
+const ICON_RETO = ph('sword', 22);
 const colsMsj = () => [COLS_MSJ, COLS_MSJ_V2, COLS_MSJ_V1][MS.nivel || 0];
 
 /* chats borrados (solo para ti): se esconden hasta que llegue algo nuevo */
@@ -42,7 +42,7 @@ const filaMsj = x => {
 };
 /* retos en marcha (o pendientes de aceptar) con una persona */
 const retosCon = uid => (state.amigos.retos || []).filter(x => x.fin >= hoy && x.reto_gente?.some(g => g.usuario === uid) && x.reto_gente?.some(g => g.usuario === yoMsj()));
-const ICON_LAPIZ = svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', 20, 1.9);
+const ICON_LAPIZ = ph('pencil-simple', 20);
 function tiraEnGym() {
   const l = (state.amigos.ahora || []).filter(x => x.usuario !== yoMsj() && !oculto(x.usuario)).slice(0, 12);
   if (!l.length) return '';

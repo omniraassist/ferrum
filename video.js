@@ -2,8 +2,8 @@
    Sin controles del sistema: empieza solo (sin sonido y en bucle) cuando está a la vista y se para al salir.
    Un toque activa o quita el sonido de todos los vídeos; el altavoz pequeño y la barra fina dicen cómo va. */
 const VIG = {mudo: true, vistos: new WeakSet()};
-const ICON_VIG_MUDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
-const ICON_VIG_SON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_VIG_MUDO = ph('speaker-slash', 15);
+const ICON_VIG_SON = ph('speaker-high', 15);
 const vigUI = () => `<button class="vig-son" data-accion="vig-son" aria-label="${VIG.mudo ? 'Activar sonido' : 'Quitar sonido'}">${VIG.mudo ? ICON_VIG_MUDO : ICON_VIG_SON}</button><i class="vig-bar" aria-hidden="true"><b></b></i>`;
 const vigObs = 'IntersectionObserver' in window ? new IntersectionObserver(l => {
   for (const e of l) { const v = e.target; if (e.isIntersecting && e.intersectionRatio >= .6) { v.muted = VIG.mudo; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.pause(); }

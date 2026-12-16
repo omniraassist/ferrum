@@ -109,6 +109,7 @@ html[data-tema="oscuro"] .vig-bar b{background-color:var(--surface)}
 html[data-tema="oscuro"] .re-c{color:#111}
 html[data-tema="oscuro"] .rk-ic{color:#111}
 html[data-tema="oscuro"] .poster{background-color:#1C1C1B}
+html[data-tema="oscuro"] .nv-n{color:#111}
 /* retoques a mano */
 html[data-tema="oscuro"] .toca{background:#1C1C1B;color:#fff;border:1px solid var(--line)}
 html[data-tema="oscuro"] .toca b{color:#fff}

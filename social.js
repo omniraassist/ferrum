@@ -1,8 +1,8 @@
 /* gymclub · pantallas de la red social: bienvenida, inicio, comunidad, progreso y perfil. */
 const svg = (d, t = 22, w = 1.9, extra = '') => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
-const ICON_X = svg('<path d="M6 6l12 12M18 6L6 18"/>'), ICON_OK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 18, 2.2), ICON_CANDADO = svg('<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 14, 2);
-const ICON_CAMARA = svg('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.400"/>', 20), ICON_CAMPANA = svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 19.500a2.200 2.200 0 0 0 4 0"/>'), ICON_ATRAS = svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
-const ICON_AJUSTES = svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), ICON_MAS = svg('<path d="M12 5v14M5 12h14"/>', 20, 2.2), ICON_LIKE = svg('<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>'), ICON_COM = svg('<path d="M20 11.500a7.500 7.500 0 0 1-11 6.600L4.500 19.500l1.400-4.200A7.500 7.500 0 1 1 20 11.500z"/>'), ICON_ENVIAR = svg('<path d="M14 5l6 5.500-6 5.500v-3.500C9 12.500 6 14 4 18c0-5.500 3.500-9.500 10-9.800z"/>');
+const ICON_X = ph('x', 22), ICON_OK = ph('check', 18), ICON_CANDADO = ph('lock', 13);
+const ICON_CAMARA = ph('camera', 20), ICON_CAMPANA = ph('bell', 22), ICON_ATRAS = ph('arrow-left', 22);
+const ICON_AJUSTES = ph('sliders-horizontal', 22), ICON_MAS = ph('plus', 20), ICON_LIKE = ph('heart', 22, 'd'), ICON_COM = ph('chat-circle', 22), ICON_ENVIAR = ph('share-fat', 22);
 /* logo: la tecla Brasa con «gymclub» en blanco */
 const marcaSvg = (alto = 26) => `<span class="logo" style="--t:${Math.max(34, Math.round(alto * 2.2))}px" role="img" aria-label="gymclub"><b>gym<br>club</b></span>`;
 const barraVolver = (acc, titulo = '', dcha = '') => `<header class="bv"><button class="bv-b" data-accion="${acc}" aria-label="Volver">${ICON_ATRAS}</button><b>${esc(titulo)}</b><span>${dcha}</span></header>`;
@@ -220,7 +220,7 @@ function tarjetaPublicacion(p) {
       ${(r => r ? `<div class="cm-resp"><span>Respondiendo a <b>${esc(r.nombre)}</b></span><button class="ib" data-accion="no-responder" aria-label="No responder">${ICON_X}</button></div>` : '')(state.resp?.post === p.id ? state.resp : null)}
       <form class="cm-form" data-form="comentar" data-id="${id}"><input name="texto" maxlength="300" placeholder="${state.resp?.post === p.id ? 'Escribe tu respuesta' : 'Escribe un comentario'}" autocomplete="off" aria-label="Comentario"><button type="submit">Enviar</button></form><div class="menciones" id="men-${id}"></div></div></div></article>`;
 }
-const ICON_MUNDO = svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 2.4 3 14.600 0 17M12 3.500c-3 2.400-3 14.600 0 17"/>', 20), ICON_LLAVE = svg('<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', 20);
+const ICON_MUNDO = ph('globe-simple', 20), ICON_LLAVE = ph('lock-key', 13);
 /* desplegable de quién ve el entreno; con borrar, también se elimina la publicación */
 function desplegable(id, privada, {borrar = false, solo = false, cls = ''} = {}) {
   const op = (v, ic, t, sub, on, cl = '') => `<button type="button" class="${cl}" data-accion="vis" data-id="${esc(id)}" data-v="${v}">${ic}<span><b>${t}</b><small>${sub}</small></span>${on ? ICON_OK : ''}</button>`;
@@ -401,7 +401,7 @@ const botonFotos = s => nubeLista() && cuenta?.nombre ? `<button class="fotos-s"
 function contarFotos(t) { const c = t.parentElement.querySelector('.cuenta-f'); if (c) { const s = `${Math.round(t.scrollLeft / t.clientWidth) + 1}/${t.children.length}`; if (c.textContent !== s) c.textContent = s; } }
 
 /* ---------- entrenar ---------- */
-const ICON_LLAMA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c3.9 0 6.5-2.6 6.5-6.3 0-4.4-3.6-6.6-4.6-10.7-2.3 1.7-3.4 3.7-3.5 6-1-.8-1.6-1.9-1.8-3.1C6.9 8.6 5.5 10.8 5.5 14.7 5.5 18.4 8.1 21 12 21z"/></svg>';
+const ICON_LLAMA = ph('fire', 22);
 /* una sola vez: qué figura usar en tus entrenos */
 function tarjetaCuerpo() {
   if (!cuenta?.nombre || !state.amigos.perfilOk || ls.get('fr_cuerpo', '') || ls.get('fr_cuerpo_no', 0) || state.amigos.gente?.find(g => g.id === cuenta.uid)?.cuerpo) return '';
@@ -459,7 +459,7 @@ async function cargarLeyenda(g) {
   render();
 }
 const leyendaDe = g => { if (!g) return null; if (!LEY[g]) { cargarLeyenda(g); return null; } return LEY[g].l?.[0] || null; };
-const ICON_CORONA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 10H5z"/></svg>';
+const ICON_CORONA = ph('crown', 16);
 function seccionLeyenda(id) {
   const x = LEY[id]; if (!x) cargarLeyenda(id);
   const l = x?.l || [];
@@ -572,18 +572,18 @@ function vistaYo() {
   if (!cuenta?.nombre) return vistaAmigos();
   return subvista() || (a.editando ? vistaEditarPerfil() : a.ajustes ? vistaAjustes() : vistaPerfil(cuenta.uid, true));
 }
-const ICON_PROG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M8 2.5v3M16 2.5v3M4 10h16M8.5 14.5l2 2 4-4"/></svg>';
-const ICON_VERIF = '<svg class="ig-v" width="16" height="16" viewBox="0 0 24 24" aria-label="Entrenador"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.2 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.2L12 22.2l-2.6-1.9-3.2.2-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.2z"/><path d="M8 12.2l2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const ICON_PIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-const ICON_REJ = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>';
-const ICON_LISTA = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8.5h10M7 12h10M7 15.5h6"/></svg>';
-const ICON_COPA_T = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg>';
-const ICON_VARIAS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M4 7v12a2 2 0 0 0 2 2h12" fill="none" stroke="#fff" stroke-width="2"/></svg>';
-const ICON_VIDEO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
-const ICON_CAM_V = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 9.5h2l1-1.5h4l1 1.5h2v7H7z"/><circle cx="12" cy="12.6" r="2.1"/></svg>';
-const ICON_GALERIA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M21 15.5l-5-5L5 21"/></svg>';
-const ICON_CAM_B = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.3"/></svg>';
-const ICON_CAL = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="12" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="17.5" r="1" fill="currentColor"/></svg>';
+const ICON_PROG = ph('calendar-check', 24);
+const ICON_VERIF = ph('seal-check', 16, 'f');
+const ICON_PIN = ph('map-pin', 15);
+const ICON_REJ = ph('squares-four', 23);
+const ICON_LISTA = ph('list-bullets', 23);
+const ICON_COPA_T = ph('trophy', 23);
+const ICON_VARIAS = ph('copy', 18);
+const ICON_VIDEO = ph('video-camera', 18);
+const ICON_CAM_V = ph('camera', 54);
+const ICON_GALERIA = ph('images', 20);
+const ICON_CAM_B = ph('camera', 20);
+const ICON_CAL = ph('calendar-blank', 23);
 /* calendario del perfil: los días que ha entrenado cada persona (de los demás llegan solo las fechas) */
 const DIAS_U = {};
 async function cargarDiasU(uid) {
@@ -641,8 +641,8 @@ function logrosPerfil(uid, propio, n) {
       ${ganados.length > 6 ? `<button class="ghost lg-mas" data-accion="ver-emblemas" data-u="${u}">Ver las ${todos.length} medallas</button>` : ''}` : `<p class="note">${propio ? 'Entrena y las irás ganando. Aquí no hay suerte: solo entrenos.' : 'Aún no ha ganado ninguna.'}</p>`}</section>`;
 }
 /* ---------- guardados y fijadas ---------- */
-const ICON_GUARDA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>';
-const ICON_PIN_F = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M14.5 2.5l7 7-2.5 1-4 4 .5 4.5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 4.5.5 4-4z"/></svg>';
+const ICON_GUARDA = ph('bookmark-simple', 22, 'd');
+const ICON_PIN_F = ph('push-pin', 16, 'f');
 const ordenFijadas = l => [...l].sort((a, b) => (b.fijada ? Date.parse(b.fijada) : 0) - (a.fijada ? Date.parse(a.fijada) : 0));
 function guardarPost(id) {
   const l = ajustes().guardados || [], ya = l.includes(id);
@@ -769,7 +769,7 @@ function vistaAjustes() {
 }
 /* seguidores y seguidos de un perfil, en una hoja como en Instagram */
 /* ---------- cuenta privada ---------- */
-const ICON_CANDADO_G = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+const ICON_CANDADO_G = ph('lock', 40);
 async function cambiarPrivada() {
   const a = state.amigos, yo = a.gente?.find(g => g.id === cuenta.uid), on = !yo?.privada;
   if (yo) yo.privada = on; render();

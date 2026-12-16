@@ -2376,3 +2376,20 @@ details.otra > summary{height:54px;padding:0 4px;border-radius:0;background:none
 .nv:has(.nv-b){width:250px}
 .nv-l{align-items:flex-start}
 .nv{min-height:0}
+/* v173 · paso 3: una sola familia de iconos (Phosphor). Rellenos por dibujo; línea en reposo y relleno activo */
+svg.ph{fill:currentColor;stroke:none;flex:none}
+svg.ph-d .ph-f{display:none}
+:is(.on,[aria-pressed="true"],.latido) > svg.ph-d .ph-r,:is(.on,[aria-pressed="true"]) svg.ph-d .ph-r{display:none}
+:is(.on,[aria-pressed="true"],.latido) > svg.ph-d .ph-f,:is(.on,[aria-pressed="true"]) svg.ph-d .ph-f{display:inline}
+.latido svg.ph-d .ph-r{display:none}.latido svg.ph-d .ph-f{display:inline}
+.tab svg.ph{fill:currentColor!important;width:24px!important;height:24px!important;padding:0!important;background:none!important}
+.hv-f svg.ph,.pa svg.ph{fill:currentColor}
+.pa.on,.hv-f.on,.cm-f.on{color:var(--brasa)}
+.pa.guarda.on{color:var(--ink)}
+/* v173 · repaso del modo oscuro en las piezas nuevas */
+html[data-tema="oscuro"] .re-c,html[data-tema="oscuro"] .re-c.inv{color:var(--ink)}
+html[data-tema="oscuro"] .re-c > b,html[data-tema="oscuro"] .re-c .re-mk b{color:var(--ink)}
+html[data-tema="oscuro"] .re-c .re-barra i{background:var(--ink)}
+html[data-tema="oscuro"] .pf3 .pf3-p{background:#F2F1EC!important;color:#111!important}
+html[data-tema="oscuro"] .nv{background:var(--surface);color:var(--ink)}
+html[data-tema="oscuro"] .re-c .re-mk span{color:var(--ink)}

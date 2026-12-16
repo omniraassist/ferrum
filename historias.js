@@ -212,9 +212,9 @@ function accionHist(acc, b) {
   }
   return true;
 }
-const ICON_OJO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-const ICON_SON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-const ICON_MUDO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+const ICON_OJO = ph('eye', 22);
+const ICON_SON = ph('speaker-high', 22);
+const ICON_MUDO = ph('speaker-slash', 22);
 
 
 /* ---------- cámara propia para las historias, como en Instagram: toca para foto, mantén para vídeo ---------- */
@@ -227,7 +227,7 @@ function capturado(f) {
   ponerHist(f);
 }
 const CAM = {stream: null, cara: 'environment', rec: null, trozos: [], t0: 0, raf: 0, espera: 0};
-const ICON_GIRAR = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>';
+const ICON_GIRAR = ph('camera-rotate', 26);
 function pantallaCam(c) {
   const pub = c.tipo === 'publicar', p = pub ? null : c.datos, grabando = !!CAM.rec;
   return `<div class="hn hn-cam${grabando ? ' rec' : ''}"><div class="hn-v"><video id="hn-cam" class="${CAM.cara === 'user' ? 'espejo' : ''}" playsinline muted autoplay></video>
