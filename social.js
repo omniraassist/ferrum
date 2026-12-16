@@ -391,7 +391,7 @@ const ICON_LLAMA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" 
 function tarjetaCuerpo() {
   if (!cuenta?.nombre || !state.amigos.perfilOk || ls.get('fr_cuerpo', '') || ls.get('fr_cuerpo_no', 0) || state.amigos.gente?.find(g => g.id === cuenta.uid)?.cuerpo) return '';
   return `<section class="tc"><div class="tc-f">${figura({pecho: 2, gluteo: 2, cuadriceps: 1}, 'frente', '', 'h')}${figura({pecho: 2, gluteo: 2, cuadriceps: 1}, 'frente', '', 'm')}</div>
-    <div class="tc-t"><span class="label">Tus entrenos</span><b>¿Qué figura usamos para ti?</b><small>Sale en tus publicaciones sin foto y en tu progreso.</small>
+    <div class="tc-t"><span class="label">Tus entrenos</span><b>¿Qué figura usamos para ti?</b><small>Sale en tu progreso, con los músculos que más trabajas.</small>
       <div class="tc-b"><button class="mini" data-accion="cuerpo" data-s="h">Hombre</button><button class="mini" data-accion="cuerpo" data-s="m">Mujer</button><button class="tc-x" data-accion="cuerpo" data-s="" aria-label="Ahora no">${ICON_X}</button></div></div></section>`;
 }
 async function elegirCuerpo(sx) {
