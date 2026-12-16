@@ -157,15 +157,16 @@ function posSinEntrenar(otros) {
 }
 
 /* ---------- publicación ---------- */
-/* portada de un entreno sin foto: la figura de quien lo publica (hombre o mujer), de frente y de espaldas,
-   con los músculos trabajados en Brasa, y sus mejores series al lado */
-function portada(d, uid) {
-  const ejs = (d.ejercicios || []).filter(Boolean), sx = (x => x !== 'n' ? x : ['h', 'm'].includes(d.cuerpo) ? d.cuerpo : 'n')(sexoDe(uid)), m = d.musculos && typeof d.musculos === 'object' ? d.musculos : {};
-  const top = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g]) => GRUPO[g]?.n).filter(Boolean);
-  return `<div class="portada pt2"><div class="pt-f">${figura(m, 'frente', '', sx)}${figura(m, 'espalda', '', sx)}</div>
-    <div class="pt-l"><span class="label">${top.length ? esc(top.join(' · ')) : `${ejs.length} ${ejs.length === 1 ? 'ejercicio' : 'ejercicios'}`}</span>
-      ${ejs.slice(0, 4).map(e => { const s = mejorSet(e); return `<span class="pt-e"><b>${esc(e.nombre)}</b><small class="num">${+s[0] ? `${fmt(+s[0])} kg × ${fmt(+s[1])}` : `${fmt(+s[1])} reps`}</small>${e.record ? '<i class="tag">PR</i>' : ''}</span>`; }).join('')}
-      ${ejs.length > 4 ? `<small class="pt-mas">y ${ejs.length - 4} más</small>` : ''}</div></div>`;
+/* portada de un entreno sin foto: un póster negro con resplandor Brasa — el entreno en grande,
+   los kilos, los ejercicios con su mejor serie y, al pie, ejercicios, series y la diferencia con el anterior */
+function portada(d, p) {
+  const ejs = (d.ejercicios || []).filter(Boolean), mins = +d.mins || 0, dif = isFinite(d.dif) && d.dif !== null ? +d.dif : null;
+  const series = +d.series || ejs.reduce((a, e) => a + (Array.isArray(e.sets) ? e.sets.length : 0), 0);
+  const dia = typeof diaPost === 'function' && diaPost(p) ? etiquetaDia(diaPost(p)) : '';
+  return `<div class="poster"><span class="ps-k">${esc([dia, mins ? minutos(mins) : ''].filter(Boolean).join(' · '))}</span>
+    <b class="ps-t">${esc(p.titulo || 'Entreno')}</b>${+d.vol ? `<p class="ps-v"><b class="num">${fmt(Math.round(+d.vol))} kg</b> movidos</p>` : ''}
+    ${ejs.length ? `<ol class="ps-l">${ejs.slice(0, 5).map(e => { const x = mejorSet(e); return `<li><span>${esc(e.nombre)}${e.record ? '<i>Récord</i>' : ''}</span><b class="num">${+x[0] ? `${fmt(+x[0])} × ${fmt(+x[1])}` : `${fmt(+x[1])} reps`}</b></li>`; }).join('')}</ol>${ejs.length > 5 ? `<small class="ps-mas">y ${ejs.length - 5} más</small>` : ''}` : ''}
+    <span class="ps-pie"><span>${ejs.length} ${ejs.length === 1 ? 'ejercicio' : 'ejercicios'}${series ? ` · ${series} series` : ''}</span>${dif !== null ? `<span><b class="num">${dif > 0 ? '+' : dif < 0 ? '−' : ''}${fmt(Math.abs(dif))} %</b> vs. anterior</span>` : ''}</span></div>`;
 }
 function tarjetaPublicacion(p) {
   const d = p.datos || {}, nombre = p.perfiles?.nombre || 'Alguien', yo = cuenta.uid;
@@ -186,8 +187,8 @@ function tarjetaPublicacion(p) {
   const encima = m0 && medios.every(m => m.tipo !== 'video'), n = medios.length;
   const tira = m0 ? `<div class="tira" tabindex="0" role="group" aria-label="${n > 1 ? `${n} fotos, desliza para verlas` : 'Foto del entreno'}">${medios.map(m => `<div class="foto" id="m-${esc(m.id)}">${m.tipo === 'video' ? `<video class="vig" src="${urlMedio(m.ruta)}" muted loop playsinline preload="metadata"></video>${vigUI()}` : `<img src="${urlMedio(m.ruta)}" alt="Foto de ${esc(p.titulo)}" loading="lazy">`}${m.ejercicio ? `<small class="foto-ej">${esc(m.ejercicio)}${m.serie ? `, serie ${+m.serie}` : ''}</small>` : ''}</div>`).join('')}</div>${n > 1 ? `<span class="cuenta-f num">1/${n}</span>` : ''}` : '';
   return `<article class="post${abierta ? ' open' : ''}${encima ? ' sobre' : ''}" data-id="${id}">
-    <div class="post-c">${cab}<div class="post-m${m0 ? ' sangre' : ''}">${m0 ? tira : portada(d, p.usuario)}</div>${encima ? `<div class="post-enc"><b class="post-t">${esc(p.titulo)}</b>${cifrasP}</div>` : ''}</div>
-    <button class="post-top" data-accion="post" data-id="${id}" aria-expanded="${abierta}">${encima ? '' : `<span class="post-t">${esc(p.titulo)}</span>`}${d.texto ? `<span class="post-x">${esc(d.texto)}</span>` : ''}${encima ? '' : cifrasP}
+    <div class="post-c">${cab}<div class="post-m${m0 ? ' sangre' : ''}">${m0 ? tira : portada(d, p)}</div>${encima ? `<div class="post-enc"><b class="post-t">${esc(p.titulo)}</b>${cifrasP}</div>` : ''}</div>
+    <button class="post-top${m0 ? '' : ' sin-foto'}" data-accion="post" data-id="${id}" aria-expanded="${abierta}">${encima || !m0 ? '' : `<span class="post-t">${esc(p.titulo)}</span>`}${d.texto ? `<span class="post-x">${esc(d.texto)}</span>` : ''}${encima || !m0 ? '' : cifrasP}
       ${recs ? `<span class="post-rec">${ICON_COPA}<span>${r ? `Récord en ${esc(r.nombre)}, <b class="num">${fmt(+r.s[0])} kg × ${fmt(+r.s[1])}</b>${recs > 1 ? ` y ${recs - 1} más` : ''}` : `${recs} récords`}</span></span>` : ''}</button>
     <div class="post-acts"><span class="pa-g"><button class="pa${mia ? ' on' : ''}" data-accion="fuerza" data-id="${id}" ${propia ? 'disabled' : ''} aria-pressed="${mia}" aria-label="Dar fuerza">${ICON_LIKE}</button>${fz.length ? `<button class="pa-n num" data-accion="ver-fuerzas" data-id="${id}" aria-label="Ver quién ha dado fuerza">${fz.length}</button>` : ''}</span>
       <button class="pa" data-accion="ver-coms" data-id="${id}" aria-label="Comentarios">${ICON_COM}<span class="num">${cms.length || ''}</span></button>
