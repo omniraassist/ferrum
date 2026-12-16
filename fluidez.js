@@ -3,13 +3,16 @@ const suave = () => !quieto.matches;
 
 /* cabecera compacta: aparece al bajar con el título de la pantalla */
 let cabT = 0;
+/* el título y la banda se buscan una vez por pantalla; al hacer scroll solo se miden */
+let cabCache = null;
 function cabecera() {
-  const c = $('#cabeza'), t = $('#main .tit, #main .marca-ini, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1');
+  if (!cabCache || !cabCache.c?.isConnected || (cabCache.t && !cabCache.t.isConnected)) cabCache = {c: $('#cabeza'), t: $('#main .tit, #main .marca-ini, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1'), banda: $('#main .pf3-banda'), sonda: $('#sonda')?.offsetHeight || 0};
+  const {c, t} = cabCache;
   /* aparece justo cuando el título se esconde bajo ella, a la vez que se pegan las pestañas: sin tramos intermedios */
-  const tope = 44 + ($('#sonda')?.offsetHeight || 0), ver = t && t.textContent.trim() && !$('.bien') && t.getBoundingClientRect().bottom < tope;
+  const tope = 44 + cabCache.sonda, ver = t && t.textContent.trim() && t.getBoundingClientRect().bottom < tope;
   c.classList.toggle('on', !!ver);
   /* con la banda naranja del perfil a la vista, la barra de la hora del iPhone también en naranja */
-  const banda = $('#main .pf3-banda'), naranja = banda && banda.getBoundingClientRect().bottom > 20 && !state.capa, m = document.querySelector('meta[name="theme-color"]');
+  const banda = cabCache.banda?.isConnected ? cabCache.banda : null, naranja = banda && banda.getBoundingClientRect().bottom > 20 && !state.capa, m = document.querySelector('meta[name="theme-color"]');
   if (m) { const v = naranja ? '#111111' : document.documentElement.dataset.tema === 'oscuro' ? '#0F0F0E' : '#F2F1EC'; if (m.content !== v) m.content = v; }
   if (ver && c.textContent !== t.textContent.trim()) c.textContent = t.textContent.trim();
 }
@@ -32,6 +35,7 @@ function subirNumeros() {
 const fundir = img => { if (!img.src.startsWith('data:')) img.classList.add('lista'); };
 document.addEventListener('load', e => { if (e.target.tagName === 'IMG') fundir(e.target); }, true);
 function trasPintar(nueva) {
+  cabCache = null;
   document.querySelectorAll('#main img:not(.lista)').forEach(i => { if (i.complete && i.naturalWidth) fundir(i); });
   cabecera();
   if (nueva) subirNumeros();
@@ -257,4 +261,10 @@ setInterval(pantallaEncendida, 15000);
   addEventListener('touchend', luego, {passive: true});
   window.visualViewport?.addEventListener('resize', luego);
   window.visualViewport?.addEventListener('scroll', luego);
+})();
+
+/* mientras se hace scroll, los brillos decorativos se paran: todo el móvil para mover la página */
+(() => {
+  let t = 0; const h = document.documentElement;
+  addEventListener('scroll', () => { if (!h.classList.contains('desliza')) h.classList.add('desliza'); clearTimeout(t); t = setTimeout(() => h.classList.remove('desliza'), 160); }, {passive: true});
 })();

@@ -871,7 +871,8 @@ function datosPantalla() {
 /* los primeros elementos de una lista entran uno detrás de otro */
 function escalonar() {
   const els = [...document.querySelectorAll('#main :is(.post, .rows > *, .rapidos > *, .hexb, .kpis > *, .reto-f, .fila-l, .pg-f, .pg-dia, .rk, .rej > *, .tres > *, .sem-d > *)')].filter(e => e.getBoundingClientRect().top < innerHeight).slice(0, 14);
-  els.forEach((e, i) => e.animate([{opacity: 0, transform: 'translate3d(0,10px,0)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: 40 + i * 28, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards'}));
+  /* corto y rápido: 260 ms, 22 ms entre uno y otro, como mucho 8 (más se hace lento) */
+  els.slice(0, 8).forEach((e, i) => e.animate([{opacity: 0, transform: 'translate3d(0,8px,0)'}, {opacity: 1, transform: 'none'}], {duration: 260, delay: 20 + i * 22, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards'}));
 }
 function transicion(ahora) {
   const antes = pantalla;
@@ -879,7 +880,7 @@ function transicion(ahora) {
   if (!antes || antes.clave === ahora.clave || quieto.matches) return;
   /* cambiar de pestaña: fundido corto; entrar en algo: llega desde la derecha; volver: desde la izquierda */
   const tab = antes.vista !== ahora.vista, dir = Math.sign(ahora.prof - antes.prof), dx = tab ? 0 : dir * 48;
-  $('#main').animate(tab ? [{opacity: 0, transform: 'translate3d(0,6px,0)'}, {opacity: 1, transform: 'none'}] : [{opacity: 0, transform: `translate3d(${dx}px,0,0)`}, {opacity: 1, transform: 'none'}], {duration: tab ? 260 : 380, easing: 'cubic-bezier(.16,1,.3,1)'});
+  $('#main').animate(tab ? [{opacity: 0, transform: 'translate3d(0,4px,0)'}, {opacity: 1, transform: 'none'}] : [{opacity: 0, transform: `translate3d(${dx}px,0,0)`}, {opacity: 1, transform: 'none'}], {duration: tab ? 180 : 260, easing: 'cubic-bezier(.23,1,.32,1)'});
   escalonar();
 }
 function render(forzar) {
@@ -1889,7 +1890,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 173;
+const VERSION = 174;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {

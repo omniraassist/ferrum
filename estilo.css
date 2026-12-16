@@ -2393,3 +2393,23 @@ html[data-tema="oscuro"] .re-c .re-barra i{background:var(--ink)}
 html[data-tema="oscuro"] .pf3 .pf3-p{background:#F2F1EC!important;color:#111!important}
 html[data-tema="oscuro"] .nv{background:var(--surface);color:var(--ink)}
 html[data-tema="oscuro"] .re-c .re-mk span{color:var(--ink)}
+/* v174 · barrido de fluidez */
+/* el cristal solo donde hay algo detrás que desenfocar (barra, cabecera, encima de fotos): en fondo liso no se ve y gasta */
+.ghost,.finbtn,.suave,.seguir.ya,.mini,.gchip,.chip,.datepill,.step-row button,.go,.cab-ini .ib{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* brillos más espaciados y en pausa mientras se hace scroll */
+@keyframes reflejo{0%,70%{background-position:120% 0}100%{background-position:-60% 0}}
+.apuntar::before,.ghost::before,.finbtn::before,.suave::before,.cab-ini .ib::before{animation-duration:7s!important}
+html.desliza :is(.apuntar,.ghost,.finbtn,.suave,.cab-ini .ib)::before,html.desliza .esq,html.desliza .esq-post i,html.desliza .esq-filas i{animation-play-state:paused}
+/* el feed solo se dibuja cerca de la pantalla: con muchos entrenos, el scroll no se frena */
+.post{content-visibility:auto;contain-intrinsic-size:auto 620px}
+.rows > .rk,.rows > .prow,.msj-l > .msj-f{content-visibility:auto;contain-intrinsic-size:auto 64px}
+/* las fotos se descodifican fuera del hilo principal y aparecen fundidas en 200 ms */
+.post-m img,.rej img{transition:opacity 200ms var(--salir)}
+/* hojas: suben desde el borde de abajo con la curva del iPhone y se van más rápido de lo que llegan */
+#capa.nueva .hoja{animation:hoja-ios .36s var(--cajon)}
+@keyframes hoja-ios{from{transform:translate3d(0,100%,0)}}
+#capa.sale{animation:velo-sale .2s var(--salir) forwards}
+#capa.sale .hoja{animation:hoja-sale .22s var(--cajon) forwards}
+#capa.sale .capa-in,#capa.sale .st,#capa.sale .pub{animation:sale .16s var(--salir) forwards}
+#capa.nueva :is(.capa-in,.st,.pub,.ver,.gym-sel){animation:entra .26s var(--salir)}
+@media (prefers-reduced-motion: reduce){#capa.nueva .hoja,#capa.sale .hoja{animation:none!important}}
