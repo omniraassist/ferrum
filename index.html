@@ -1832,7 +1832,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 164;
+const VERSION = 165;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -2019,6 +2019,11 @@ async function cargarAvisos() {
   if (ls.get('fr_etiq', 0)) {
     const et = await pedir(`etiquetas?select=creado,publicaciones!inner(id,usuario,titulo,medios(ruta,tipo))&usuario=eq.${u}&order=creado.desc&limit=20`).catch(() => []);
     l.push(...et.map(x => ({t: Date.parse(x.creado), k: 'etiq', uid: x.publicaciones.usuario, post: x.publicaciones.id, img: foto(x.publicaciones), nombre: nombreDe(x.publicaciones.usuario), texto: `te ha etiquetado en ${x.publicaciones.titulo}.`})));
+  }
+  /* gente que se apunta a tus quedadas («Voy hoy») */
+  {
+    const qg = await pedir(`quedada_gente?select=usuario,creado,perfiles(nombre),quedadas!inner(id,usuario,fecha,hora)&quedadas.usuario=eq.${u}&usuario=neq.${u}&order=creado.desc&limit=30`).catch(() => []);
+    l.push(...qg.map(x => ({t: Date.parse(x.creado), k: 'qgente', uid: x.usuario, nombre: x.perfiles?.nombre, qf: x.quedadas.fecha, quedada: x.quedadas.id, texto: `se apunta a entrenar contigo ${diaQuedada(x.quedadas.fecha).toLowerCase()} a las ${x.quedadas.hora}.`})));
   }
   if (!HI.falta) {
     const hf = await pedir(`historia_vistas?select=fuerza_en,usuario,perfiles(nombre),historias!inner(usuario,ruta)&historias.usuario=eq.${u}&fuerza=eq.true&usuario=neq.${u}&order=fuerza_en.desc&limit=30`).catch(() => []);
@@ -2902,7 +2907,7 @@ function vistaAvisos() {
   const tramo = t => t >= d0 ? 'Hoy' : t >= d0 - 6 * 864e5 ? 'Esta semana' : t >= d0 - 30 * 864e5 ? 'Este mes' : 'Antes';
   const grupos = [];
   for (const x of a.avisos) {
-    const tr = tramo(x.t), clave = x.k === 'fuerza' ? `f${x.post}` : x.k === 'hfuerza' ? 'h' : x.k === 'com' && x.post ? `c${x.post}` : x.k === 'sigue' ? 's' : null;
+    const tr = tramo(x.t), clave = x.k === 'qgente' ? `q${x.quedada}` : x.k === 'fuerza' ? `f${x.post}` : x.k === 'hfuerza' ? 'h' : x.k === 'com' && x.post ? `c${x.post}` : x.k === 'sigue' ? 's' : null;
     const g = clave && grupos.find(y => y.tr === tr && y.clave === clave);
     if (g) { if (!g.us.some(y => y.uid === x.uid)) g.us.push(x); g.nuevo ||= x.t > visto; continue; }
     grupos.push({tr, clave, x, us: [x], nuevo: x.t > visto});
@@ -2910,8 +2915,8 @@ function vistaAvisos() {
   const nombres = us => { const n = us.map(y => `<b>${esc(y.nombre || nombreDe(y.uid))}</b>`); return us.length === 1 ? n[0] : us.length === 2 ? `${n[0]} y ${n[1]}` : `${n[0]}, ${n[1]} y ${us.length - 2} ${us.length - 2 === 1 ? 'más' : 'más'}`; };
   const fila = g => {
     const x = g.x, us = g.us, pl = us.length > 1;
-    const texto = x.k === 'fuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu entreno${x.titulo ? ` ${esc(x.titulo)}` : ''}.` : x.k === 'hfuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu historia.` : pl && x.k === 'com' ? `han comentado tu entreno: «${esc(String(x.texto || '').replace(/^ha comentado: /, ''))}»` : pl && x.k === 'sigue' ? 'han empezado a seguirte.' : esc(x.texto || '');
-    const acc = x.hist ? `data-accion="hist-ver" data-u="${esc(cuenta.uid)}"` : x.post ? `data-accion="ver-post" data-id="${esc(x.post)}"` : `data-accion="perfil" data-u="${esc(x.uid)}"`;
+    const texto = x.k === 'qgente' && pl ? esc(String(x.texto).replace('se apunta', 'se apuntan')) : x.k === 'fuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu entreno${x.titulo ? ` ${esc(x.titulo)}` : ''}.` : x.k === 'hfuerza' ? `${pl ? 'han' : 'ha'} dado fuerza a tu historia.` : pl && x.k === 'com' ? `han comentado tu entreno: «${esc(String(x.texto || '').replace(/^ha comentado: /, ''))}»` : pl && x.k === 'sigue' ? 'han empezado a seguirte.' : esc(x.texto || '');
+    const acc = x.qf ? `data-accion="quedar" data-f="${esc(x.qf)}"` : x.hist ? `data-accion="hist-ver" data-u="${esc(cuenta.uid)}"` : x.post ? `data-accion="ver-post" data-id="${esc(x.post)}"` : `data-accion="perfil" data-u="${esc(x.uid)}"`;
     const img = x.img && urlMedio(x.img), dcha = x.k === 'sigue' && pl ? '' : x.k === 'sigue' ? botonSeguir(x.uid).replace('>Seguir<', '>Seguir también<') : img ? `<button class="av-img" ${acc} aria-label="Ver"><img src="${img}" alt=""></button>` : '';
     return `<div class="av-f${g.nuevo ? ' nuevo' : ''}"><button class="av-q" ${x.k === 'sigue' && pl ? `data-accion="ver-seg" data-t="seguidores" data-u="${esc(cuenta.uid)}"` : x.k === 'sigue' ? `data-accion="perfil" data-u="${esc(x.uid)}"` : acc}><span class="av-pila${pl ? ' dos' : ''}">${us.slice(0, 2).map(y => avatar(y.nombre || nombreDe(y.uid), y.uid)).join('')}</span>
       <span class="av-t">${nombres(us)} ${texto} <small>${esc(hace(new Date(x.t).toISOString()).replace(/^hace /, ''))}</small></span></button>${dcha}</div>`;
@@ -3712,7 +3717,7 @@ document.addEventListener('click', ev => {
     case 'compartir-perfil': compartirEnlace('u', b.dataset.u, `${b.dataset.u === cuenta.uid ? cuenta.nombre : nombreDe(b.dataset.u)} en gymclub`); break;
     case 'ver-post': state.amigos.verAvisos = false; abrirPost(b.dataset.id); break;
     case 'volver-post': state.amigos.post = state.amigos.postVer = null; render(true); scrollTo(0, 0); break;
-    case 'quedar': state.capa = {tipo: 'quedar'}; pintarCapa(); break;
+    case 'quedar': state.capa = {tipo: 'quedar', ...(b.dataset.f ? {f: b.dataset.f} : {})}; pintarCapa(); break;
     case 'quedar-dia': state.capa.f = b.dataset.f; pintarCapa(); break;
     case 'ver-entrena': state.capa = {tipo: 'entrena', u: b.dataset.u}; pintarCapa(); break;
     case 'ver-quedada': state.capa = {tipo: 'quedada', id: b.dataset.id}; pintarCapa(); break;

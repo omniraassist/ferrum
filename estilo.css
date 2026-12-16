@@ -2277,3 +2277,12 @@ html[data-tema="oscuro"] .re-tag{background:#3B1F18;color:#FF8A70}
 .rk-ej .rk{min-height:48px}
 .rk-sep{margin:0;text-align:center;color:var(--muted);font-size:13px}
 .rk-todo{display:block;width:100%;padding:10px 0 12px;font-size:13px;font-weight:600;color:var(--brasa,#FF4D2E)}
+/* v165: quién se apunta a una quedada */
+.q-van{display:grid;gap:2px;margin:2px 0}
+.q-van .label{margin-bottom:4px}
+.q-va{display:flex;align-items:center;gap:12px;padding:7px 0;text-align:left}
+.q-va .ava{width:40px;height:40px;font-size:15px}
+.q-va b{font-size:15px;font-weight:500}
+.ahora button{position:relative}
+.q-n{position:absolute;top:-2px;right:2px;z-index:2;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brasa,#FF4D2E);color:#fff;font-style:normal;font-size:11.5px;font-weight:600;line-height:22px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.ahora .q-av .q-n{top:-4px;right:-6px}

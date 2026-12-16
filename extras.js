@@ -123,7 +123,7 @@ function vistaPublica() {
 async function cargarExtras() {
   const a = state.amigos;
   try {
-    const [q, g] = await Promise.all([pedir(`quedadas?select=*&fecha=gte.${hoy}&fecha=lte.${sumarDias(hoy, 7)}&order=fecha,hora`), pedir('quedada_gente?select=quedada,usuario&limit=1000')]);
+    const [q, g] = await Promise.all([pedir(`quedadas?select=*&fecha=gte.${hoy}&fecha=lte.${sumarDias(hoy, 7)}&order=fecha,hora`), pedir('quedada_gente?select=quedada,usuario,creado&order=creado&limit=1000')]);
     a.quedadas = q.filter(x => !oculto(x.usuario)); a.quedGente = g; a.quedOk = true;
   } catch { a.quedOk = false; a.quedadas = []; a.quedGente = []; }
   try { await pedir('etiquetas?select=id&limit=1'); a.etiqOk = true; } catch { a.etiqOk = false; }
@@ -132,6 +132,8 @@ async function cargarExtras() {
   ls.set('fr_etiq', a.etiqOk ? 1 : 0);
 }
 const colsPost = () => (ls.get('fr_resp', 1) ? COLS_POST.replace('comentarios(id,usuario,texto,creado,', 'comentarios(id,usuario,texto,creado,respuesta_a,para,') : COLS_POST).replace('comentarios(id,', ls.get('fr_fcom', 1) ? 'comentarios(fuerzas_com(usuario),id,' : 'comentarios(id,') + (ls.get('fr_etiq', 0) ? ',etiquetas(usuario)&comentarios.order=creado.asc&medios.order=creado.asc' : '&comentarios.order=creado.asc&medios.order=creado.asc');
+/* quién se apunta, con foto y nombre; cada uno lleva a su perfil */
+const listaApuntados = (g, titulo) => g.length ? `<div class="q-van"><span class="label">${titulo} · ${g.length}</span>${g.map(u => `<button class="q-va" data-accion="quedada-perfil" data-u="${esc(u)}">${avatar(u === cuenta.uid ? cuenta.nombre : nombreDe(u), u)}<b>${esc(u === cuenta.uid ? 'Tú' : nombreDe(u))}</b></button>`).join('')}</div>` : '';
 const apuntados = id => (state.amigos.quedGente || []).filter(x => x.quedada === id).map(x => x.usuario);
 /* un «voy hoy a las 17:30» deja de salir dos horas después de esa hora */
 function quedadaVigente(q) {
@@ -145,8 +147,8 @@ function tiraHoy() {
   const vistos = new Set(), van = qs.filter(q => q.usuario !== cuenta.uid && !(q.fecha === hoy && yaEsta.has(q.usuario))).sort((x, y) => x.fecha.localeCompare(y.fecha) || x.hora.localeCompare(y.hora)).filter(q => !vistos.has(q.usuario) && vistos.add(q.usuario)), l = [...a.ahora].sort((x, y) => sigo.has(y.usuario) - sigo.has(x.usuario)).slice(0, 8);
   const hc = circulosHist();
   if (!a.quedOk && !l.length && !hc.mio) return '';
-  return `<div class="ahora"><span class="label">Hoy</span><div>${hc.mio}${hc.otros}${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${diaQuedada(mia.fecha, true)}${mia.hora}` : 'Voy hoy'}</small></button>` : ''}
-    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido${q.fecha > hoy ? ' luego' : ''}" data-accion="ver-quedada" data-id="${esc(q.id)}"><span class="q-av">${avatar(n, q.usuario)}<em class="num">${esc(diaQuedada(q.fecha, true) + q.hora)}</em></span><small>${esc(n.split(' ')[0])}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="ver-entrena" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
+  return `<div class="ahora"><span class="label">Hoy</span><div>${hc.mio}${hc.otros}${a.quedOk ? `<button data-accion="quedar" class="${mia ? 'ido' : ''}">${mia ? avatar(cuenta.nombre, cuenta.uid) : `<span class="ava mas">${ICON_MAS}</span>`}<small>${mia ? `Tú, ${diaQuedada(mia.fecha, true)}${mia.hora}` : 'Voy hoy'}</small>${mia && apuntados(mia.id).length ? `<i class="q-n num">+${apuntados(mia.id).length}</i>` : ''}</button>` : ''}
+    ${van.filter(q => !hc.usados.has(q.usuario)).map(q => { const n = nombreDe(q.usuario); return `<button class="ido${q.fecha > hoy ? ' luego' : ''}" data-accion="ver-quedada" data-id="${esc(q.id)}"><span class="q-av">${avatar(n, q.usuario)}<em class="num">${esc(diaQuedada(q.fecha, true) + q.hora)}</em>${apuntados(q.id).length ? `<i class="q-n num">+${apuntados(q.id).length}</i>` : ''}</span><small>${esc(n.split(' ')[0])}</small></button>`; }).join('')}${l.filter(x => !hc.usados.has(x.usuario)).map(x => { const n = nombreDe(x.usuario); return `<button class="esta" data-accion="ver-entrena" data-u="${esc(x.usuario)}">${avatar(n, x.usuario)}<small>${esc(n)}</small></button>`; }).join('')}</div></div>`;
 }
 /* «Hoy», «Mañana», «Jue 18»… para los avisos de entrenar */
 const DSEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -167,7 +169,7 @@ function capaQuedar(c = {}) {
   const hora = mia ? mia.hora : f === hoy ? (d.getDate() === new Date().getDate() ? `${String(d.getHours()).padStart(2, '0')}:00` : '23:30') : (mias[0]?.hora || '18:00');
   return `<form class="hoja campos" data-form="quedar"><div class="capa-txt"><b>${mia ? `${diaQuedada(f)} entrenas` : '¿Cuándo entrenas?'}</b><span>Lo verá solo la gente a la que sigues.</span></div>
     <div class="q-dias" role="group" aria-label="Día">${dias.map(x => `<button type="button" data-accion="quedar-dia" data-f="${x}" aria-pressed="${x === f}"${mias.some(q => q.fecha === x) ? ' class="hay"' : ''}>${esc(diaQuedada(x))}</button>`).join('')}</div>
-    ${gente.length ? `<p class="note" style="margin:0">Se ${gente.length === 1 ? 'apunta' : 'apuntan'}: <b>${gente.map(u => esc(nombreDe(u))).join(', ')}</b></p>` : ''}
+    ${mia ? (gente.length ? listaApuntados(gente, gente.length === 1 ? 'Se apunta' : 'Se apuntan') : '<p class="note" style="margin:0">Aún no se ha apuntado nadie. Te avisaremos cuando alguien lo haga.</p>') : ''}
     <label class="q-c"><span>Hora</span><input class="campo" type="time" name="hora" required value="${esc(hora)}" aria-label="Hora"></label>
     <label class="q-c"><span>Te toca</span><input class="campo" name="nota" maxlength="80" autocomplete="off" placeholder="Pecho y tríceps, pierna…" value="${esc(mia ? mia.nota || '' : tocaEl(f))}" aria-label="Qué te toca"></label>
     <button class="apuntar" type="submit">${mia ? 'Guardar' : 'Avisar'}</button>${mia ? '<button type="button" class="ghost" data-accion="quedada-borrar">Al final no voy</button>' : ''}<button type="button" class="op fin" style="text-align:center" data-accion="cerrar-capa">Cancelar</button></form>`;
@@ -175,7 +177,7 @@ function capaQuedar(c = {}) {
 function capaQuedada(c) {
   const q = (state.amigos.quedadas || []).find(x => x.id === c.id); if (!q) return '';
   const n = nombreDe(q.usuario), g = apuntados(q.id), ya = g.includes(cuenta.uid);
-  return `<div class="hoja campos"><div class="capa-txt"><b>${esc(n)}, ${esc(diaQuedada(q.fecha).toLowerCase())} a las ${esc(q.hora)}</b><span>${[q.nota ? `Le toca ${q.nota}` : '', nombreGym(q.gym)].filter(Boolean).map(esc).join(' · ') || 'Va a entrenar'}</span></div>${g.length ? `<p class="note" style="margin:0">También ${g.length === 1 ? 'va' : 'van'}: <b>${g.map(u => esc(u === cuenta.uid ? 'tú' : nombreDe(u))).join(', ')}</b></p>` : ''}
+  return `<div class="hoja campos"><div class="capa-txt"><b>${esc(n)}, ${esc(diaQuedada(q.fecha).toLowerCase())} a las ${esc(q.hora)}</b><span>${[q.nota ? `Le toca ${q.nota}` : '', nombreGym(q.gym)].filter(Boolean).map(esc).join(' · ') || 'Va a entrenar'}</span></div>${listaApuntados(g, g.length === 1 ? 'También va' : 'También van')}
     <button class="${ya ? 'ghost' : 'apuntar'}" data-accion="quedada-ir" data-id="${esc(q.id)}">${ya ? 'Ya no voy' : 'Me apunto'}</button><button class="ghost" data-accion="quedada-perfil" data-u="${esc(q.usuario)}">Ver perfil</button><button class="op fin" style="text-align:center" data-accion="cerrar-capa">Cerrar</button></div>`;
 }
 async function guardarQuedada(f) {
