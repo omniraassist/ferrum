@@ -96,6 +96,21 @@ function feedConTandas(feed) {
   });
   return h;
 }
+/* novedades antes del feed (aviso del gimnasio, invitaciones, tu mes, tu año, la figura) en una tira de tarjetas
+   pequeñas que se desliza: ocupan una línea en vez de media pantalla y el primer entreno se ve sin hacer scroll */
+function novedadesInicio() {
+  const a = state.amigos, l = [], x = `<button class="nv-x" data-accion="%A%" %D% aria-label="Cerrar">${ICON_X}</button>`;
+  const gid = idGym(miGym()), vistos = ls.get('fr_avisos_gym', []);
+  for (const v of avisosDeGym(gid).filter(v => !vistos.includes(v.id)).slice(0, 3))
+    l.push(`<div class="nv"><small>${esc(nombreGym(v.gym))} · ${esc(hace(v.creado))}</small><b class="nv-larga">${esc(v.texto)}</b>${x.replace('%A%', 'cerrar-aviso-gym').replace('%D%', `data-id="${esc(v.id)}"`)}</div>`);
+  for (const v of (a.invClub || []).filter(v => v.para === cuenta.uid && a.clubes?.some(c => c.id === v.club)))
+    l.push(`<div class="nv"><small>Te invita ${esc(nombreDe(v.de))}</small><b>${esc(a.clubes.find(c => c.id === v.club).nombre)}</b><span class="nv-b"><button class="mini oscuro" data-accion="inv-si" data-id="${esc(v.id)}">Unirme</button><button class="mini" data-accion="inv-no" data-id="${esc(v.id)}">Ahora no</button></span></div>`);
+  if (tarjetaMes()) { const fin = sumarDias(hoy.slice(0, 8) + '01', -1), clave = fin.slice(0, 7), mes = MESES[+fin.slice(5, 7) - 1];
+    l.push(`<button class="nv" data-accion="mes-story" data-m="${clave}"><small>Tu ${mes}</small><b>Crea la story de tu mes</b>${x.replace('%A%', 'mes-no').replace('%D%', `data-m="${clave}"`).replace('<button', '<span role="button"').replace('</button>', '</span>')}</button>`); }
+  if (avisoAnio()) l.push(`<button class="nv" data-accion="ver-anio"><small>Tu ${anioResumen()}</small><b>Tu año en el gimnasio, resumido</b></button>`);
+  if (tarjetaCuerpo()) l.push(`<div class="nv"><small>Tus entrenos</small><b>¿Qué figura usamos en tu progreso?</b><span class="nv-b"><button class="mini" data-accion="cuerpo" data-s="h">Hombre</button><button class="mini" data-accion="cuerpo" data-s="m">Mujer</button></span>${x.replace('%A%', 'cuerpo').replace('%D%', 'data-s=""')}</div>`);
+  return l.length ? `<div class="nv-l">${l.join('')}</div>` : '';
+}
 function vistaFeed() {
   const a = state.amigos, n = avisosNuevos() + (state.amigos.solic?.length || 0);
   /* cabecera de marca, estilo Strava: dos botones a cada lado y «gymclub» en el centro con la letra del logo */
@@ -103,7 +118,7 @@ function vistaFeed() {
   h += `${pestanas('feed-tab', [['', 'Para ti'], ['sigo', 'Siguiendo'], ['gym', 'Mi gimnasio']], a.filtro)}`;
   if (a.error) h += `<div class="aviso">${esc(a.error)}</div>`;
   /* las historias, lo primero, como en cualquier red social; los avisos, después y en pequeño */
-  h += tiraHoy() + avisosInicio() + tarjetaInvitaciones() + avisoCuenta() + tarjetaCuerpo() + tarjetaMes() + avisoAnio();
+  h += tiraHoy() + avisoCuenta() + novedadesInicio();
   if (a.filtro === 'gym' && gymPor(miGym())) h += retoGym(gymPor(miGym()).id);
   if (!a.filtro && a.gente && sigoA().length < 3) h += tiraSugeridos('Sigue a tu gente');
   if (a.filtro === 'gym' && !miGym()) return h + `<div class="empty"><b>¿Dónde entrenas?</b>Elige tu gimnasio y verás aquí lo que levanta tu gente.<button class="apuntar" data-accion="elegir-gym" data-para="mio">Elegir gimnasio</button></div>`;
@@ -405,8 +420,7 @@ function hub(titulo) {
   const p = progresoNivel(), obj = objetivoSemana(), d = datosSemana(lunesDe(hoy)).dias, r = state.fecha === hoy && !sesionesDe(hoy).some(s => s.fin && conSets(s)) ? rutinaDeHoy() : null;
   return `<header class="cab"><h1 class="tit">Entrenar</h1><label class="datepill" for="in-fecha">${state.fecha === hoy ? 'Hoy' : fechaCorta(state.fecha)}<input id="in-fecha" type="date" value="${state.fecha}" max="${hoy}" aria-label="Fecha del entreno"></label></header>
     <section class="sem"><div class="sem-d">${DIAS.map((l, i) => { const f = sumarDias(lunesDe(hoy), i), on = sesionesDe(f).some(conSets); return `<span class="${on ? 'on' : ''}${f === hoy ? ' hoy' : ''}">${on ? ICON_OK : l}</span>`; }).join('')}</div>
-      <p>${esc(mensajeHoy())}</p><div class="sem-n"><span class="num">${d} de ${obj} días esta semana</span>${(n => n ? `<span class="racha-p num">${ICON_LLAMA}${n} ${n === 1 ? 'semana' : 'semanas'} de racha</span>` : `<span class="num">Nivel ${p.n}, ${p.rango}</span>`)(rachaSemanas())}</div></section>
-    ${typeof retosEntreno === 'function' && state.fecha === hoy ? retosEntreno() : ''}
+      <div class="sem-n"><span class="num">${d} de ${obj} días esta semana</span>${(n => n ? `<span class="racha-p num">${ICON_LLAMA}${n} ${n === 1 ? 'semana' : 'semanas'} de racha</span>` : `<span class="num">Nivel ${p.n}, ${p.rango}</span>`)(rachaSemanas())}</div></section>
     ${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
 }
 /* ---------- entrenasteis juntos: gente que os seguís y estaba a la vez en tu gimnasio ---------- */

@@ -3,7 +3,7 @@ const M=require('./simulador.js');
 (async()=>{let {b,p,errs}=await M();
 await p.waitForTimeout(600);await p.evaluate(()=>cargarRetos());await p.waitForTimeout(400);
 await p.click('[data-vista="entreno"]');await p.waitForTimeout(700);
-console.log('tarjetas de reto',await p.$$eval('.re-c',l=>l.length)>=1, await p.$$eval('.re-c',l=>l.some(x=>x.textContent.includes('Reto activo'))), await p.$$eval('.re-c.inv',l=>l.length)>=1);
+console.log('tarjetas de reto',await p.$$eval('.re-c',l=>l.length)>=1, await p.$$eval('.re-c:not(.inv)',l=>l.some(x=>x.textContent.includes('Tú vs'))), await p.$$eval('.re-c.inv',l=>l.length)>=1);
 await p.screenshot({path:'/private/tmp/claude-501/s/432275267337/scratchpad/aud/re.png'});
 await p.click('.toca');await p.waitForTimeout(800);
 await p.fill('#in-busca','Sentadilla');await p.press('#in-busca','Enter');await p.waitForTimeout(600);
