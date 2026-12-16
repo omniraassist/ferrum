@@ -268,3 +268,37 @@ setInterval(pantallaEncendida, 15000);
   let t = 0; const h = document.documentElement;
   addEventListener('scroll', () => { if (!h.classList.contains('desliza')) h.classList.add('desliza'); clearTimeout(t); t = setTimeout(() => h.classList.remove('desliza'), 160); }, {passive: true});
 })();
+
+/* respuesta al tocar, igual en todo: al apoyar el dedo se hunde al instante (3 %), al soltar vuelve con un muelle corto.
+   Se queda hundido un mínimo de 90 ms para que se vea aunque el toque sea rapidísimo; si el dedo se mueve, es scroll y se cancela.
+   Va con la API de animaciones (propiedad «scale»), así no choca con las transiciones ni las transformaciones de cada botón. */
+(() => {
+  const QUE = 'button, [data-accion], [data-vista], label.cp-b, summary, .hit, .fila-l, .rk, .prow, .msj-f';
+  const FILA = '.fila-l, .rk, .prow, .msj-f, .hit, .frow, .persona, .op, .av-f, .q-va, .ej-f';
+  const NO = '.tab, input, textarea, select, .post-m, video, .rc-tira, .ex-h, [disabled], .hn-disp';
+  let el = null, t0 = 0, x0 = 0, y0 = 0, anim = null;
+  const tamano = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
+  const soltar = (cancela) => {
+    if (!el) return;
+    const e = el, a = anim; el = null;
+    const espera = cancela ? 0 : Math.max(0, 90 - (performance.now() - t0));
+    setTimeout(() => {
+      a?.cancel();
+      if (!quieto.matches && e.isConnected) e.animate([{scale: '.97'}, {scale: '1.01', offset: .6}, {scale: '1'}], {duration: 240, easing: 'cubic-bezier(.23,1,.32,1)'});
+      e.classList.remove('pulsado');
+    }, espera);
+  };
+  addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    const e = ev.target.closest?.(QUE); if (!e || e.closest(NO) || e.matches(NO)) return;
+    el = e; t0 = performance.now(); x0 = ev.clientX; y0 = ev.clientY;
+    if (e.matches(FILA)) e.classList.add('pulsado');
+    /* las piezas grandes (tarjetas enteras) se hunden menos */
+    const k = tamano(e) > 60000 ? '.985' : '.97';
+    if (!quieto.matches) anim = e.animate([{scale: '1'}, {scale: k}], {duration: 90, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards'});
+  }, {passive: true, capture: true});
+  addEventListener('pointermove', ev => { if (el && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) soltar(true); }, {passive: true, capture: true});
+  addEventListener('pointerup', () => soltar(false), {passive: true, capture: true});
+  addEventListener('pointercancel', () => soltar(true), {passive: true, capture: true});
+  addEventListener('scroll', () => soltar(true), {passive: true, capture: true});
+})();
