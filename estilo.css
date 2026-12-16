@@ -2286,3 +2286,8 @@ html[data-tema="oscuro"] .re-tag{background:#3B1F18;color:#FF8A70}
 .ahora button{position:relative}
 .q-n{position:absolute;top:-2px;right:2px;z-index:2;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--brasa,#FF4D2E);color:#fff;font-style:normal;font-size:11.5px;font-weight:600;line-height:22px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .ahora .q-av .q-n{top:-4px;right:-6px}
+/* v166 · fluidez general: toques al instante, sin destellos ni rebotes raros */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,label,summary,[data-accion],[data-vista],input,select,textarea{touch-action:manipulation}
+body{overscroll-behavior-y:none}
+#main{backface-visibility:hidden}

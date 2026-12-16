@@ -185,32 +185,54 @@ setInterval(pantallaEncendida, 15000);
 })();
 
 /* volver atrás deslizando desde el borde izquierdo, como en una app nativa.
+   En los primeros píxeles decide la dirección: si es hacia la derecha, la página no se mueve en vertical
+   y solo se desliza de lado, siguiendo al dedo en cada fotograma; si es vertical, se anula y hay scroll normal.
+   Al soltar cuenta la velocidad: un golpe rápido vuelve aunque se haya recorrido poco.
    Solo con la app instalada: en Safari ese gesto ya es el «atrás» del navegador. */
 (() => {
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (!instalada) return;
-  let x0 = 0, y0 = 0, dx = 0, activo = false, boton = null;
+  let x0 = 0, y0 = 0, dx = 0, estado = '', boton = null, sy = 0, raf = 0, hist = [];
   const main = () => document.getElementById('main');
   const atras = () => (state.capa ? null : document.querySelector('#main .bv-b[data-accion], #main [aria-label="Volver"][data-accion]'));
+  const pinta = () => { raf = 0; const m = main(); m.style.transform = `translate3d(${dx}px,0,0)`; m.style.boxShadow = `-12px 0 32px rgba(0,0,0,${(.12 * (1 - dx / innerWidth)).toFixed(3)})`; };
   addEventListener('touchstart', e => {
     const t = e.touches[0];
-    if (e.touches.length !== 1 || t.clientX > 24 || e.target.closest?.('.tabbar') || !(boton = atras())) return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0; activo = true;
+    estado = '';
+    if (e.touches.length !== 1 || t.clientX > 28 || e.target.closest?.('.tabbar') || !(boton = atras())) return;
+    x0 = t.clientX; y0 = t.clientY; dx = 0; sy = scrollY; estado = 'duda'; hist = [[performance.now(), 0]];
   }, {passive: true});
   addEventListener('touchmove', e => {
-    if (!activo) return;
-    const t = e.touches[0]; dx = Math.max(0, t.clientX - x0);
-    if (Math.abs(t.clientY - y0) > 40 && dx < 30) { activo = false; main().style.transform = ''; return; }
-    const m = main(); m.style.transition = 'none'; m.style.transform = `translate3d(${dx * .9}px,0,0)`; m.style.boxShadow = '-10px 0 30px rgba(0,0,0,.08)';
-  }, {passive: true});
-  addEventListener('touchend', () => {
-    if (!activo) return; activo = false;
-    const m = main(), vale = dx > innerWidth * .28;
-    m.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
-    m.style.transform = vale ? `translate3d(${innerWidth}px,0,0)` : '';
+    if (!estado) return;
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+    if (estado === 'duda') {
+      if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
+      if (mx > 0 && mx > Math.abs(my) * 1.2) { estado = 'lado'; document.documentElement.style.overflow = 'hidden'; const m = main(); m.style.transition = 'none'; m.style.willChange = 'transform'; }
+      else { estado = ''; return; }
+    }
+    e.preventDefault();
+    if (scrollY !== sy) scrollTo(0, sy);
+    dx = Math.max(0, mx); hist.push([performance.now(), dx]); if (hist.length > 6) hist.shift();
+    if (!raf) raf = requestAnimationFrame(pinta);
+  }, {passive: false});
+  const fin = () => {
+    if (estado !== 'lado') { estado = ''; return; }
+    estado = ''; cancelAnimationFrame(raf); raf = 0;
+    const m = main(), [t1, x1] = hist[0], [t2, x2] = hist.at(-1), vel = (x2 - x1) / Math.max(1, t2 - t1); /* px por ms */
+    const vale = dx > innerWidth * .35 || (vel > .45 && dx > 30);
+    const resto = vale ? innerWidth - dx : dx, ms = Math.round(Math.min(320, Math.max(160, resto / Math.max(.8, Math.abs(vel)))));
+    m.style.transition = `transform ${ms}ms cubic-bezier(.2,.9,.3,1), box-shadow ${ms}ms`;
+    m.style.transform = vale ? `translate3d(${innerWidth}px,0,0)` : 'translate3d(0,0,0)';
+    m.style.boxShadow = vale ? '-12px 0 32px rgba(0,0,0,0)' : '';
     setTimeout(() => {
-      if (vale) { m.style.transition = 'none'; m.style.transform = ''; boton?.click(); }
-      m.style.boxShadow = ''; m.style.transition = '';
-    }, 220);
-  }, {passive: true});
+      m.style.transition = 'none'; m.style.transform = ''; m.style.boxShadow = ''; m.style.willChange = ''; document.documentElement.style.overflow = '';
+      if (vale) {
+        boton?.click();
+        /* la pantalla de antes entra desde un poco a la izquierda, como en iOS */
+        if (!quieto.matches) main().animate([{transform: 'translate3d(-22%,0,0)', opacity: .7}, {transform: 'none', opacity: 1}], {duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)'});
+      }
+    }, ms);
+  };
+  addEventListener('touchend', fin, {passive: true});
+  addEventListener('touchcancel', fin, {passive: true});
 })();
