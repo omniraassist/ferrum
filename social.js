@@ -490,8 +490,10 @@ const RANGOS_T = [['1m', '1M', 30], ['3m', '3M', 91], ['6m', '6M', 182], ['1a', 
 function vistaRecords() {
   if (state.detalle) return vistaDetalle(state.detalle);
   if (state.recTab === 'historial' && state.histSel) return vistaSesion(state.histSel);
+  /* Historial ya no es pestaña: se abre desde Ajustes (con la copia de seguridad) o desde el calendario */
+  if (state.recTab === 'historial') return barraVolver('hist-volver', 'Historial') + vistaHistorial();
   const t = state.recTab === 'nutricion' ? 'resumen' : state.recTab; /* nutrición, oculta por ahora */
-  const h = `<header class="cab"><h1 class="tit">Progreso</h1></header>${pestanas('rec-tab', [['resumen', 'Resumen'], ['marcas', 'Récords'], ['objetivos', 'Objetivos'], ['historial', 'Historial']], t)}`;
+  const h = `<header class="cab"><h1 class="tit">Progreso</h1></header>${pestanas('rec-tab', [['resumen', 'Resumen'], ['marcas', 'Récords'], ['objetivos', 'Objetivos']], t)}`;
   return h + (t === 'marcas' ? vistaMarcas() : t === 'objetivos' ? vistaObjetivos() : t === 'nutricion' ? vistaNutri() : t === 'historial' ? vistaHistorial() : vistaResumen());
 }
 function vistaResumen() {

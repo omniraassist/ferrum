@@ -78,12 +78,13 @@ document.addEventListener('touchend', () => {
     .finally(() => { t.classList.remove('gira'); t.style.opacity = 0; t.style.transform = ''; render(); });
 });
 
-/* doble toque en la foto: dar fuerza, como en cualquier red */
-let toque = null;
+/* en la foto o el póster: un toque abre el entreno y dos dan fuerza, como en cualquier red */
+let toque = null, unToque = 0;
 document.addEventListener('pointerdown', e => { const m = e.target.closest('.post-m'); toque = m ? {m, x: e.clientX, y: e.clientY, t: performance.now(), ult: toque?.m === m ? toque.ult : 0} : null; });
 document.addEventListener('pointerup', e => {
   if (!toque || Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 12 || e.target.closest('video, button')) return;
   const ahora = performance.now();
+  clearTimeout(unToque);
   if (ahora - toque.ult < 320) {
     toque.ult = 0;
     const post = toque.m.closest('.post'), id = post?.dataset.id, b = post?.querySelector('[data-accion=fuerza]');
@@ -91,7 +92,12 @@ document.addEventListener('pointerup', e => {
     if (b.getAttribute('aria-pressed') !== 'true') darFuerza(id);
     const c = document.createElement('i'); c.className = 'latido'; c.innerHTML = ICON_LIKE; c.style.left = `${e.clientX - toque.m.getBoundingClientRect().left}px`; c.style.top = `${e.clientY - toque.m.getBoundingClientRect().top}px`;
     toque.m.append(c); setTimeout(() => c.remove(), 900);
-  } else toque.ult = ahora;
+  } else {
+    toque.ult = ahora;
+    /* un solo toque (si no llega el segundo): abre el entreno */
+    const post = toque.m.closest('.post');
+    unToque = setTimeout(() => post?.querySelector('[data-accion="post"].pa, .pa.fin[data-accion="post"]')?.click(), 330);
+  }
 });
 
 /* las hojas de abajo se cierran arrastrándolas */
@@ -235,4 +241,20 @@ setInterval(pantallaEncendida, 15000);
   };
   addEventListener('touchend', fin, {passive: true});
   addEventListener('touchcancel', fin, {passive: true});
+})();
+
+/* la barra de abajo siempre pegada abajo: en el iPhone, tras un scroll rápido, a veces se queda a media pantalla.
+   Al acabar de moverse la página se comprueba y, si se ha ido de su sitio, se recoloca */
+(() => {
+  let t = 0;
+  const mira = () => {
+    const b = document.querySelector('.tabbar'); if (!b || getComputedStyle(b).display === 'none') return;
+    const r = b.getBoundingClientRect(), abajo = (window.visualViewport?.height || innerHeight) + (window.visualViewport?.offsetTop || 0);
+    if (abajo - r.bottom > 60) { b.style.display = 'none'; void b.offsetHeight; b.style.display = ''; }
+  };
+  const luego = () => { clearTimeout(t); t = setTimeout(mira, 180); };
+  addEventListener('scroll', luego, {passive: true});
+  addEventListener('touchend', luego, {passive: true});
+  window.visualViewport?.addEventListener('resize', luego);
+  window.visualViewport?.addEventListener('scroll', luego);
 })();
