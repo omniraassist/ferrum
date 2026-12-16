@@ -2244,3 +2244,36 @@ video.vig::-webkit-media-controls-start-playback-button{display:none!important}
 .rc-scroll .rc-ven,.rc-scroll .rc-asa{touch-action:none}
 .rc-pista{margin:-6px 0 0;text-align:center;font-size:12.5px;color:rgba(255,255,255,.5)}
 .rc-scroll{align-self:stretch;box-sizing:border-box;width:calc(100% + 36px);min-width:0;max-width:none;flex:none}
+/* v164: retos en la pantalla de Entreno */
+.re-l{display:grid;gap:10px;margin:0 0 14px}
+.re-c{display:grid;gap:6px;width:100%;padding:16px 18px;border-radius:var(--r-l,20px);background:var(--ink);color:#fff;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 26px -14px rgba(17,17,17,.6)}
+.re-c.inv{background:linear-gradient(180deg,#FF6A4D,#FF4D2E);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 26px -12px rgba(255,77,46,.6)}
+.re-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;opacity:.9}
+.re-h svg{width:15px;height:15px;flex:none}
+.re-h em{margin-left:auto;font-style:normal;font-weight:500;opacity:.75}
+.re-c > b{font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.re-c small{font-size:13px;opacity:.75}
+.re-mk{display:flex;justify-content:space-between;font-size:13px;margin-top:4px}
+.re-mk span{opacity:.6}.re-mk span.gana{opacity:1}
+.re-mk b{font-size:16px;font-weight:600}
+.re-barra{height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.re-barra i{display:block;height:100%;border-radius:3px;background:var(--brasa,#FF4D2E)}
+.re-tag{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 9px;border-radius:999px;background:#FBE3DC;color:#C2361C;font-size:12px;font-weight:600;width:max-content}
+.re-tag svg{width:12px;height:12px}
+html[data-tema="oscuro"] .re-c:not(.inv){background:#1d1d1c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+html[data-tema="oscuro"] .re-tag{background:#3B1F18;color:#FF8A70}
+/* v164: clasificación del ejercicio dentro de su tarjeta */
+.rk-ej{margin:4px 0 8px;border-radius:16px;background:var(--surface-2);overflow:hidden}
+.rk-ej > summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.rk-ej > summary::-webkit-details-marker{display:none}
+.rk-ej > summary::after{content:"";margin-left:auto;flex:none;width:7px;height:7px;border-right:1.8px solid var(--muted);border-bottom:1.8px solid var(--muted);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.rk-ej[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
+.rk-ic{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff}
+.rk-ic svg{width:15px;height:15px}
+.rk-ej summary > span:nth-child(2){display:grid;gap:1px;min-width:0}
+.rk-ej summary b{font-size:14.5px;font-weight:600}
+.rk-ej summary small{font-size:12.5px;color:var(--muted)}
+.rk-ej .rows{padding:0 12px}
+.rk-ej .rk{min-height:48px}
+.rk-sep{margin:0;text-align:center;color:var(--muted);font-size:13px}
+.rk-todo{display:block;width:100%;padding:10px 0 12px;font-size:13px;font-weight:600;color:var(--brasa,#FF4D2E)}

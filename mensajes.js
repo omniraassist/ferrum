@@ -344,3 +344,27 @@ function accionMsj(acc, b) {
   }
   return true;
 }
+
+/* ---------- retos en la pantalla de Entreno: «Reto activo · Tú vs Gaba» antes de empezar ---------- */
+const misRetosActivos = () => (state.amigos.retos || []).filter(x => x.fin >= hoy && x.inicio <= hoy && x.reto_gente?.some(g => g.usuario === yoMsj()));
+const QUE_SUMA = x => x.tipo === 'kg_ej' ? `Hoy suma: ${String(x.ejercicio || '').toLowerCase()}` : x.tipo === 'entrenos' ? 'Cada entreno cuenta' : x.tipo === 'series' ? 'Cada serie cuenta' : 'Cada kilo cuenta';
+function retosEntreno() {
+  if (!state.amigos.retos && !MS.retosE && typeof cargarRetos === 'function' && cuenta?.uid) { MS.retosE = true; cargarRetos().then(() => { if (state.vista === 'entreno') render(); }).catch(() => {}); }
+  const yo = yoMsj(), l = misRetosActivos(); if (!l.length) return '';
+  return `<div class="re-l">${l.slice(0, 3).map(x => {
+    const gente = x.reto_gente || [], riv = rivalDe(x), varios = gente.length > 2, mio = gente.find(g => g.usuario === yo), n = riv ? nombreDe(riv).split(' ')[0] : '';
+    if (mio?.estado === 'invitado') return `<button class="re-c inv" data-accion="msj-abrir" data-u="${esc(x.creador)}"><span class="re-h">${ICON_RETO}<span>${esc(nombreDe(x.creador).split(' ')[0])} te reta</span><em>Contestar ›</em></span><b>${esc(x.titulo)}</b><small>${esc(descReto(x))} · ${quedanReto(x)}</small></button>`;
+    const espera = gente.some(g => g.usuario !== yo && g.estado === 'invitado') && !gente.some(g => g.usuario !== yo && g.estado === 'dentro');
+    const mk = espera ? null : marcadorReto(x), v = u => +(mk?.find(m => m.usuario === u)?.valor || 0), a = v(yo), b = varios ? Math.max(0, ...(mk || []).filter(m => m.usuario !== yo).map(m => +m.valor)) : v(riv), tot = Math.max(1, a + b);
+    const lider = varios && mk?.length ? mk[0].usuario : null;
+    return `<button class="re-c" data-accion="msj-ver-reto" data-id="${esc(x.id)}"><span class="re-h">${ICON_RETO}<span>Reto activo · ${varios ? `vs ${gente.length - 1} personas` : `Tú vs ${esc(n)}`}</span><em>${quedanReto(x)}</em></span><b>${esc(x.titulo)}</b>
+      ${espera ? `<small>Esperando a que ${esc(n)} acepte</small>` : `<span class="re-mk num"><span class="${a >= b ? 'gana' : ''}">Tú <b>${valorReto(x, a)}</b></span><span class="${b > a ? 'gana' : ''}"><b>${valorReto(x, b)}</b> ${varios ? esc(nombreDe(lider || riv).split(' ')[0]) : esc(n)}</span></span><span class="re-barra"><i style="width:${(a / tot * 100).toFixed(1)}%"></i></span><small>${a > b ? 'Vas ganando. ' : a < b ? `${esc(varios ? nombreDe(lider || riv).split(' ')[0] : n)} va por delante. ` : 'Empate. '}${QUE_SUMA(x)}</small>`}</button>`;
+  }).join('')}</div>`;
+}
+/* durante el entreno: el ejercicio que suma para un reto lo dice */
+function etiquetaRetoEj(nombre) {
+  const x = misRetosActivos().find(r => r.tipo === 'kg_ej' && r.ejercicio && r.reto_gente?.find(g => g.usuario === yoMsj())?.estado === 'dentro' && norm(nombre).includes(norm(r.ejercicio)));
+  if (!x) return '';
+  const riv = rivalDe(x);
+  return `<span class="re-tag">${ICON_RETO}Cuenta para tu reto${riv && (x.reto_gente || []).length <= 2 ? ` con ${esc(nombreDe(riv).split(' ')[0])}` : ''}</span>`;
+}

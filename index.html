@@ -1040,6 +1040,20 @@ function planificador(ses) {
   </section>`;
 }
 
+/* la clasificación de este ejercicio, plegada dentro de su tarjeta: top 5, tu puesto y dónde te pondría tu mejor serie de hoy */
+function clasifEjercicio(e) {
+  if (!cuenta?.uid || !state.amigos.marcas) return '';
+  const k = claveRanking(e.nombre), c = clasificaciones().find(x => x.clave === k) || clasificaciones().find(x => norm(x.nombre) === norm(e.nombre));
+  const ab = `rk:${k}`, abierto = state.abiertas.has(ab) ? ' open' : '';
+  if (!c?.filas.length) return `<details class="rk-ej" data-ab="${ab}"${abierto}><summary><span class="rk-ic">${ICON_COPA}</span><span><b>Clasificación</b><small>Aún nadie tiene marca aquí: la primera será la tuya</small></span></summary></details>`;
+  const filas = [...c.filas].sort((a, b) => b.rm - a.rm), yo = filas.findIndex(r => r.usuario === cuenta.uid);
+  const hoyMejor = Math.max(0, ...e.sets.filter(x => !previa(x) && x.peso).map(e1rm)), puestoHoy = hoyMejor ? filas.filter(r => r.usuario !== cuenta.uid && r.rm > hoyMejor).length + 1 : 0;
+  const fila = (r, i) => `<button class="rk${r.usuario === cuenta.uid ? ' yo' : ''}" data-accion="perfil" data-u="${esc(r.usuario)}"><span class="p num">${i + 1}</span><span class="mid"><b>${esc(r.usuario === cuenta.uid ? 'Tú' : r.perfiles?.nombre || nombreDe(r.usuario))}</b><small class="num">${fmt(r.peso)} kg × ${fmt(r.reps)}</small></span><span class="v num">${i === 0 ? '<span class="tag" style="margin-right:6px">Corona</span>' : ''}${kgRm(r)}<small>kg</small></span></button>`;
+  const top = filas.slice(0, 5).map(fila).join('') + (yo >= 5 ? `${yo > 5 ? '<p class="rk-sep">···</p>' : ''}${fila(filas[yo], yo)}` : '');
+  const resumen = yo >= 0 ? `Vas ${yo + 1}.º de ${filas.length}` : `${filas.length} ${filas.length === 1 ? 'persona' : 'personas'} · aún no estás`;
+  return `<details class="rk-ej" data-ab="${ab}"${abierto}><summary><span class="rk-ic">${ICON_COPA}</span><span><b>Clasificación</b><small>${resumen}${puestoHoy && (yo < 0 || puestoHoy < yo + 1) ? ` · con lo de hoy, ${puestoHoy}.º` : ''}</small></span></summary>
+    <div class="rows">${top}</div><button class="rk-todo" data-accion="rk-ej-ver" data-clave="${esc(c.clave)}">Ver la clasificación entera ›</button></details>`;
+}
 function bloque(e, i, ses) {
   const on = state.activo === e.clave;
   const m = marcas(e.clave, {excluir: ses.id});
@@ -1051,7 +1065,7 @@ function bloque(e, i, ses) {
   let h = `<article class="ex${on ? ' on' : ''}${e.ss ? ' ss' : ''}" data-clave="${esc(e.clave)}">
     <div class="ex-h">
       <span class="ex-n num">${String(i + 1).padStart(2, '0')}</span>
-      <button class="ex-t" data-accion="activar" aria-expanded="${on}"><span class="nm">${esc(e.nombre)}</span><span class="sm">${resumen}</span></button>
+      <button class="ex-t" data-accion="activar" aria-expanded="${on}"><span class="nm">${esc(e.nombre)}</span><span class="sm">${resumen}</span>${typeof etiquetaRetoEj === 'function' ? etiquetaRetoEj(e.nombre) : ''}</button>
       ${on ? `<button class="editbtn" data-accion="menu" aria-expanded="${state.menu === e.clave}">${state.menu === e.clave ? 'Cerrar' : 'Editar'}</button>` : `<button class="iconbtn" data-accion="activar" aria-label="Abrir">${ICON_CHEV}</button>`}
     </div>`;
   if (!on) return h + `</article>`;
@@ -1104,6 +1118,7 @@ function bloque(e, i, ses) {
       <button class="apuntar" type="submit">Apuntar serie ${e.sets.length + 1}</button>
       ${ult ? `<button type="button" class="ghost repetir" data-accion="repetir-serie">Repetir ${fmt(ult.peso)} × ${fmt(ult.reps)}</button>` : ''}
     </form>
+      ${clasifEjercicio(e)}
       <details class="mas"${state.abiertas.has('log') || inp.tipo || inp.rpe || ajustes().notas[e.clave] ? ' open' : ''}><summary>Más opciones</summary><div>
       <div class="tipos"><span>Tipo</span>${TIPOS_SERIE.map(([k, n]) => `<button type="button" class="mini" data-accion="set-tipo" data-t="${k}" aria-pressed="${(inp.tipo || '') === k}">${n}</button>`).join('')}</div>
       <div class="tipos"><span>RPE</span>${['', 7, 8, 9, 10].map(n => `<button type="button" class="mini" data-accion="set-rpe" data-r="${n}" aria-pressed="${String(inp.rpe || '') === String(n)}">${n || '–'}</button>`).join('')}</div>
@@ -1817,7 +1832,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 163;
+const VERSION = 164;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3834,6 +3849,7 @@ document.addEventListener('click', ev => {
     case 'publicar-hist': { const s = state.sesiones.find(x => x.id === b.dataset.id); if (!cuenta?.nombre) { publicar(clone(s)); break; } state.capa = {tipo: 'publicar', ses: s.id, texto: s.texto || ''}; pintarCapa(); break; }
     case 'compartir-app': compartirApp(); break;
     case 'pestana-amigos': state.amigos.pestana = b.dataset.t; render(true); if (!state.amigos.feed) cargarAmigos(); break;
+    case 'rk-ej-ver': state.vista = 'explorar'; state.amigos.ejercicio = b.dataset.clave; state.amigos.perfil = null; render(true); scrollTo(0, 0); break;
     case 'ver-ranking': state.amigos.ejercicio = b.dataset.clave; state.amigos.perfil = null; render(true); scrollTo(0, 0); break;
     case 'vig-son': vigSonido(); break;
     case 'usar-recorte': usarRecorte(); break;

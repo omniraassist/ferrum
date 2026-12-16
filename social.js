@@ -405,6 +405,7 @@ function hub(titulo) {
   return `<header class="cab"><h1 class="tit">Entrenar</h1><label class="datepill" for="in-fecha">${state.fecha === hoy ? 'Hoy' : fechaCorta(state.fecha)}<input id="in-fecha" type="date" value="${state.fecha}" max="${hoy}" aria-label="Fecha del entreno"></label></header>
     <section class="sem"><div class="sem-d">${DIAS.map((l, i) => { const f = sumarDias(lunesDe(hoy), i), on = sesionesDe(f).some(conSets); return `<span class="${on ? 'on' : ''}${f === hoy ? ' hoy' : ''}">${on ? ICON_OK : l}</span>`; }).join('')}</div>
       <p>${esc(mensajeHoy())}</p><div class="sem-n"><span class="num">${d} de ${obj} días esta semana</span>${(n => n ? `<span class="racha-p num">${ICON_LLAMA}${n} ${n === 1 ? 'semana' : 'semanas'} de racha</span>` : `<span class="num">Nivel ${p.n}, ${p.rango}</span>`)(rachaSemanas())}</div></section>
+    ${typeof retosEntreno === 'function' && state.fecha === hoy ? retosEntreno() : ''}
     ${r ? `<section class="toca"><span class="label">Hoy te toca</span><h2>${esc(r.nombre)}</h2><p>${esc(r.ejercicios.map(e => e.nombre).join(', '))}</p><button class="claro" data-accion="empezar-rutina" data-id="${esc(r.id)}">Empezar</button></section>` : ''}`;
 }
 /* ---------- entrenasteis juntos: gente que os seguís y estaba a la vez en tu gimnasio ---------- */
