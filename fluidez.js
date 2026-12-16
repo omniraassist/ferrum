@@ -6,10 +6,10 @@ let cabT = 0;
 /* el título y la banda se buscan una vez por pantalla; al hacer scroll solo se miden */
 let cabCache = null;
 function cabecera() {
-  if (!cabCache || !cabCache.c?.isConnected || (cabCache.t && !cabCache.t.isConnected)) cabCache = {c: $('#cabeza'), t: $('#main .tit, #main .marca-ini, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1'), banda: $('#main .pf3-banda'), sonda: $('#sonda')?.offsetHeight || 0};
+  if (!cabCache || !cabCache.c?.isConnected || (cabCache.t && !cabCache.t.isConnected)) cabCache = {c: $('#cabeza'), t: $('#main .tit, #main .marca-ini, #main .bv:not(.pf3-bar) b, #main .pf3 .ig-nom, #main .hero h1, #main .det h1, #main .pfh h1'), banda: $('#main .pf3-banda'), bien: !!$('.bien'), sonda: $('#sonda')?.offsetHeight || 0};
   const {c, t} = cabCache;
   /* aparece justo cuando el título se esconde bajo ella, a la vez que se pegan las pestañas: sin tramos intermedios */
-  const tope = 44 + cabCache.sonda, ver = t && t.textContent.trim() && t.getBoundingClientRect().bottom < tope;
+  const tope = 44 + cabCache.sonda, ver = t && !cabCache.bien && t.textContent.trim() && t.getBoundingClientRect().bottom < tope;
   c.classList.toggle('on', !!ver);
   /* con la banda naranja del perfil a la vista, la barra de la hora del iPhone también en naranja */
   const banda = cabCache.banda?.isConnected ? cabCache.banda : null, naranja = banda && banda.getBoundingClientRect().bottom > 20 && !state.capa, m = document.querySelector('meta[name="theme-color"]');
