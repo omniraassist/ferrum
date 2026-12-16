@@ -81,6 +81,34 @@ html[data-tema="oscuro"] .mes-b .claro{background-color:var(--surface)}
 html[data-tema="oscuro"] .vacio-sigo{color:#111}
 html[data-tema="oscuro"] .toca{color:#111}
 html[data-tema="oscuro"] .subtabs button[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .dest i{background-color:#1C1C1B}
+html[data-tema="oscuro"] .hn-cam{background-color:#1C1C1B}
+html[data-tema="oscuro"] #hn-cam{background-color:#1C1C1B}
+html[data-tema="oscuro"] .hn-v.flash::after{background-color:var(--surface)}
+html[data-tema="oscuro"] .hn-disp i{background-color:var(--surface)}
+html[data-tema="oscuro"] .pf3-banda{background-color:#1C1C1B}
+html[data-tema="oscuro"] .ahora .q-av em{background-color:#1C1C1B}
+html[data-tema="oscuro"] .ava.ini0{background-color:#1C1C1B}
+html[data-tema="oscuro"] .ava.ini2{color:var(--ink);background-color:var(--surface-2)}
+html[data-tema="oscuro"] .burb.mio p{color:#111}
+html[data-tema="oscuro"] .msj-car button[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .mini.oscuro{color:#111}
+html[data-tema="oscuro"] .msj-post{color:#111}
+html[data-tema="oscuro"] .mr-c{color:#111}
+html[data-tema="oscuro"] .reto-chat{color:#111}
+html[data-tema="oscuro"] .rc-bs .mini.brasa{background-color:var(--surface)}
+html[data-tema="oscuro"] .rc-barra i{background-color:var(--surface)}
+html[data-tema="oscuro"] .rt-ops button[aria-pressed="true"]{color:#111}
+html[data-tema="oscuro"] .dia-f span{color:#111}
+html[data-tema="oscuro"] .rc-v{background-color:#1C1C1B}
+html[data-tema="oscuro"] .rc-asa{background-color:var(--surface)}
+html[data-tema="oscuro"] .rc-asa::after{background-color:#1C1C1B}
+html[data-tema="oscuro"] .rc-cab{background-color:var(--surface)}
+html[data-tema="oscuro"] .rc2 .apuntar{background-color:var(--surface);color:var(--ink)}
+html[data-tema="oscuro"] .vig-bar b{background-color:var(--surface)}
+html[data-tema="oscuro"] .re-c{color:#111}
+html[data-tema="oscuro"] .rk-ic{color:#111}
+html[data-tema="oscuro"] .poster{background-color:#1C1C1B}
 /* retoques a mano */
 html[data-tema="oscuro"] .toca{background:#1C1C1B;color:#fff;border:1px solid var(--line)}
 html[data-tema="oscuro"] .toca b{color:#fff}
