@@ -1278,11 +1278,12 @@ function pintarCapa() {
     }
     el.innerHTML = ''; el.className = ''; return;
   }
-  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva', 'recorte'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', 'msj-op', 'msj-fila', 'msj-chat', 'msj-enviar', 'msj-retar', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
+  el.className = `on${estaba ? '' : ' nueva'}${c.tipo === 'emblema' && c.nuevo ? ' emb' : ''}${['story', 'ver', 'anio', 'comparar', 'hist', 'hist-nueva', 'recorte'].includes(c.tipo) ? ' oscura' : ''}${['ficha', 'menu', 'menu-u', 'quedar', 'quedada', 'con', 'importar', 'reto-nuevo', 'reto-inv', 'privacidad', 'seg', 'cal-dia', 'solic', 'salud', 'avisos-conf', 'coms', 'fuerzas', 'entrena', 'portada', 'msj-op', 'msj-fila', 'msj-chat', 'msj-enviar', 'msj-retar', 'instalar', ...(c.tipo === 'emblema' && !c.nuevo ? ['emblema'] : [])].includes(c.tipo) ? ' abajo' : ''}${['publicar', 'onb', 'metricas'].includes(c.tipo) ? ' entera' : ''}`;
   if (c.tipo === 'story') { const h = capaStory(c); if ($('.st')) { const t = document.createElement('div'); t.innerHTML = h; morfar(el, t); } else el.innerHTML = h; return; }
   if (c.tipo === 'publicar') { el.innerHTML = c.cam ? pantallaCam(c) : capaPublicar(c); if (c.cam) enlazarCam(); return; }
   if (c.tipo === 'emblema') { el.innerHTML = capaEmblema(c); return; }
   if (c.tipo === 'menu') { el.innerHTML = capaMenu(c); return; }
+  if (c.tipo === 'instalar') { const ios = /iPhone|iPad/.test(navigator.userAgent); el.innerHTML = `<div class="hoja"><div class="capa-txt"><b>Instala gymclub</b><span>Así se abre como una app, a pantalla completa, y te pueden llegar avisos.</span></div><ol class="pasos-inst">${ios ? '<li>Toca el botón <b>Compartir</b> de Safari (el cuadrado con la flecha hacia arriba).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Abre gymclub desde el icono nuevo y activa los avisos.</li>' : '<li>Abre el menú del navegador (los tres puntos).</li><li>Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</li><li>Abre gymclub desde el icono y activa los avisos.</li>'}</ol><button class="op fin" data-accion="cerrar-capa">Entendido</button></div>`; return; }
   if (c.tipo.startsWith('msj-')) { el.innerHTML = capaMsj(c); return; }
   if (c.tipo === 'menu-u') { el.innerHTML = `<div class="hoja"><button class="op" data-accion="compartir-perfil" data-u="${esc(c.u)}">Compartir perfil</button><button class="op rojo" data-accion="bloquear" data-u="${esc(c.u)}">${state.amigos.bloquear ? '¿Seguro? Toca otra vez' : 'Bloquear'}</button><button class="op rojo" data-accion="denunciar-usuario" data-u="${esc(c.u)}">Denunciar</button><button class="op fin" data-accion="cerrar-capa">Cancelar</button></div>`; return; }
   if (c.tipo === 'anio') { el.innerHTML = capaAnio(c); return; }
@@ -1890,7 +1891,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 175;
+const VERSION = 176;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -4021,6 +4022,8 @@ document.addEventListener('click', ev => {
     case 'invitar-pareja': invitarPareja(b.dataset.u); break;
     case 'aceptar-pareja': aceptarPareja(b.dataset.id); break;
     case 'activar-push': activarPush(); break;
+    case 'push-no': ls.set('fr_push_no', 1); render(true); break;
+    case 'como-instalar': state.capa = {tipo: 'instalar'}; pintarCapa(); break;
     case 'desafiar': state.capa = {tipo: 'desafio', id: b.dataset.id}; pintarCapa(); break;
     case 'aceptar-desafio': aceptarDesafio(b.dataset.id); break;
     case 'fuerza': darFuerza(b.dataset.id); break;

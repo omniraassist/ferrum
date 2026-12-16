@@ -1,5 +1,5 @@
 // gymclub: la app abre sin conexión. La página se pide primero a la red para recibir actualizaciones.
-const CACHE = 'gymclub-v175';
+const CACHE = 'gymclub-v176';
 const ARCHIVOS = ['./', './index.html', './iconos.js', './manifest.webmanifest', './estilo.css', './oscuro.css', './fuentes/fuentes.css', './fuentes/inter-tight-latin.woff2', './fuentes/inter-tight-latin-ext.woff2', './privacidad.html', './terminos.html', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fluidez.js', './nutricion.js', './panel.js', './retos.js', './fotosprogreso.js', './bienvenida.js', './moderacion.js', './biblioteca.js', './programas.js', './historias.js', './metricas.js', './recorte.js', './video.js', './mensajes.js', './mudanza.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './gymclub-180.png', './gymclub-192.png', './gymclub-512.png'];
 
 self.addEventListener('install', e => {
@@ -30,7 +30,8 @@ self.addEventListener('fetch', e => {
 
 self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.titulo || 'gymclub', {body: d.cuerpo || '', icon: './gymclub-192.png', badge: './gymclub-192.png'}));
+  /* la notificación y un punto en el icono de la app hasta que se abra */
+  e.waitUntil(Promise.all([self.registration.showNotification(d.titulo || 'gymclub', {body: d.cuerpo || '', icon: './gymclub-192.png', badge: './gymclub-192.png'}), self.navigator.setAppBadge?.().catch(() => {})]));
 });
 
 self.addEventListener('notificationclick', e => {

@@ -217,7 +217,7 @@ function vistaChat(uid) {
   const n = nombreDe(uid), g = state.amigos.gente?.find(x => x.id === uid), ent = state.amigos.ahora?.some(x => x.usuario === uid);
   return `<header class="bv chat-h"><button class="bv-b" data-accion="msj-volver-chat" aria-label="Volver">${ICON_ATRAS}</button><button class="chat-q" data-accion="perfil" data-u="${esc(uid)}">${avatar(n, uid)}<span><b>${esc(n)}</b><small class="${ent ? 'vivo' : ''}">${ent ? 'Entrenando ahora' : g?.arroba ? '@' + esc(g.arroba) : 'Ver perfil'}</small></span></button><button class="ib" data-accion="msj-chat-menu" data-u="${esc(uid)}" aria-label="Opciones del chat">${ICON_DOTS}</button></header>
     <div class="chat">${avisoSolicitud(uid)}<div id="chat-l" class="chat-l">${burbujas(uid)}</div></div>
-    <form class="chat-f" data-form="msj">${citaEscribiendo()}<div class="chat-fi"><button type="button" class="chat-reto" data-accion="msj-retar" data-u="${esc(uid)}" aria-label="Retar a ${esc(n)}">${ICON_RETO}</button><input id="in-msj" name="t" maxlength="1000" placeholder="Mensaje…" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Escribe un mensaje"><button type="submit" aria-label="Enviar">${ICON_MSJ}</button></div></form>`;
+    <form class="chat-f" data-form="msj">${!ls.get('fr_push', 0) && instalada() && pushDisponible() && (typeof Notification === 'undefined' || Notification.permission === 'default') ? `<div class="chat-push"><span>Activa los avisos para enterarte cuando te contesten</span><button type="button" class="mini oscuro" data-accion="activar-push">Activar</button></div>` : ''}${citaEscribiendo()}<div class="chat-fi"><button type="button" class="chat-reto" data-accion="msj-retar" data-u="${esc(uid)}" aria-label="Retar a ${esc(n)}">${ICON_RETO}</button><input id="in-msj" name="t" maxlength="1000" placeholder="Mensaje…" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Escribe un mensaje"><button type="submit" aria-label="Enviar">${ICON_MSJ}</button></div></form>`;
 }
 async function mandar(uid, cuerpo, mostrar = true) {
   const m = {id: 'p' + Date.now(), de: yoMsj(), para: uid, texto: cuerpo.texto || '', responde: cuerpo.responde || null, creado: new Date().toISOString(), pendiente: true};
@@ -368,3 +368,13 @@ function etiquetaRetoEj(nombre) {
   const riv = rivalDe(x);
   return `<span class="re-tag">${ICON_RETO}Cuenta para tu reto${riv && (x.reto_gente || []).length <= 2 ? ` con ${esc(nombreDe(riv).split(' ')[0])}` : ''}</span>`;
 }
+
+/* el número en el icono de la app (iPhone con la app instalada y avisos activados, Android, ordenador) */
+function ponerInsignia() {
+  try {
+    const n = (MS.sinLeer || 0) + (typeof avisosNuevos === 'function' && state.amigos?.avisos ? avisosNuevos() : 0);
+    if (!('setAppBadge' in navigator)) return;
+    n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {});
+  } catch {}
+}
+setInterval(ponerInsignia, 15000); document.addEventListener('visibilitychange', ponerInsignia);

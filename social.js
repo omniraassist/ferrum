@@ -100,6 +100,12 @@ function feedConTandas(feed) {
    pequeñas que se desliza: ocupan una línea en vez de media pantalla y el primer entreno se ve sin hacer scroll */
 function novedadesInicio() {
   const a = state.amigos, l = [], x = `<button class="nv-x" data-accion="%A%" %D% aria-label="Cerrar">${ICON_X}</button>`;
+  /* lo primero: activar los avisos (o instalar la app, que en el iPhone hace falta para recibirlos) */
+  const permiso = typeof Notification !== 'undefined' ? Notification.permission : 'default';
+  if (!ls.get('fr_push', 0) && !ls.get('fr_push_no', 0) && permiso !== 'denied') {
+    if (instalada() && pushDisponible()) l.push(`<div class="nv nv-push"><small>Avisos</small><b>Entérate de mensajes, retos y de quién entrena contigo</b><span class="nv-b"><button class="mini oscuro" data-accion="activar-push">Activar</button></span>${x.replace('%A%', 'push-no').replace('%D%', '')}</div>`);
+    else if (!instalada()) l.push(`<div class="nv nv-push"><small>Avisos</small><b>Añade gymclub a tu pantalla de inicio para recibir avisos</b><span class="nv-b"><button class="mini oscuro" data-accion="como-instalar">Cómo se hace</button></span>${x.replace('%A%', 'push-no').replace('%D%', '')}</div>`);
+  }
   const gid = idGym(miGym()), vistos = ls.get('fr_avisos_gym', []);
   for (const v of avisosDeGym(gid).filter(v => !vistos.includes(v.id)).slice(0, 3))
     l.push(`<div class="nv"><small>${esc(nombreGym(v.gym))} · ${esc(hace(v.creado))}</small><b class="nv-larga">${esc(v.texto)}</b>${x.replace('%A%', 'cerrar-aviso-gym').replace('%D%', `data-id="${esc(v.id)}"`)}</div>`);
