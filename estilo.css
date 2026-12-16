@@ -2312,3 +2312,9 @@ body{overscroll-behavior-y:none}
 html[data-tema="oscuro"] .poster{background:#1b1b1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .poster::before{background:radial-gradient(closest-side,rgba(255,77,46,.55),rgba(255,77,46,.18) 55%,rgba(255,77,46,0))}
 .post-m > .poster{margin:0}
+/* v169: ordenar ejercicios arrastrando desde el número */
+.ex-asa{position:relative;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;display:inline-grid;justify-items:center;gap:3px}
+.ex-asa i{display:block;width:12px;height:6px;background:radial-gradient(circle,currentColor 1.1px,transparent 1.4px) 0 0/4px 3px;opacity:.45}
+.list > .ex{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.list > .ex.arrastrando{transition:none;position:relative;z-index:5;box-shadow:0 18px 40px -14px rgba(17,17,17,.35);transform-origin:center}
+.ex-menu .chip:disabled{opacity:.35}

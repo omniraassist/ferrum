@@ -1064,7 +1064,7 @@ function bloque(e, i, ses) {
     : m ? `récord <b>${fmt(m.max.peso)} kg × ${fmt(m.max.reps)}</b> · ${fechaCorta(m.max.fecha)}` : 'ejercicio nuevo');
   let h = `<article class="ex${on ? ' on' : ''}${e.ss ? ' ss' : ''}" data-clave="${esc(e.clave)}">
     <div class="ex-h">
-      <span class="ex-n num">${String(i + 1).padStart(2, '0')}</span>
+      <span class="ex-n num ex-asa" data-asa="${esc(e.clave)}" aria-label="Mantén y arrastra para cambiar el orden" title="Arrastra para ordenar">${String(i + 1).padStart(2, '0')}<i aria-hidden="true"></i></span>
       <button class="ex-t" data-accion="activar" aria-expanded="${on}"><span class="nm">${esc(e.nombre)}</span><span class="sm">${resumen}</span>${typeof etiquetaRetoEj === 'function' ? etiquetaRetoEj(e.nombre) : ''}</button>
       ${on ? `<button class="editbtn" data-accion="menu" aria-expanded="${state.menu === e.clave}">${state.menu === e.clave ? 'Cerrar' : 'Editar'}</button>` : `<button class="iconbtn" data-accion="activar" aria-label="Abrir">${ICON_CHEV}</button>`}
     </div>`;
@@ -1126,11 +1126,54 @@ function bloque(e, i, ses) {
       ${state.hint?.err ? `<div class="hint err">${esc(state.hint.err)}</div>` : `<div class="hint">Toca una serie para editarla o borrarla.</div>`}`;
   return h + `</div></article>`;
 }
+/* cambiar el orden de los ejercicios mientras entrenas */
+function moverEjercicio(clave, d) {
+  const ses = sesion(); if (!ses) return;
+  const l = ses.ejercicios, i = l.findIndex(x => x.clave === clave), j = i + d;
+  if (i < 0 || j < 0 || j >= l.length) return;
+  [l[i], l[j]] = [l[j], l[i]]; guardarSesion(ses); render(true);
+  requestAnimationFrame(() => document.querySelector(`.ex[data-clave="${CSS.escape(clave)}"]`)?.scrollIntoView({block: 'nearest', behavior: 'smooth'}));
+}
+/* arrastrar desde el número: mantener un instante, mover y soltar; los demás se apartan */
+(() => {
+  let ar = null, espera = 0;
+  const cards = () => [...document.querySelectorAll('.list > .ex')];
+  addEventListener('pointerdown', e => {
+    const h = e.target.closest?.('.ex-asa'); if (!h || state.vista !== 'entreno') return;
+    const card = h.closest('.ex'); if (!card) return;
+    e.preventDefault();
+    const y0 = e.clientY;
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      const l = cards(), i = l.indexOf(card), r = card.getBoundingClientRect();
+      ar = {card, l, i, j: i, y0, alto: r.height + 10, mitades: l.map(c => { const b = c.getBoundingClientRect(); return b.top + b.height / 2; })};
+      card.classList.add('arrastrando'); navigator.vibrate?.(8); document.documentElement.style.overflow = 'hidden';
+    }, 180);
+  }, {passive: false});
+  addEventListener('pointermove', e => {
+    if (!ar) return;
+    e.preventDefault();
+    /* manda el dedo: el ejercicio va donde está el dedo respecto a la mitad de cada tarjeta */
+    const dy = e.clientY - ar.y0, y = e.clientY;
+    let j = ar.i; for (let k = 0; k < ar.l.length; k++) { if (k < ar.i && y < ar.mitades[k]) { j = k; break; } if (k > ar.i && y > ar.mitades[k]) j = k; }
+    ar.j = j; ar.card.style.transform = `translate3d(0,${dy}px,0)`;
+    ar.l.forEach((c, k) => { if (c === ar.card) return; const mueve = ar.i < j ? (k > ar.i && k <= j ? -ar.alto : 0) : (k < ar.i && k >= j ? ar.alto : 0); c.style.transform = mueve ? `translate3d(0,${mueve}px,0)` : ''; });
+  }, {passive: false});
+  const soltar = () => {
+    clearTimeout(espera);
+    if (!ar) return;
+    const {card, l, i, j} = ar; ar = null; document.documentElement.style.overflow = '';
+    l.forEach(c => { c.style.transform = ''; }); card.classList.remove('arrastrando');
+    if (i !== j) { const ses = sesion(), x = ses.ejercicios.splice(i, 1)[0]; ses.ejercicios.splice(j, 0, x); guardarSesion(ses); render(true); }
+  };
+  addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+})();
 function menuEjercicio(e, g, ses) {
   return `<div class="ex-menu" style="margin:0 0 14px;padding:0 0 14px;border-top:0;border-bottom:1px solid var(--line)">
       <div class="row">
         ${fichaDe(e.nombre) ? `<button class="chip" data-accion="ver-ficha" data-n="${esc(e.nombre)}">Cómo se hace</button>` : ''}<button class="chip" data-accion="cambiar">Cambiar ejercicio</button>
         <button class="chip" data-accion="ver-ej" data-clave="${esc(e.clave)}">Ver progreso</button>
+        <button class="chip" data-accion="mover-ej" data-d="-1" ${ses.ejercicios[0] === e ? 'disabled' : ''}>↑ Subir</button><button class="chip" data-accion="mover-ej" data-d="1" ${ses.ejercicios.at(-1) === e ? 'disabled' : ''}>↓ Bajar</button>
         <button class="chip" data-accion="superserie">${e.ss ? 'Quitar superserie' : 'Superserie con el anterior'}</button>
         <button class="chip danger${state.borrar === e.clave ? ' sure' : ''}" data-accion="quitar">Quitar del entreno</button>
       </div>
@@ -1832,7 +1875,7 @@ function vistaMarcas() {
 /* ---------- amigos: Supabase por REST, sin librerías ---------- */
 const NUBE = {url: 'https://gtwtowgamogybcbtlvwq.supabase.co', key: 'sb_publishable_FJUad4UVL53HrETrLouLdQ_R4iUw4R-'};
 const nubeLista = () => !!(NUBE.url && NUBE.key);
-const VERSION = 168;
+const VERSION = 169;
 let cuenta = ls.get('fr_cuenta', null);
 let renovando = null;
 async function pedirAuth(ruta, {method = 'POST', body, token: t} = {}) {
@@ -3886,6 +3929,7 @@ document.addEventListener('click', ev => {
     case 'set-tipo': state.inputs[clave].tipo = b.dataset.t; render(true); break;
     case 'set-rpe': state.inputs[clave].rpe = +b.dataset.r || 0; render(true); break;
     case 'discos': state.capa = {tipo: 'discos', kg: num(state.inputs[clave]?.peso) || 20}; pintarCapa(); break;
+    case 'mover-ej': moverEjercicio(clave, +b.dataset.d); break;
     case 'superserie': { const e = ses.ejercicios.find(x => x.clave === clave); e.ss = !e.ss; guardarSesion(ses); render(true); break; }
     case 'cal': state.calMes += +b.dataset.d; render(true); break;
     case 'compartir-sesion': compartirSesion(b.dataset.id); break;
