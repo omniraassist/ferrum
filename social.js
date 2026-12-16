@@ -73,13 +73,13 @@ function mejoresSemana() {
   return a.mejores.length ? `<div class="sec-h"><h2>Lo mejor de la semana</h2><span class="r">${idGym(miGym()) ? 'tu gimnasio primero' : '7 días'}</span></div>${a.mejores.map(tarjetaPublicacion).join('')}` : '';
 }
 /* separadores entre tandas de «Para ti»: al acabar lo de la gente que sigues, «Ya estás al día» y sugerencias */
-/* «Hoy», «Ayer», «Martes», «12 dic»: etiqueta del día antes del primer entreno de cada día */
+/* «Hoy», «Ayer» y, después, la fecha («12 de diciembre»): etiqueta del día antes del primer entreno de cada día */
 function etiquetaDia(f) {
   if (f === hoy) return 'Hoy';
   if (f === sumarDias(hoy, -1)) return 'Ayer';
-  const d = parseISO(f), dias = Math.round((parseISO(hoy) - d) / 864e5);
-  if (dias < 7) { const t = d.toLocaleDateString('es-ES', {weekday: 'long'}); return t[0].toUpperCase() + t.slice(1); }
-  return fechaCorta(f);
+  /* a partir de anteayer, la fecha: «12 de diciembre» (y el año si no es este) */
+  const d = parseISO(f), t = d.toLocaleDateString('es-ES', {day: 'numeric', month: 'long', ...(f.slice(0, 4) !== hoy.slice(0, 4) ? {year: 'numeric'} : {})});
+  return t;
 }
 const diaPost = p => p.creado ? iso(new Date(p.creado)) : p.fecha;
 function feedConTandas(feed) {
