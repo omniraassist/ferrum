@@ -44,7 +44,7 @@ function capaRecorte(c) {
 }
 /* coloca la ventana según el tramo y deja el vídeo dentro de él */
 function pintarVentana() {
-  const c = state.capa; if (c?.tipo !== 'recorte') return;
+  const c = typeof state !== 'undefined' && state.capa; if (c?.tipo !== 'recorte') return;
   const ven = $('#rc-ven'); if (!ven || !(c.total > 0)) return;
   /* en porcentajes: no depende de medir la tira (en el iPhone, al abrir, aún no tiene medida) */
   const p0 = c.ini / c.total * 100, p1 = Math.min(100, (c.ini + c.largo) / c.total * 100);

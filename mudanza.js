@@ -20,8 +20,15 @@ addEventListener('DOMContentLoaded', async function recogerTraslado() {
   } catch { toast('No se ha podido traer tu sesión', 'Entra con tu email y tu contraseña'); }
 });
 
-addEventListener('DOMContentLoaded', function avisoMudanza() {
+/* ¿responde la dirección nueva? Hay días en que las operadoras bloquean sus IP: entonces esta se queda como app de reserva */
+async function nuevaResponde() {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+  try { await fetch(NUEVA + 'manifest.webmanifest', {mode: 'no-cors', cache: 'no-store', signal: c.signal}); return true; }
+  catch { return false; } finally { clearTimeout(t); }
+}
+addEventListener('DOMContentLoaded', async function avisoMudanza() {
   if (!VIEJA) return;
+  if (!await nuevaResponde()) return;
   /* quien llega por un enlace compartido o sin cuenta va directo a la nueva */
   if (!cuenta?.token) { location.replace(NUEVA + location.search); return; }
   if (ls.get('fr_mudanza_luego', 0) > Date.now()) return;
