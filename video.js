@@ -19,11 +19,14 @@ function vigPreparar(v) {
 /* cualquier vídeo nuevo en pantalla (feed, perfil, hojas) entra solo */
 new MutationObserver(() => document.querySelectorAll('video.vig').forEach(vigPreparar)).observe(document.documentElement, {childList: true, subtree: true});
 addEventListener('DOMContentLoaded', () => document.querySelectorAll('video.vig').forEach(vigPreparar));
-/* la barra fina de progreso */
-(function barra() {
-  document.querySelectorAll('video.vig').forEach(v => { if (!v.paused && v.duration) { const b = v.parentElement?.querySelector('.vig-bar b'); if (b) b.style.width = `${v.currentTime / v.duration * 100}%`; } });
-  requestAnimationFrame(barra);
-})();
+/* la barra fina de progreso: solo trabaja mientras hay un vídeo en marcha */
+let vigRaf = 0;
+function vigBarra() {
+  vigRaf = 0; let hay = false;
+  for (const v of document.querySelectorAll('video.vig')) { if (v.paused) continue; hay = true; if (!v.duration) continue; const b = v.parentElement?.querySelector('.vig-bar b'); if (b) b.style.transform = `scaleX(${v.currentTime / v.duration})`; }
+  if (hay) vigRaf = requestAnimationFrame(vigBarra);
+}
+document.addEventListener('play', e => { if (!vigRaf && e.target.matches?.('video.vig')) vigRaf = requestAnimationFrame(vigBarra); }, true);
 /* tocar el vídeo: sonido sí o no, en todos a la vez */
 function vigSonido() {
   VIG.mudo = !VIG.mudo;

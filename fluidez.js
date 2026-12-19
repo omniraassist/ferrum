@@ -1,5 +1,9 @@
 /* GymClub · fluidez: cabecera compacta, tirar para recargar, más entrenos al bajar, doble toque, números que suben y hojas que se arrastran. */
 const suave = () => !quieto.matches;
+/* muelles calculados con Motion (herramientas/muelles.mjs); en iPhone anteriores a iOS 17.2, una curva parecida */
+const CON_MUELLE = !!window.CSS?.supports?.('animation-timing-function', 'linear(0, 1)');
+const MUELLE = CON_MUELLE ? {easing: 'linear(0, 0.192, 0.5036, 0.7502, 0.9, 0.9745, 1.0038, 1.011, 1.0095, 1.0061, 1.0032, 1.0013, 1.0004, 1, 1)', duration: 450} : {easing: 'cubic-bezier(.3,1.4,.4,1)', duration: 240};
+const ASENTAR = CON_MUELLE ? {easing: 'linear(0, 0.0832, 0.2471, 0.4185, 0.5681, 0.6879, 0.7789, 0.8458, 0.8937, 0.9275, 0.9509, 0.967, 0.978, 0.9853, 0.9903, 0.9936, 0.9958, 0.9972, 0.9982, 0.9988, 0.9992, 1)', duration: 650} : {easing: 'cubic-bezier(.32,.72,0,1)', duration: 340};
 
 /* cabecera compacta: aparece al bajar con el título de la pantalla */
 let cabT = 0;
@@ -104,16 +108,38 @@ document.addEventListener('pointerup', e => {
   }
 });
 
-/* las hojas de abajo se cierran arrastrándolas */
+/* las hojas de abajo se cierran arrastrándolas: siguen al dedo, un golpe rápido hacia abajo basta, hacia arriba frenan,
+   y si la lista de dentro está a medias, se mueve la lista y no la hoja */
 let arr = null;
-document.addEventListener('touchstart', e => { const h = e.target.closest('#capa.abajo .hoja'); if (h && !e.target.closest('input, textarea, .con > div')) arr = {h, y: e.touches[0].clientY, d: 0}; }, {passive: true});
-document.addEventListener('touchmove', e => { if (!arr) return; arr.d = Math.max(0, e.touches[0].clientY - arr.y); arr.h.style.transition = 'none'; arr.h.style.transform = `translate3d(0,${arr.d}px,0)`; }, {passive: true});
-document.addEventListener('touchend', () => {
+const conScroll = (e, h) => { for (let n = e; n && n !== h.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
+document.addEventListener('touchstart', e => {
+  const h = e.target.closest('#capa.abajo .hoja');
+  if (arr || !h || e.touches.length > 1 || e.target.closest('input, textarea, .con > div') || conScroll(e.target, h)) return;
+  arr = {h, x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, va: false, p: []};
+}, {passive: true});
+document.addEventListener('touchmove', e => {
   if (!arr) return;
-  const {h, d} = arr; arr = null; h.style.transition = 'transform .28s cubic-bezier(.22,1,.36,1)';
-  if (d > 90) { h.style.transform = 'translate3d(0,110%,0)'; setTimeout(() => { if (state.capa) { state.capa = null; pintarCapa(); render(true); } }, 220); }
-  else h.style.transform = '';
-});
+  const t = e.touches[0], dy = t.clientY - arr.y;
+  if (!arr.va) {
+    if (Math.abs(dy) < 6 && Math.abs(t.clientX - arr.x) < 6) return;
+    if (dy <= 0 || Math.abs(t.clientX - arr.x) > dy) { arr = null; return; }
+    arr.va = true; arr.y = t.clientY; arr.h.style.animation = 'none'; arr.h.style.transition = 'none';
+  }
+  const d = t.clientY - arr.y; arr.d = d > 0 ? d : -Math.sqrt(-d) * 1.5;
+  arr.p.push([performance.now(), arr.d]); if (arr.p.length > 5) arr.p.shift();
+  arr.h.style.transform = `translate3d(0,${arr.d}px,0)`;
+}, {passive: true});
+const soltarHoja = () => {
+  if (!arr) return;
+  const {h, d, va, p} = arr; arr = null; if (!va) return;
+  const a = p[0], z = p.at(-1), vel = a && z ? (z[1] - a[1]) / Math.max(1, z[0] - a[0]) : 0;
+  if (d > h.offsetHeight * .3 || (vel > .5 && d > 16)) {
+    const ms = Math.round(Math.max(130, Math.min(260, (h.offsetHeight - d) / Math.max(1.6, vel))));
+    h.style.transition = `transform ${ms}ms cubic-bezier(.2,.9,.3,1)`; h.style.transform = 'translate3d(0,110%,0)';
+    setTimeout(() => { if (state.capa) { state.capa = null; pintarCapa(); render(true); } }, ms - 20);
+  } else { h.style.transition = `transform ${ASENTAR.duration}ms ${ASENTAR.easing}`; h.style.transform = ''; }
+};
+document.addEventListener('touchend', soltarHoja); document.addEventListener('touchcancel', soltarHoja);
 
 /* zoom con dos dedos en las fotos, como en Instagram: crece por encima de todo y vuelve a su sitio al soltar */
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -276,15 +302,15 @@ setInterval(pantallaEncendida, 15000);
   const QUE = 'button, [data-accion], [data-vista], label.cp-b, summary, .hit, .fila-l, .rk, .prow, .msj-f';
   const FILA = '.fila-l, .rk, .prow, .msj-f, .hit, .frow, .persona, .op, .av-f, .q-va, .ej-f';
   const NO = '.tab, input, textarea, select, .post-m, video, .rc-tira, .ex-h, [disabled], .hn-disp';
-  let el = null, t0 = 0, x0 = 0, y0 = 0, anim = null;
+  let el = null, t0 = 0, x0 = 0, y0 = 0, anim = null, hundido = '.97';
   const tamano = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
   const soltar = (cancela) => {
     if (!el) return;
-    const e = el, a = anim; el = null;
+    const e = el, a = anim, k = hundido; el = null;
     const espera = cancela ? 0 : Math.max(0, 90 - (performance.now() - t0));
     setTimeout(() => {
       a?.cancel();
-      if (!quieto.matches && e.isConnected) e.animate([{scale: '.97'}, {scale: '1.01', offset: .6}, {scale: '1'}], {duration: 240, easing: 'cubic-bezier(.23,1,.32,1)'});
+      if (!quieto.matches && e.isConnected) e.animate([{scale: k}, {scale: '1'}], MUELLE);
       e.classList.remove('pulsado');
     }, espera);
   };
@@ -294,7 +320,7 @@ setInterval(pantallaEncendida, 15000);
     el = e; t0 = performance.now(); x0 = ev.clientX; y0 = ev.clientY;
     if (e.matches(FILA)) e.classList.add('pulsado');
     /* las piezas grandes (tarjetas enteras) se hunden menos */
-    const k = tamano(e) > 60000 ? '.985' : '.97';
+    const k = hundido = tamano(e) > 60000 ? '.985' : '.97';
     if (!quieto.matches) anim = e.animate([{scale: '1'}, {scale: k}], {duration: 90, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards'});
   }, {passive: true, capture: true});
   addEventListener('pointermove', ev => { if (el && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) soltar(true); }, {passive: true, capture: true});

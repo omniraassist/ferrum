@@ -162,7 +162,7 @@ function opcionesReto(c) {
 function capaRetar(c) {
   const ops = opcionesReto(c), sel = ops.find(o => o.k === c.k) || ops[0], n = nombreDe(c.u).split(' ')[0];
   return `<div class="hoja retar"><div class="capa-txt"><span class="rt-ic">${ICON_RETO}</span><b>Retar a ${esc(n)}</b><span>Le llega por el chat. Si acepta, el marcador lo lleva la app con lo que apuntéis.</span></div>
-    <span class="label">¿A qué?</span><div class="rt-ops">${ops.map(o => `<button data-accion="msj-reto-op" data-k="${esc(o.k)}" aria-pressed="${o === sel}"><b>${esc(o.t)}</b><small>${esc(o.s)}</small></button>`).join('')}</div>
+    <span class="label">¿A qué?</span><div class="rt-ops">${ops.map(o => `<button data-accion="msj-reto-op" data-k="${esc(o.k)}" aria-pressed="${o === sel}"><b>${esc(o.ej || o.t)}</b><small>${esc(o.ej ? 'Quién mueve más kilos' : o.s)}</small></button>`).join('')}</div>
     <span class="label">¿Cuánto dura?</span><div class="seg" style="--n:3;margin:0 0 14px">${PLAZOS.map(([d, t]) => `<button type="button" data-accion="msj-reto-dias" data-d="${d}" aria-pressed="${(c.dias || 7) === d}">${t}</button>`).join('')}</div>
     <button class="apuntar" data-accion="msj-reto-enviar" ${c.enviando ? 'disabled' : ''}>${c.enviando ? 'Enviando…' : `${ICON_RETO}Enviar reto`}</button></div>`;
 }

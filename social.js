@@ -114,7 +114,7 @@ function novedadesInicio() {
   if (tarjetaMes()) { const fin = sumarDias(hoy.slice(0, 8) + '01', -1), clave = fin.slice(0, 7), mes = MESES[+fin.slice(5, 7) - 1];
     l.push(`<button class="nv" data-accion="mes-story" data-m="${clave}"><small>Tu ${mes}</small><b>Crea la story de tu mes</b>${x.replace('%A%', 'mes-no').replace('%D%', `data-m="${clave}"`).replace('<button', '<span role="button"').replace('</button>', '</span>')}</button>`); }
   if (avisoAnio()) l.push(`<button class="nv" data-accion="ver-anio"><small>Tu ${anioResumen()}</small><b>Tu año en el gimnasio, resumido</b></button>`);
-  if (tarjetaCuerpo()) l.push(`<div class="nv"><small>Tus entrenos</small><b>¿Qué figura usamos en tu progreso?</b><span class="nv-b"><button class="mini" data-accion="cuerpo" data-s="h">Hombre</button><button class="mini" data-accion="cuerpo" data-s="m">Mujer</button></span>${x.replace('%A%', 'cuerpo').replace('%D%', 'data-s=""')}</div>`);
+  if (tarjetaCuerpo()) l.push(`<div class="nv"><small>Tus entrenos</small><b>Tu figura en Progreso</b><span class="nv-b"><button class="mini" data-accion="cuerpo" data-s="h">Hombre</button><button class="mini" data-accion="cuerpo" data-s="m">Mujer</button></span>${x.replace('%A%', 'cuerpo').replace('%D%', 'data-s=""')}</div>`);
   return l.length ? `<div class="nv-l">${l.join('')}</div>` : '';
 }
 function vistaFeed() {

@@ -1109,7 +1109,7 @@ button,a,label,summary{-webkit-tap-highlight-color:transparent}
    ===================================================================== */
 :root{
   --bg:#F2F1EC; --surface:#FBFAF7; --surface-2:#E4E2DB; --surface-3:#DAD8D0; --line:#DAD8D0; --line-2:#DAD8D0;
-  --ink:#111111; --muted:#6B6A66; --faint:#8F8D87; --acento:#111111; --acento-soft:rgba(17,17,17,.06); --on-acento:#FFFFFF;
+  --ink:#111111; --muted:#605F5B; --faint:#6B6A66; --brasa-t:#B83117; --brasa-f:#D13A1B; --acento:#111111; --acento-soft:rgba(17,17,17,.06); --on-acento:#FFFFFF;
   --brasa:#FF4D2E; --error:#B3261E; --danger:#B3261E;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   --r-s:10px; --r-m:16px; --r-l:24px; --r-xl:28px;
@@ -1399,7 +1399,7 @@ button.pcal-d:active{transform:scale(.9)}
 .ej-r button{min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
 .ej-r button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .ej-d{flex:none;font-style:normal;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
-.ej-d.sube{background:#FBE3DC;color:#C2361C}
+.ej-d.sube{background:#FBE3DC;color:#B83117}
 .hrow{display:flex;align-items:center;gap:10px}.hrow .s{flex:1}
 /* fin del entreno: récords celebrados y comparación */
 .fin-pr{display:grid;gap:6px;margin:0 0 14px;padding:18px 20px;border-radius:var(--r-l);background:var(--brasa);color:#fff}
@@ -1477,7 +1477,7 @@ button.frow{width:100%;text-align:left}
 /* propuesta de hoy y repetir serie */
 .prop{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:14px 16px;border-radius:var(--r-m);background:#FBE3DC;color:var(--ink);text-align:left;transition:background-color 200ms}
 .prop > span{flex:1;display:grid;gap:1px}
-.prop .label{color:#C2361C}
+.prop .label{color:#B83117}
 .prop b{font-size:24px;font-weight:500;letter-spacing:-.035em}
 .prop small{font-size:13px;color:var(--muted)}
 .prop i{font-style:normal;padding:10px 16px;border-radius:999px;background:var(--brasa);color:#fff;font-size:14px;font-weight:600}
@@ -1904,7 +1904,7 @@ html[data-tema="oscuro"] .tabbar::before{background:linear-gradient(180deg,rgba(
 .ahora .ido.luego .q-av em{background:var(--surface-2);color:var(--ink)}
 /* v143: iniciales con tonos de la marca en lugar de todas en gris */
 .ava.ini0{background:#111!important;color:#fff!important}
-.ava.ini1{background:#FBE3DC!important;color:#C2361C!important}
+.ava.ini1{background:#FBE3DC!important;color:#B83117!important}
 .ava.ini2{background:#E4E2DB!important;color:#111!important}
 .ava.ini3{background:#FF4D2E!important;color:#fff!important}
 html[data-tema="oscuro"] .ava.ini0{background:#2A2926!important}
@@ -1928,7 +1928,7 @@ details.otra[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
 .hitos{display:grid;gap:0;margin:0 0 8px}
 .hito{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
 .hito:last-child{border-bottom:0}
-.hito > span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FBE3DC;color:#C2361C}
+.hito > span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FBE3DC;color:#B83117}
 .hito p{margin:0;font-size:16px;font-weight:500;line-height:1.3}
 .hito p b{font-weight:600}
 .hito small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
@@ -2063,7 +2063,7 @@ html[data-tema="oscuro"] .hito > span{background:#3B1F18;color:#FF8A70}
 /* v151: retos por el chat y bandeja nueva */
 .msj-av{position:relative;flex:none;display:block}
 .msj-av.vivo::after{content:"";position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:#2C7A4B;box-shadow:0 0 0 2.5px var(--bg)}
-.msj-rt{display:inline-grid;place-items:center;margin-left:6px;width:20px;height:20px;border-radius:50%;background:#FBE3DC;color:#C2361C;vertical-align:-3px}
+.msj-rt{display:inline-grid;place-items:center;margin-left:6px;width:20px;height:20px;border-radius:50%;background:#FBE3DC;color:#B83117;vertical-align:-3px}
 .msj-rt svg{width:12px;height:12px}
 .msj-t b{display:flex;align-items:center}
 .msj-vivos{display:flex;gap:14px;margin:4px -18px 6px;padding:2px 18px 6px;overflow-x:auto;scrollbar-width:none}
@@ -2107,7 +2107,7 @@ html[data-tema="oscuro"] .hito > span{background:#3B1F18;color:#FF8A70}
 .chat-reto{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
 .chat-reto svg{width:21px;height:21px}
 .retar .capa-txt{display:grid;justify-items:center;gap:4px;text-align:center}
-.rt-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#FBE3DC;color:#C2361C}
+.rt-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#FBE3DC;color:#B83117}
 .retar .label{display:block;margin:14px 0 8px}
 .rt-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:38vh;overflow-y:auto}
 .rt-ops button{display:grid;gap:2px;padding:11px 12px;border-radius:16px;background:var(--surface-2);text-align:left}
@@ -2258,7 +2258,7 @@ video.vig::-webkit-media-controls-start-playback-button{display:none!important}
 .re-mk b{font-size:16px;font-weight:600}
 .re-barra{height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
 .re-barra i{display:block;height:100%;border-radius:3px;background:var(--brasa,#FF4D2E)}
-.re-tag{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 9px;border-radius:999px;background:#FBE3DC;color:#C2361C;font-size:12px;font-weight:600;width:max-content}
+.re-tag{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 9px;border-radius:999px;background:#FBE3DC;color:#B83117;font-size:12px;font-weight:600;width:max-content}
 .re-tag svg{width:12px;height:12px}
 html[data-tema="oscuro"] .re-c:not(.inv){background:#1d1d1c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 html[data-tema="oscuro"] .re-tag{background:#3B1F18;color:#FF8A70}
@@ -2424,3 +2424,69 @@ html.desliza :is(.apuntar,.ghost,.finbtn,.suave,.cab-ini .ib)::before,html.desli
 /* v178 · respuesta al tocar controlada por la app (ver fluidez.js): fondo marcado en filas de lista */
 .pulsado:is(.fila-l,.rk,.prow,.msj-f,.hit,.frow,.persona,.op,.av-f,.q-va,.ej-f){background-color:color-mix(in srgb,var(--ink) 6%,transparent)!important}
 html[data-tema="oscuro"] .pulsado:is(.fila-l,.rk,.prow,.msj-f,.hit,.frow,.persona,.op,.av-f,.q-va,.ej-f){background-color:rgba(255,255,255,.08)!important}
+
+/* =====================================================================
+   v180 · auditoría con Motion y mobile-taste
+   ===================================================================== */
+/* muelles de Motion para lo que se mueve (herramientas/muelles.mjs); si el móvil no los entiende, la curva de siempre */
+:root{--hoja:var(--cajon); --hoja-t:340ms; --muelle:var(--rebote); --muelle-t:240ms}
+@supports (animation-timing-function:linear(0,1)){:root{--hoja:linear(0, 0.0832, 0.2471, 0.4185, 0.5681, 0.6879, 0.7789, 0.8458, 0.8937, 0.9275, 0.9509, 0.967, 0.978, 0.9853, 0.9903, 0.9936, 0.9958, 0.9972, 0.9982, 0.9988, 0.9992, 1); --hoja-t:650ms; --muelle:linear(0, 0.192, 0.5036, 0.7502, 0.9, 0.9745, 1.0038, 1.011, 1.0095, 1.0061, 1.0032, 1.0013, 1.0004, 1, 1); --muelle-t:450ms;}}
+#capa.nueva .hoja{animation:hoja-ios var(--hoja-t) var(--hoja)}
+.tabbar::before{transition:transform var(--muelle-t) var(--muelle),width 200ms var(--salir)}
+.tabbar.arrastra::before{transition:none}
+.list > .ex{transition:transform var(--muelle-t) var(--muelle)}.list > .ex.arrastrando{transition:none}
+/* el reflejo de los botones cruza moviendo la pieza, no el fondo: el móvil no repinta nada */
+.apuntar::before,.ghost::before,.finbtn::before,.suave::before,.cab-ini .ib::before{inset:0 auto 0 0;width:60%;border-radius:0;background-size:100% 100%!important;background-position:0 0!important;background-repeat:no-repeat!important;transform:translate3d(-130%,0,0);animation-name:cruza}
+@keyframes cruza{0%,72%{transform:translate3d(-130%,0,0)}100%{transform:translate3d(300%,0,0)}}
+.cab-ini .ib.dot::before{display:none}
+/* siluetas de carga: laten con opacidad */
+.esq,.esq-post i,.esq-filas i,.ms-i:empty,.rc-cargando{background-image:none!important;animation:late 900ms ease-in-out infinite alternate}
+.rc-cargando{background-color:#2a2927}
+@keyframes late{from{opacity:1}to{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.esq,.esq-post i,.esq-filas i,.ms-i:empty,.rc-cargando{animation:none}.tabbar::before,.list > .ex{transition:none}}
+.vig-bar b{width:100%;transform:scaleX(0);transform-origin:0 50%}
+/* contraste: Brasa como texto y bajo textos pequeños, en su tono legible */
+.racha-p,.sem-d .hoy:not(.on),.re-c.inv .re-h,.nv-push small,.mini-l,.rk-todo,.cm-x .men,.ejf-t em,.ps-none{color:var(--brasa-t)}
+.msj-h i,.msj-b i,.q-n,.tag:not(.soft),.ej-ch button[aria-pressed="true"],.ava.ini3{background-color:var(--brasa-f)!important}
+.ig-tabs button:not([aria-pressed="true"]){color:var(--muted)}
+html:root[data-tema="oscuro"]{--faint:#A09E97;--brasa-t:#FF7558}
+html[data-tema="oscuro"] .tabbar .tab[aria-pressed="true"],html[data-tema="oscuro"] .tabbar .tab[aria-pressed="true"] svg.ph{color:#fff!important}
+html[data-tema="oscuro"] .rt-ic{background:#3B1F18!important;color:#FF7558!important}
+html[data-tema="oscuro"] .rt-ops button[aria-pressed="true"],html[data-tema="oscuro"] .rt-ops button[aria-pressed="true"] small{color:#111!important}
+/* retos en mensajes: tarjetas claras como en Entreno; el que espera respuesta, con borde Brasa */
+.mr-c,.mr-c.inv{background:var(--surface)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px}
+.mr-c.inv,.re-c.inv,.nv-push{box-shadow:inset 0 0 0 1.5px var(--brasa)!important}
+.mr-c small,.mr-t,.mr-p i{color:var(--muted)!important;opacity:1!important}.mr-c.inv .mr-t{color:var(--brasa-t)!important}
+.mr-p .ava{box-shadow:none}
+/* novedades a la misma altura, sin hueco debajo */
+.nv-l{align-items:stretch}
+/* zonas táctiles de 44 px: lo que cabe, crece; lo demás, gana margen invisible */
+.bv-b,.bv .ib,.cab .ib,.pf-b .ib{width:44px;height:44px}
+.seguir,.ig-acc > *,.chat-q,.ex-t,.rk-todo,.post-top{min-height:44px}.ig-acc .ig-sq{flex-basis:44px}
+.nv-x{width:44px;height:44px;top:0;right:0}.nv-x::after{content:none}
+.cm-f{min-width:44px;min-height:44px}.coms-r button{height:44px;flex:1;max-width:44px}
+details.mas > summary,.pr-d > summary{min-height:44px}
+.tabs button{min-width:44px}
+:is(.step-row button,.iconbtn,.cm-av,.editbtn,.salir-s,.subtabs button,.rk-seg button,.pf3-cat,.ig-gym,.nv-b .mini,.mini-l,.cm-n button,.cm-p button,.coms [data-accion="responder"],.pa-n,[data-accion="biblio-grupo"],[data-accion="tema"],.seguir.sug-s){position:relative}
+:is(.step-row button,.iconbtn,.cm-av)::after{content:"";position:absolute;inset:-5px}
+:is(.editbtn,.salir-s,.subtabs button,.ig-gym,.nv-b .mini,[data-accion="biblio-grupo"],[data-accion="tema"])::after{content:"";position:absolute;inset:-6px 0}
+:is(.rk-seg button,.pf3-cat,.coms [data-accion="responder"],.cm-p button)::after{content:"";position:absolute;inset:-9px 0}
+:is(.mini-l,.cm-n button)::after{content:"";position:absolute;inset:-14px -4px}
+.pa-n::after{content:"";position:absolute;inset:0 -8px}
+.pf3-port::after{content:"";position:absolute;inset:-7px 0}
+/* 112,5 kg cabe sin tocar el botón de sumar */
+.logger{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.editg{min-height:44px}
+.av-sol i{background:var(--brasa-f)}
+.msj-vivos em{color:#23683F}
+/* las filas de filtros recortaban el margen táctil: se les da aire sin mover nada */
+.subtabs,.ej-ch{padding-block:5px;margin-block:-5px}.subtabs{margin:-7px 0 9px}.ej-ch{margin:7px -18px -5px}
+.mini[data-accion="set-rpe"]{min-width:44px;padding-inline:0}
+.ex-h .iconbtn{width:44px;height:44px}
+.persona .quien{min-height:44px}
+/* de noche */
+html[data-tema="oscuro"] .msj-rt{background:#3B1F18;color:#FF7558}
+html[data-tema="oscuro"] :is(.msj-vivos em,.chat-q small.vivo){color:#5DBB82}
+html[data-tema="oscuro"] .tema-s button[aria-pressed="true"]{background:#F2F1EC!important;color:#111!important}
+html[data-tema="oscuro"] :is(.tag:not(.soft),.ej-ch button[aria-pressed="true"]){color:#fff!important}
+html[data-tema="oscuro"] .interr:not(.on)::after{background:#A3A19B}

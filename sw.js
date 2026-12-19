@@ -1,7 +1,7 @@
 // gymclub: la app se abre siempre desde su copia guardada, completa y de una sola versión, sin esperar a la red.
 // Las versiones nuevas llegan por detrás: el móvil ve que sw.js ha cambiado, guarda la versión entera y entonces recarga.
 // Así abre al instante y también cuando la web no responde (sin cobertura o con la IP bloqueada por la operadora).
-const CACHE = 'gymclub-v179';
+const CACHE = 'gymclub-v180';
 const ARCHIVOS = ['./', './index.html', './iconos.js', './manifest.webmanifest', './estilo.css', './oscuro.css', './fuentes/fuentes.css', './fuentes/inter-tight-latin.woff2', './fuentes/inter-tight-latin-ext.woff2', './privacidad.html', './terminos.html', './cuerpo.js', './emblemas.js', './stories.js', './social.js', './extras.js', './fluidez.js', './nutricion.js', './panel.js', './retos.js', './fotosprogreso.js', './bienvenida.js', './moderacion.js', './biblioteca.js', './programas.js', './historias.js', './metricas.js', './recorte.js', './video.js', './mensajes.js', './mudanza.js', './fotos/espalda.jpg', './fotos/muerto.jpg', './fotos/sala.jpg', './gymclub-180.png', './gymclub-192.png', './gymclub-512.png'];
 
 self.addEventListener('install', e => {

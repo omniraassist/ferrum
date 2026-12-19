@@ -18,6 +18,7 @@ function soltarVideo(v) { try { v.pause(); const u = v.src; v.removeAttribute('s
 /* el vídeo de arriba: salta al inicio del tramo al cargar y, si falla, se reintenta con un enlace nuevo */
 function prepararVistaRecorte(reintento) {
   const c = state.capa, v = $('#rc-video'); if (c?.tipo !== 'recorte' || !v) return;
+  if (!RC.bucle) { RC.bucle = true; requestAnimationFrame(bucleRecorte); }
   v.onloadedmetadata = () => { try { v.currentTime = c.ini; } catch {} v.play().catch(() => {}); };
   v.onerror = () => { if (reintento) { $('.rc-v')?.classList.add('sin-vista'); return; } c.url = URL.createObjectURL(c.file); v.src = c.url; v.load(); prepararVistaRecorte(true); };
   v.load();
@@ -82,7 +83,8 @@ async function fotogramas(file, url, total) {
 }
 /* el vídeo de arriba da vueltas dentro del tramo, y la línea blanca marca por dónde va */
 function bucleRecorte() {
-  const c = typeof state !== 'undefined' && state.capa, v = c?.tipo === 'recorte' && $('#rc-video');
+  const c = state.capa, v = c?.tipo === 'recorte' && $('#rc-video');
+  if (c?.tipo !== 'recorte') { RC.bucle = false; return; }
   /* la ventana se coloca en cuanto la tira tiene medida (al abrir, la hoja aún está entrando) */
   if (c?.tipo === 'recorte') {
     const ven = $('#rc-ven'), w = $('#rc-tira')?.clientWidth; if (ven && w && +ven.dataset.w !== w) { ven.dataset.w = w; pintarVentana(); const sc = $('#rc-scroll'); if (sc) sc.scrollLeft = Math.max(0, c.ini / c.total * w - 24); }
@@ -103,7 +105,6 @@ function bucleRecorte() {
   }
   requestAnimationFrame(bucleRecorte);
 }
-addEventListener('DOMContentLoaded', () => requestAnimationFrame(bucleRecorte));
 addEventListener('pointerdown', e => {
   const c = state.capa; if (c?.tipo !== 'recorte') return;
   const ven = e.target.closest?.('#rc-ven'), tira = e.target.closest?.('#rc-tira'); if (!tira) return;
